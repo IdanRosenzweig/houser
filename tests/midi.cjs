@@ -1,0 +1,144 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'), path=require('node:path');
+const {configuration,presets,makeScore}=require('../tools/core.cjs');
+const source=fs.readFileSync(path.join(__dirname,'../midi.js'),'utf8');
+const load=Function('makeScore',source+'\nreturn makeMidi;');
+const makeMidi=load(makeScore);
+
+// Read back SMF chunks using a separate decoder. Check the time and note
+// state at every track boundary, including parts resting for an entire clip.
+function decode(bytes,bars,bpm) {
+  assert(bytes instanceof Uint8Array);
+  const buf=Buffer.from(bytes);
+  let pos=0;
+  function read(size) { const n=buf.readUIntBE(pos,size); pos+=size; return n; }
+  function vlq() {
+    let value=0;
+    for(let i=0;i<4;i++) {
+      const next=read(1);
+      value=value*128+(next&127);
+      if(next<128) return value;
+    }
+    assert.fail('Malformed MIDI variable-length quantity');
+  }
+  assert.equal(read(4),0x4d546864);
+  assert.equal(read(4),6);
+  assert.equal(read(2),1);
+  const count=read(2), ppq=read(2);
+  assert.equal(ppq,960);
+  const tracks={};
+  for(let i=0;i<count;i++) {
+    assert.equal(read(4),0x4d54726b);
+    const length=read(4), end=pos+length, notes=[], patches=new Map(), active=new Map();
+    let time=0,name,tempo,meter,done=false;
+    while(pos<end) {
+      time+=vlq();
+      const status=read(1);
+      if(status===255) {
+        const type=read(1), size=vlq();
+        const data=buf.subarray(pos,pos+size);
+        pos+=size;
+        if(type===47) {
+          assert.equal(size,0);
+          assert.equal(time,bars*4*ppq);
+          assert.equal(pos,end);
+          done=true;
+        } else {
+          assert.equal(time,0);
+          if(type===3) name=data.toString();
+          if(type===81) tempo=data.readUIntBE(0,3);
+          if(type===88) meter=[...data];
+        }
+        continue;
+      }
+      const channel=status&15, op=status>>4, key=read(1);
+      assert(key<128);
+      if(op===12) { patches.set(channel,key); continue; }
+      const vel=read(1), id=channel*128+key;
+      assert(vel<128);
+      if(op===9) {
+        assert(vel>0 && !active.has(id));
+        if(name==='Drums') assert.equal(channel,9);
+        else assert(channel!==9 && patches.has(channel));
+        const note={start:time,key,vel,channel};
+        notes.push(note);
+        active.set(id,note);
+      } else {
+        assert.equal(op,8);
+        const note=active.get(id);
+        assert(note && note.start<time);
+        note.stop=time;
+        active.delete(id);
+      }
+    }
+    assert(done && name && !tracks[name]);
+    assert.equal(active.size,0);
+    if(i===0) {
+      assert.equal(tempo,Math.round(60000000/bpm));
+      assert.deepEqual(meter,[4,2,24,8]);
+      assert.equal(notes.length,0);
+    }
+    tracks[name]={notes,patches};
+  }
+  assert.equal(pos,buf.length);
+  return tracks;
+}
+
+for(const name of Object.keys(presets)) {
+  const config={...configuration(name),seed:21};
+  const original=structuredClone(config);
+  const params={config,bars:64};
+  const bytes=makeMidi(params);
+  assert.deepEqual(makeMidi(params),bytes);
+  assert.deepEqual(config,original);
+  const tracks=decode(bytes,64,config.bpm);
+  assert.deepEqual(Object.keys(tracks),['Houser','Drums','Bass','Chords','Lead','Pad']);
+  for(const part of ['Drums','Bass','Chords','Lead','Pad']) assert(tracks[part].notes.length>0);
+  assert.equal(tracks.Drums.notes[0].key,36);
+  assert.equal(tracks.Drums.notes[0].start,0);
+  assert(new Set(tracks.Bass.notes.map(n=>n.vel)).size>1);
+}
+
+const config={...configuration('Garage'),seed:42};
+for(const bars of [1,2,4,8]) {
+  const parts=decode(makeMidi({config,bars,mask:1|16,loop:true}),bars,config.bpm);
+  assert.deepEqual(Object.keys(parts),['Houser loop','Drums','Bass']);
+  assert(parts.Drums.notes.every(n=>n.key===36));
+  assert.deepEqual(parts.Bass.notes,decode(makeMidi({config,bars,loop:true}),bars,config.bpm).Bass.notes);
+}
+// A one-bar Tech loop opens on a full hook even though the arranged intro
+// leaves the lead and pad out. The export must leave the session unchanged.
+const tech={...configuration('Tech House'),seed:23};
+const hook=decode(makeMidi({config:tech,bars:1,loop:true}),1,tech.bpm);
+assert(hook.Lead.notes.length && hook.Pad.notes.length);
+assert.equal(tech.loopBars,undefined);
+for(const bars of [0,-1,2.5,65]) assert.throws(()=>makeMidi({config,bars}),RangeError);
+assert.deepEqual(Object.keys(decode(makeMidi({config,bars:4,mask:0}),4,config.bpm)),['Houser']);
+
+// Groove timing is taken from the real score, including swing and strum.
+let step=0;
+const expected=[];
+const score=makeScore(config,(sound,bus,level,pan,key,gate,lag=0)=>{
+  if(bus===5) expected.push([Math.round(240*step+lag*960*config.bpm/60),key]);
+},()=>{},()=>{});
+for(;step<64;step++) score.playStep();
+const chords=decode(makeMidi({config,bars:4,mask:32}),4,config.bpm).Chords;
+assert.deepEqual(chords.notes.map(n=>[n.start,n.key]),expected);
+assert.equal(chords.patches.get(1),62);
+
+// Overlapping gates on different bass pitches and the final chord must
+// never leave notes ringing into a retrigger or over the loop boundary.
+const fixture=load((settings,hit)=>{
+  let s=0;
+  return {playStep(){
+    if(s===0) hit('Acid',4,0.46,0,40,2);
+    if(s===1) hit('Acid',4,0.38,0,41,0.75);
+    if(s===14 || s===15) hit('Piano',5,0.15,0,62,6);
+    s++;
+  }};
+});
+const short=decode(fixture({config,bars:1}),1,config.bpm);
+assert.deepEqual(short.Bass.notes.map(n=>n.stop),[240,420]);
+assert.deepEqual(short.Chords.notes.map(n=>n.stop),[3600,3840]);
+console.log('MIDI format, tempo, meter, gates, swing, masks and all presets passed');

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f2ee">
+  <script>
+    // Pick the palette before first paint, including in the offline build.
+    const systemTheme=matchMedia('(prefers-color-scheme: dark)');
+    let themeChoice;
+    try {themeChoice=localStorage.getItem('houser-theme');} catch {}
+    function applyTheme() {
+      const dark=themeChoice ? themeChoice==='dark' : systemTheme.matches;
+      document.documentElement.dataset.theme=dark?'dark':'light';
+      document.querySelector('meta[name=theme-color]').content=dark?'#101117':'#f3f2ee';
+    }
+    applyTheme();
+  </script>
+  <title>Houser · Live house generator</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="presets.js"></script>
+  <script defer src="score.js"></script>
+  <script defer src="drums.js"></script>
+  <script defer src="synth.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="samples.js"></script>
+  <script defer src="loop.js"></script>
+  <script defer src="midi.js"></script>
+  <script defer src="display.js"></script>
+  <script defer src="composition.js"></script>
+  <script defer src="player.js"></script>
+</head>
+<body>
+<main>
+  <header class="line">
+    <h1><svg viewBox="0 0 40 32" class="mark" aria-hidden="true"><path d="M4 12v8m8-15v22m8-17v12m8-19v26m8-18v10"/></svg>Houser</h1>
+    <div class="right">
+      <button id="theme" aria-label="Switch theme"><i data-icon="moon"></i></button>
+      <button id="guide" aria-label="Guide"><i data-icon="book"></i><span>Guide</span></button>
+      <button id="settings"><i data-icon="settings"></i>Settings</button>
+    </div>
+  </header>
+  <section class="deck" aria-label="Live deck">
+    <div class="screen">
+      <canvas id="scene" role="img" aria-label="Audio-reactive landscape"></canvas>
+      <div class="readout">
+        <div class="status"><span id="lamp"></span><span id="status">Ready</span><span class="pipe"></span><time id="time">00:00</time></div>
+        <h2 id="title">Deep House</h2>
+        <div class="metadata">
+          <button id="tempoButton" title="Change tempo"><i data-icon="tempo"></i><span id="bpm"></span></button>
+          <span class="pipe"></span><button id="keyButton" title="Change key"><i data-icon="note"></i><span id="tonality"></span></button>
+          <span class="pipe"></span><span id="leadName"></span>
+        </div>
+      </div>
+      <div class="displayModes" role="group" aria-label="Deck view">
+        <button id="landscape" aria-pressed="true" data-view="landscape"><i data-icon="landscape"></i>Landscape</button>
+        <button id="visual" aria-pressed="false" data-view="spectrum"><i data-icon="spectrum"></i>Spectrum</button>
+        <button id="compositionTab" aria-pressed="false" data-view="composition"><i data-icon="score"></i>Composition</button>
+      </div>
+      <section id="composition" aria-label="Composition" hidden>
+        <div class="phraseLine">
+          <div id="chordMap" role="group" aria-label="Inspect a bar of the current phrase"></div>
+          <button id="followScore" aria-pressed="true" title="Follow playback"><i data-icon="follow"></i>Follow</button>
+        </div>
+        <div class="scoreInfo">
+          <strong id="scorePosition"></strong>
+          <span id="scoreNotes"></span>
+          <span id="scoreRecipe"></span>
+          <span id="scoreSource"></span>
+        </div>
+        <div id="roll">
+          <div class="ruler"><span id="scoreHeading"></span><div id="subdivisions"></div></div>
+          <div id="lanes"></div>
+          <div class="needle" aria-hidden="true" hidden></div>
+        </div>
+        <div id="eventInfo"></div>
+      </section>
+      <div class="timeline">
+        <div class="line"><span id="section">Groove</span><span id="message" role="status"></span><span id="bar">Bar 1 / 8</span></div>
+        <div id="progress" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="volume">
+        <button id="mute" title="Mute" aria-label="Mute"><i data-icon="speaker"></i></button>
+        <input id="volume" type="range" aria-label="Monitor volume">
+        <output id="volumeValue" for="volume"></output>
+      </div>
+      <div class="transport">
+        <button id="hold" title="Hold groove (H)" aria-pressed="false"><i data-icon="repeat"></i>Hold</button>
+        <button id="back" title="Previous groove (B)"><i data-icon="back"></i>Back</button>
+        <button id="play" title="Play (Space)" aria-label="Play"><i data-icon="play"></i><i data-icon="stop"></i></button>
+        <button id="next" title="Next phrase (N)"><i data-icon="next"></i>Next</button>
+        <button id="hardNext" title="New groove now (Shift+N)"><i data-icon="skip"></i>Hard next</button>
+      </div>
+      <div class="perform">
+        <button id="fill" title="Play a drum fill (F)"><i data-icon="fill"></i>Fill</button>
+        <button id="break" title="Break or drop on the next bar (D)"><i data-icon="break"></i><span>Break</span></button>
+      </div>
+    </div>
+  </section>
+  <section class="presets" aria-label="Presets">
+    <div class="tabs" aria-label="Preset bank">
+      <button id="styles" aria-pressed="true">Styles</button><button id="moods" aria-pressed="false">Moods</button>
+    </div>
+    <div class="preset-track" id="modes"></div>
+    <div class="custom">
+      <button id="custom" data-mode="Custom">Custom</button><button id="editCustom" title="Edit current sound" aria-label="Edit current sound"><i data-icon="pencil"></i></button>
+    </div>
+  </section>
+  <div class="workbench">
+    <section class="panel channels">
+      <div class="line panelHead">
+        <div class="views"><button id="mixerTab" aria-pressed="true">Mixer</button><button id="patternTab" aria-pressed="false">Drums</button><button id="remixTab" aria-pressed="false">Remix</button></div>
+        <button id="resetMix" class="slim"><i data-icon="reset"></i>Reset</button>
+      </div>
+      <div id="mixer"></div>
+      <div id="sequencer" hidden>
+        <div class="grid" id="grid"></div>
+        <div class="patternHelp"><span>Click to cycle rest, light, hit and accent.</span><button id="editSamples">Samples</button><button id="clearGrid">Clear</button></div>
+      </div>
+      <div id="remix" hidden>
+        <p>Change one part on the next bar. The harmony and other parts stay in place.</p>
+        <div id="variations"></div>
+      </div>
+    </section>
+    <section class="panel sound">
+      <div class="line panelHead"><h3>Sound</h3><button id="resetSound" class="slim"><i data-icon="reset"></i>Reset</button></div>
+      <div id="macros"></div>
+    </section>
+  </div>
+  <section class="panel recording">
+    <button id="record"><span></span><b>Record</b></button>
+    <time id="takeTime">00:00</time><span id="takeStatus" role="status">Stereo · 24-bit WAV</span>
+    <a id="download" hidden>Download WAV</a>
+    <button id="render"><i data-icon="download"></i>Export</button>
+  </section>
+</main>
+<dialog id="config">
+  <form method="dialog">
+    <div class="line"><h2>Sound settings</h2><button type="button" class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <p id="hint"></p>
+    <div class="fields">
+      <label>Tempo (BPM)<input required type="number" min="100" max="145" id="tempo"></label>
+      <label>Key<select id="key"></select></label>
+      <label>Scale<select id="scale"></select></label>
+      <label>Drum kit<select id="kit"></select></label>
+      <label>Bass sound<select id="low"></select></label>
+      <label>Bass rhythm<select id="bassPattern"></select></label>
+      <label>Chord sound<select id="keysound"></select></label>
+      <label>Harmony<select id="harmony"></select></label>
+      <label>Lead sound<select id="instrument"></select></label>
+      <label>Melody<select id="melody"></select></label>
+      <label>Arrangement<select id="arrangement"></select></label>
+      <label>Seed<input id="seed" type="number" placeholder="Random" min="0" max="4294967295"></label>
+    </div>
+    <div class="line" id="seedInfo"><small id="currentSeed"></small><button type="button" id="useSeed">Use seed</button></div>
+    <div class="line"><button type="button" id="resetParams" class="slim"><i data-icon="reset"></i>Preset defaults</button><button class="primary">Apply settings</button></div>
+  </form>
+</dialog>
+<dialog id="samples">
+  <div class="line"><h2>Drum samples</h2><button class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <p>Load a drum hit up to four seconds long. WAV is recommended. Samples stay on this device, apply across presets and clear on reload.</p>
+  <div id="sampleRows"></div>
+  <p id="sampleStatus" role="status">A loaded hit replaces the kit sound on its next trigger.</p>
+  <button class="slim" id="resetSamples"><i data-icon="reset"></i>Restore kit sounds</button>
+</dialog>
+<dialog id="manual">
+  <div class="line"><h2>Playing Houser</h2><button class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <p>Choose a style, then press <kbd>Space</kbd> or Play. Moods contains the Beach and Party presets. Changes land on the next bar. Stop ends the set.</p>
+  <h3>Direct the band</h3>
+  <p>Landscape reacts to the low end. Spectrum measures the stereo output. Composition shows the score before the mixer. Pick a chord to inspect a bar, select a track to read its notes or drum hits, and press Follow to return to playback.</p>
+  <p><kbd>H</kbd> holds this groove. <kbd>N</kbd> moves on at the next eight-bar phrase. <kbd>Shift N</kbd> cuts to a new groove immediately. <kbd>B</kbd> recalls an earlier one.</p>
+  <p><kbd>F</kbd> adds a drum fill. <kbd>D</kbd> cues a breakdown or brings back the beat on the next bar. Try opening the filter as the kick returns.</p>
+  <h3>Shape the sound</h3>
+  <p>Mute or solo parts with M and S. In Drums, edit a row to take over its rhythm. The other rows keep evolving. Choose Samples for local kick, clap and hat sounds. In Remix, use the arrows to audition a new bass line, chord rhythm or lead. Reset restores all three original parts.</p>
+  <p>Set Width to zero to hear the mix in mono. Filter sweeps from low-pass to high-pass. Double-click a slider to restore its default. Use the moon or sun in the header to switch themes.</p>
+  <p>Custom recalls your last edit. Use the pencil to edit any preset. Lock a seed in Settings to reproduce the opening of a set.</p>
+  <h3>Keep a take</h3>
+  <p>Record captures your live moves before monitor volume and mute. Export renders a fresh performance or repeats the current groove as a loop. Timed track fits a WAV to a length in seconds. Choose WAV for the sound, or multitrack MIDI to edit the notes in another app. Download before closing the dialog.</p>
+</dialog>
+<dialog id="export">
+  <form method="dialog">
+    <div class="line"><h2>Export music</h2><button type="button" class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <p id="exportHint"></p>
+    <div class="fields">
+      <label>Format<select id="format"><option value="wav">24-bit WAV</option><option value="mid">Multitrack MIDI</option></select></label>
+      <label>Material<select id="material"><option value="set">Performance</option><option value="loop">Loop</option><option id="timedOption" value="timed">Timed track</option></select></label>
+      <label id="barsField">Bars<select id="length"></select></label>
+      <label id="secondsField" hidden>Seconds<input type="number" id="seconds" value="30" min="5" max="300" step="0.01" required disabled></label>
+      <label>Part<select id="part"><option value="mix">Current mix</option></select></label>
+      <label id="sampleRate">Sample rate<select id="rate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></label>
+    </div>
+    <p id="exportStatus" role="status">Stereo · 24-bit WAV</p>
+    <div class="line"><a id="saveExport" hidden>Download WAV</a><button class="primary" id="bounce">Render WAV</button></div>
+  </form>
+</dialog>
+</body>
+</html>
