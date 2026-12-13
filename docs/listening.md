@@ -204,7 +204,7 @@ Try these listening tests with the [player](../index.html). The pairings suggest
 | Acid House | 06 · Acid Tracks | Hold the groove and raise Tone gradually. Follow the changing edge of the bass notes over the repeating rhythm. |
 | Afro House | 33 · African Subway | Bring the percussion up from silence against just the kick. Add bass and check whether the drum pitches remain clear. |
 | Tech House | 44 · Losing It | Pull the bass out for the last two bars of a phrase. Return it on the next downbeat without increasing its volume. |
-| Relaxing Beach | 20 · The Whistle Song | Compare the flute with and without the chord part. Which gaps between breaths are already answered by the keys? |
+| Auto DJ → Beach → Relaxing Beach | 20 · The Whistle Song | Compare the flute with and without the chord part. Which gaps between breaths are already answered by the keys? |
 
 For a useful review, save a short take and write one specific observation per row. Keep a second take that changes only the suspected cause of the problem.
 

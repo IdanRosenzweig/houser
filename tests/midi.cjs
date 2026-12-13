@@ -31,6 +31,7 @@ function decode(bytes,bars,bpm) {
   for(let i=0;i<count;i++) {
     assert.equal(read(4),0x4d54726b);
     const length=read(4), end=pos+length, notes=[], patches=new Map(), active=new Map();
+    const lyrics=[], cues=[];
     let time=0,name,tempo,meter,done=false;
     while(pos<end) {
       time+=vlq();
@@ -44,6 +45,9 @@ function decode(bytes,bars,bpm) {
           assert.equal(time,bars*4*ppq);
           assert.equal(pos,end);
           done=true;
+        } else if(type===5 || type===7) {
+          assert.equal(name,'Voice');
+          (type===5?lyrics:cues).push([time,data.toString()]);
         } else {
           assert.equal(time,0);
           if(type===3) name=data.toString();
@@ -79,7 +83,7 @@ function decode(bytes,bars,bpm) {
       assert.deepEqual(meter,[4,2,24,8]);
       assert.equal(notes.length,0);
     }
-    tracks[name]={notes,patches};
+    tracks[name]={notes,patches,lyrics,cues};
   }
   assert.equal(pos,buf.length);
   return tracks;
@@ -90,14 +94,33 @@ for(const name of Object.keys(presets)) {
   const original=structuredClone(config);
   const params={config,bars:64};
   const bytes=makeMidi(params);
-  assert.deepEqual(makeMidi(params),bytes);
+  assert(Buffer.from(makeMidi(params)).equals(bytes),name+' MIDI export changed on replay');
   assert.deepEqual(config,original);
   const tracks=decode(bytes,64,config.bpm);
-  assert.deepEqual(Object.keys(tracks),['Houser','Drums','Bass','Chords','Lead','Pad']);
+  assert.deepEqual(Object.keys(tracks),['Houser','Drums','Bass','Chords','Lead','Pad','Voice']);
   for(const part of ['Drums','Bass','Chords','Lead','Pad']) assert(tracks[part].notes.length>0);
   assert.equal(tracks.Drums.notes[0].key,36);
   assert.equal(tracks.Drums.notes[0].start,0);
   assert(new Set(tracks.Bass.notes.map(n=>n.vel)).size>1);
+  // Sung recordings retain the actual placement and the words as cue
+  // points. An invented pitched MIDI note would double the sung melody.
+  const cues=[];
+  let position=0;
+  const score=makeScore(config,(label,bus,level,pan,note,gate,lag=0)=>{
+    if(bus===8) cues.push([Math.round(240*position+lag*960*config.bpm/60),label]);
+  },()=>{},()=>{});
+  for(;position<params.bars*16;position++) score.playStep();
+  assert(cues.length>0 && cues.every(([,label])=>label.trim()),name+' missing recorded lines');
+  assert.deepEqual(tracks.Voice.cues,cues);
+  assert.deepEqual(tracks.Voice.notes,[]);
+  assert.deepEqual(tracks.Voice.lyrics,[]);
+  const synth={...config,vocal:'Synth'};
+  const voice=decode(makeMidi({config:synth,bars:64,mask:256}),64,config.bpm).Voice;
+  assert(voice.notes.length>0,name+' missing vocal melody');
+  assert.deepEqual(voice.lyrics.map(([time])=>time),voice.notes.map(n=>n.start));
+  assert(voice.lyrics.every(([,word])=>word.trim()));
+  assert(voice.notes.every(n=>n.channel===15));
+  assert(tracks.Lead.notes.every(n=>n.channel!==15));
 }
 
 const config={...configuration('Garage'),seed:42};
@@ -141,4 +164,28 @@ const fixture=load((settings,hit)=>{
 const short=decode(fixture({config,bars:1}),1,config.bpm);
 assert.deepEqual(short.Bass.notes.map(n=>n.stop),[240,420]);
 assert.deepEqual(short.Chords.notes.map(n=>n.stop),[3600,3840]);
-console.log('MIDI format, tempo, meter, gates, swing, masks and all presets passed');
+
+// Check lyric alignment, repeated pitches, UTF-8 and sample-only cue points.
+const sing=load((settings,hit)=>{
+  let s=0;
+  return {playStep(){
+    if(s===1) hit('don’t',8,0.3,0,62,4,0.02);
+    if(s===4) hit('go',8,0.36,0,62,3);
+    if(s===10) hit('Take',8,0.32,0,0,4);
+    if(s===14) hit('Chop',8,0.31,0,0,2);
+    s++;
+  }};
+});
+const phrase={...config,mix:{...config.mix,voice:75}};
+const vocal=decode(sing({config:phrase,bars:1,mask:256}),1,config.bpm);
+assert.deepEqual(Object.keys(vocal),['Houser','Voice']);
+const onset=240+Math.round(0.02*960*config.bpm/60);
+assert.deepEqual(vocal.Voice.lyrics,[[onset,'don’t'],[960,'go']]);
+assert.deepEqual(vocal.Voice.cues,[[2400,'Take'],[3360,'Chop']]);
+assert.deepEqual([...vocal.Voice.patches],[[15,54]]);
+assert.deepEqual(vocal.Voice.notes.map(n=>[n.start,n.stop,n.key,n.vel]),[[onset,960,62,75],[960,1680,62,90]]);
+assert(!decode(sing({config:phrase,bars:1,mask:255}),1,config.bpm).Voice);
+phrase.mix.voice=0;
+const muted=decode(sing({config:phrase,bars:1}),1,config.bpm).Voice;
+assert.deepEqual([muted.notes,muted.lyrics,muted.cues],[[],[],[]]);
+console.log('MIDI format, tempo, meter, gates, swing, masks, lyrics, vocal cues and all presets passed');

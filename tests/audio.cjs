@@ -45,7 +45,8 @@ function arrangement() {
     const beats=[];
     const score=makeScore(config(name),(sound,bus,amplitude,pan,note)=>{
       assert(sound && amplitude>0);
-      if(bus>=4) assert(note>=24 && note<=100,name+' pitch '+note);
+      if(bus===8) assert.equal(note,0,name+' recorded vocal should use a sample cue');
+      else if(bus>=4) assert(note>=24 && note<=100,name+' pitch '+note);
     },sink,info=>beats.push(info));
     function tick(n) {for(let i=0;i<n;i++) score.playStep();return beats.at(-1);}
     const first=tick(1);

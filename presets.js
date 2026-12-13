@@ -1,6 +1,6 @@
 'use strict';
 // These data are shared by the browser, the offline renderer and the tests.
-const channels = ['kick','clap','hats','perc','bass','chords','lead','pad'];
+const channels = ['kick','clap','hats','perc','bass','chords','lead','pad','voice'];
 const keys = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const choices = {
   scale: ['Minor','Major','Dorian','Mixolydian','Phrygian'],
@@ -17,8 +17,11 @@ function preset(profile,bpm,tonic,scale,kit,low,bassPattern,keysound,harmony,ins
   const [energy,swing,space,echo,pump,tone] = params;
   const width={Deep:70,Coast:78,Piano:62,Afro:76,Garage:57,Acid:45,Tech:50}[profile];
   return {profile,bpm,tonic,scale,kit,low,bassPattern,keysound,harmony,instrument,melody,arrangement,width,
-    energy,swing,space,echo,pump,tone, grid:null, seed:null,
-    mix:Object.fromEntries(channels.map((k,i)=>[k,mix[i]]))};
+    energy,swing,space,echo,pump,tone, grid:null,
+    vocal:'Studio',sessionId:'',hook:'',delivery:energy<40?'Sparse':profile==='Garage'||profile==='Tech'?'Chops':'Hook',
+    timbre:profile==='Coast'||profile==='Piano'?'Air':profile==='Tech'||profile==='Acid'?'Low':'Clear',
+    takePitch:0, seed:null,
+    mix:Object.fromEntries(channels.map((k,i)=>[k,mix[i]??83]))};
 }
 const presets = {
   'Deep House': preset('Deep',122,5,'Minor','Classic','Velvet','Bounce','Tines','Soul','Glass','Echoes','Auto',
@@ -49,6 +52,21 @@ const presets = {
 function configuration(name='Deep House') {
   const data=presets[name];
   return {...data,mode:name,base:name,variants:{bass:0,chords:0,lead:0},mix:{...data.mix}};
+}
+
+// The voice strip is independent of the instrumental preset. A saved
+// Custom sound can neither mute the singer nor bring back an old take.
+function withVocals(config,selection) {
+  const source=selection?.voiceEdited?selection:presets[config.base];
+  const result={...config};
+  for(const key of ['vocal','savedVocal','hook','sessionId','timbre','delivery','takePitch','voiceEdited']) {
+    if(source[key]===undefined) delete result[key];
+    else result[key]=source[key];
+  }
+  // A personal recording is measured again at the destination tempo.
+  delete result.takeSteps;
+  delete result.cutSteps;
+  return result;
 }
 
 // Two bars of ghost notes and fills are played around this user-editable anchor.

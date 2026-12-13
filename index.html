@@ -19,6 +19,11 @@
   <title>Houser · Live house generator</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="presets.js"></script>
+  <script defer src="dj.js"></script>
+  <script defer src="recordings.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="vocals.js"></script>
+  <script defer src="takes.js"></script>
   <script defer src="score.js"></script>
   <script defer src="drums.js"></script>
   <script defer src="synth.js"></script>
@@ -28,6 +33,8 @@
   <script defer src="midi.js"></script>
   <script defer src="display.js"></script>
   <script defer src="composition.js"></script>
+  <script defer src="voice-editor.js"></script>
+  <script defer src="set-view.js"></script>
   <script defer src="player.js"></script>
 </head>
 <body>
@@ -87,22 +94,49 @@
         <output id="volumeValue" for="volume"></output>
       </div>
       <div class="transport">
-        <button id="hold" title="Hold groove (H)" aria-pressed="false"><i data-icon="repeat"></i>Hold</button>
         <button id="back" title="Previous groove (B)"><i data-icon="back"></i>Back</button>
         <button id="play" title="Play (Space)" aria-label="Play"><i data-icon="play"></i><i data-icon="stop"></i></button>
         <button id="next" title="Next phrase (N)"><i data-icon="next"></i>Next</button>
-        <button id="hardNext" title="New groove now (Shift+N)"><i data-icon="skip"></i>Hard next</button>
       </div>
-      <div class="perform">
-        <button id="fill" title="Play a drum fill (F)"><i data-icon="fill"></i>Fill</button>
-        <button id="break" title="Break or drop on the next bar (D)"><i data-icon="break"></i><span>Break</span></button>
+      <div class="transport">
+        <button id="hold" title="Hold groove (H)" aria-pressed="false"><i data-icon="repeat"></i>Hold</button>
+        <button id="hardNext" title="New groove now (Shift+N)"><i data-icon="skip"></i>Hard next</button>
       </div>
     </div>
   </section>
-  <section class="presets" aria-label="Presets">
-    <div class="tabs" aria-label="Preset bank">
-      <button id="styles" aria-pressed="true">Styles</button><button id="moods" aria-pressed="false">Moods</button>
+  <section class="panel setStrip" aria-label="Style queue">
+    <button id="autoDJ" class="switchPill" aria-pressed="false" aria-controls="djModes djQueue djInterval djActions"><i data-icon="score"></i>Auto DJ<span></span></button>
+    <span id="djManual" role="status">Manual</span>
+    <div id="djModes" hidden role="group" aria-label="Auto DJ mode"></div>
+    <select id="djInterval" hidden disabled aria-label="Time per style" title="Time per style">
+      <option value="72">~1 min</option>
+      <option value="90" selected>~90 sec</option>
+      <option value="110">~2 min</option>
+    </select>
+    <ol id="djQueue" hidden aria-label="Upcoming styles">
+      <li class="djFirst">
+        <label for="djNext">Up next</label>
+        <i class="djIcon"></i><select id="djNext" disabled title="Choose the next style"></select>
+        <span id="djTime" role="timer"></span>
+      </li>
+      <li><i data-icon="right"></i><i class="djIcon"></i><span></span></li>
+      <li><i data-icon="right"></i><i class="djIcon"></i><span></span></li>
+    </ol>
+    <div id="djActions" hidden>
+      <button id="djShuffle" disabled aria-label="Shuffle queue" title="Shuffle queue"><i data-icon="shuffle"></i></button>
+      <button id="djSkip" disabled aria-label="Mix next style" title="Mix in the next style over four bars"><i data-icon="next"></i><span>Mix next</span></button>
     </div>
+  </section>
+  <section class="panel hookStrip" aria-label="Vocals">
+    <button id="voiceSwitch" class="switchPill" aria-pressed="true" aria-label="Vocals"><i data-icon="mic"></i>Vocals<span></span></button>
+    <button id="hookText" title="Edit vocal hook"></button>
+    <span id="hookMode"></span>
+    <button id="cueVoice" title="Cue the full line on the next bar (V)" aria-label="Cue vocal hook" hidden><i data-icon="mic"></i><span>Cue hook</span></button>
+    <button id="newHook" title="New hook" aria-label="New hook"><i data-icon="shuffle"></i></button>
+    <button id="editVoice" aria-label="Edit vocals"><i data-icon="pencil"></i><span>Edit vocals</span></button>
+  </section>
+  <section class="presets" aria-labelledby="styles">
+    <h3 id="styles">Styles</h3>
     <div class="preset-track" id="modes"></div>
     <div class="custom">
       <button id="custom" data-mode="Custom">Custom</button><button id="editCustom" title="Edit current sound" aria-label="Edit current sound"><i data-icon="pencil"></i></button>
@@ -129,6 +163,17 @@
       <div id="macros"></div>
     </section>
   </div>
+  <section class="panel perform" aria-labelledby="cueHeading">
+    <h3 id="cueHeading">Live cues</h3>
+    <div>
+      <button id="fill" aria-describedby="fillHint" aria-keyshortcuts="F"><i data-icon="fill"></i>Fill<kbd aria-hidden="true">F</kbd></button>
+      <span id="fillHint"></span>
+    </div>
+    <div>
+      <button id="break" aria-describedby="breakHint" aria-keyshortcuts="D"><i data-icon="break"></i><span>Break</span><kbd aria-hidden="true">D</kbd></button>
+      <span id="breakHint"></span>
+    </div>
+  </section>
   <section class="panel recording">
     <button id="record"><span></span><b>Record</b></button>
     <time id="takeTime">00:00</time><span id="takeStatus" role="status">Stereo · 24-bit WAV</span>
@@ -136,6 +181,54 @@
     <button id="render"><i data-icon="download"></i>Export</button>
   </section>
 </main>
+<dialog id="vocalEditor" aria-labelledby="vocalHeading">
+  <form id="vocalForm">
+    <div class="line"><h2 id="vocalHeading">Vocal hook</h2><button type="button" class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <p>Preview the vocal on its own before adding it to the mix.</p>
+    <div class="fields" id="voiceOptions">
+      <label>Source<select id="voiceSource"><option value="Studio">Recorded singer</option><option value="Synth">Synth voice</option><option value="Take">My recording</option></select></label>
+      <label>Phrasing<select id="delivery"><option value="Sparse">Sparse</option><option value="Hook">Hook</option><option value="Chops">Chops</option></select></label>
+      <label id="toneField" hidden>Voice<select id="timbre"><option>Clear</option><option>Air</option><option>Low</option></select></label>
+      <label id="pitchField" hidden>Pitch<select id="takePitch"></select></label>
+    </div>
+    <div id="studioFields">
+      <div class="fields hookFields">
+        <label>Vocal set<select id="sessionId"></select></label>
+        <button id="suggestSession" type="button" aria-label="New hook"><i data-icon="shuffle"></i><span>New hook</span></button>
+      </div>
+      <div class="studioInfo" aria-live="polite">
+        <div class="line"><strong><i data-icon="mic"></i>Mandy Jones</strong><span id="studioPitch"></span></div>
+        <div id="studioLines"></div>
+      </div>
+    </div>
+    <div id="synthFields" hidden>
+      <div class="fields hookFields">
+        <label>Words<input type="text" id="lyrics" maxlength="48" autocomplete="off" placeholder="Type one to five words"></label>
+        <button id="suggest" type="button"><i data-icon="shuffle"></i>New line</button>
+      </div>
+      <div id="lineChoices"></div>
+      <details id="wordBank">
+        <summary>Choose from <span id="wordCount"></span> words</summary>
+        <div id="wordList"></div>
+      </details>
+    </div>
+    <div id="recordingFields" hidden>
+      <p>Sing or speak up to 3 seconds. Use headphones while playing. Audio stays in this tab and clears on reload.</p>
+      <div class="voiceActions">
+        <button type="button" id="sing"><i data-icon="mic"></i><span>Record voice</span></button>
+        <button type="button" id="uploadVoice">Load audio</button>
+        <input type="file" id="voiceFile" accept="audio/*,.wav,.aif,.aiff,.flac,.m4a,.webm" hidden>
+      </div>
+      <div id="takeName"></div>
+      <small>Pitch also changes playback speed. Chops reuse the end of your take.</small>
+    </div>
+    <p id="voiceHint" role="status"></p>
+    <div class="line">
+      <button type="button" id="previewVoice"><i data-icon="play"></i><span>Preview</span></button>
+      <button class="primary" id="applyVoice">Use hook</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="config">
   <form method="dialog">
     <div class="line"><h2>Sound settings</h2><button type="button" class="close" aria-label="Close"><i data-icon="close"></i></button></div>
@@ -167,17 +260,26 @@
 </dialog>
 <dialog id="manual">
   <div class="line"><h2>Playing Houser</h2><button class="close" aria-label="Close"><i data-icon="close"></i></button></div>
-  <p>Choose a style, then press <kbd>Space</kbd> or Play. Moods contains the Beach and Party presets. Changes land on the next bar. Stop ends the set.</p>
+  <p>Choose a style, then press <kbd>Space</kbd> or Play. Changes land on the next bar. Stop ends the set.</p>
   <h3>Direct the band</h3>
   <p>Landscape reacts to the low end. Spectrum measures the stereo output. Composition shows the score before the mixer. Pick a chord to inspect a bar, select a track to read its notes or drum hits, and press Follow to return to playback.</p>
   <p><kbd>H</kbd> holds this groove. <kbd>N</kbd> moves on at the next eight-bar phrase. <kbd>Shift N</kbd> cuts to a new groove immediately. <kbd>B</kbd> recalls an earlier one.</p>
-  <p><kbd>F</kbd> adds a drum fill. <kbd>D</kbd> cues a breakdown or brings back the beat on the next bar. Try opening the filter as the kick returns.</p>
+  <p>Every style builds to a drop. Listen for a beat of space before the kick and bass return. Under Live cues, press Break (<kbd>D</kbd>) to start an eight-bar breakdown on the next bar. The button changes to Drop. Press it to bring the beat back early on the next bar. Fill (<kbd>F</kbd>) adds a short snare roll near the end of the bar. Both cues switch Auto DJ to Manual.</p>
+  <h3>Mix a longer set</h3>
+  <p>Turn on Auto DJ and choose a mode. Party has hard kicks and fast drops. Beach slows the pulse and spaces out the vocals. Sunset brings warm keys and syncopation. Underground pairs rolling bass with dub echoes. Journey visits all 12 original presets.</p>
+  <p>Changing mode resets the queue. The DJ keeps the current style if it fits and adapts its tempo, instruments and arrangement on the next bar. Otherwise it picks a new opening style.</p>
+  <p>Auto DJ changes styles about every one to two minutes. Choose a pace and use Up next to pick the next style, or shuffle the queue. Mix next starts a four-bar transition. Hold pauses the countdown.</p>
+  <p>Editing the music switches Auto DJ to Manual. Turn it back on to restore the current style’s mix, clear channel mutes, solos and the filter, and restart the countdown. Choose Custom to recall your edits. Monitor volume, recording and view changes leave Auto DJ running.</p>
+  <h3>Arrange the vocals</h3>
+  <p>Auto DJ turns on recorded vocals by Mandy Jones. Using any vocal control, including opening the editor, returns you to Manual. Vocal edits keep the current style selected and stay separate from Custom. In Edit vocals, Auto picks a vocal set for the track. Choose a set to keep it, or try New hook for a different one. Preview plays the voice alone. Use hook brings it into a live set on the next bar.</p>
+  <p>Try Sparse for longer instrumental passages, Hook for a call and reply, or Chops for rhythmic cuts. To use your own words, choose My recording for a microphone take or audio file. Synth voice sings a line of up to five words from the word list.</p>
+  <p>Press <kbd>V</kbd> or Cue hook during a set to call the full line on the next bar. Solo Voice in the mixer to hear it against silence. Select Voice in Composition to see the words and notes. WAV includes the performance. MIDI carries lyrics and notes or cues for a recording.</p>
   <h3>Shape the sound</h3>
   <p>Mute or solo parts with M and S. In Drums, edit a row to take over its rhythm. The other rows keep evolving. Choose Samples for local kick, clap and hat sounds. In Remix, use the arrows to audition a new bass line, chord rhythm or lead. Reset restores all three original parts.</p>
   <p>Set Width to zero to hear the mix in mono. Filter sweeps from low-pass to high-pass. Double-click a slider to restore its default. Use the moon or sun in the header to switch themes.</p>
   <p>Custom recalls your last edit. Use the pencil to edit any preset. Lock a seed in Settings to reproduce the opening of a set.</p>
   <h3>Keep a take</h3>
-  <p>Record captures your live moves before monitor volume and mute. Export renders a fresh performance or repeats the current groove as a loop. Timed track fits a WAV to a length in seconds. Choose WAV for the sound, or multitrack MIDI to edit the notes in another app. Download before closing the dialog.</p>
+  <p>Record captures your live moves before monitor volume and mute. Export → Timed track renders a WAV in seconds and follows the Auto DJ queue from a fresh start. Performance, Loop and multitrack MIDI stay in one style. Download before closing the dialog.</p>
 </dialog>
 <dialog id="export">
   <form method="dialog">

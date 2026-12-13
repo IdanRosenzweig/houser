@@ -35,8 +35,8 @@ for(const [mode,declaration] of Object.entries({light:root[0],dark:root[1]})) {
     for(const tone of ['accent','purple','scope-stereo']) check(tone,'score scope-track',3);
     for(let i=0;i<8;i++) check('channel-'+i,'scope-track',3);
   }
-  for(const tone of ['channel-4','channel-6']) check(mode==='dark'?'paper':'on-accent',tone);
-  for(let i=0;i<8;i++) check('channel-'+i,'score stripe lavender',3);
+  for(const tone of ['channel-4','channel-6','channel-8']) check(mode==='dark'?'paper':'on-accent',tone);
+  for(let i=0;i<9;i++) check('channel-'+i,'score stripe lavender',3);
   check('on-active','active');
   check('on-solo','solo');
   check('on-accent','accent accent-hover');
@@ -49,7 +49,7 @@ for(const [mode,declaration] of Object.entries({light:root[0],dark:root[1]})) {
   check('fader','card track notch',3);
   check('pulse','light hit',3);
   check('on-accent','accented',3);
-  for(let i=0;i<8;i++) check('channel-'+i,'card meter',3);
+  for(let i=0;i<9;i++) check('channel-'+i,'card meter',3);
   console.log(mode,text.length,'text pairs, minimum',Math.min(...text).toFixed(2),
     'and',graphic.length,'control pairs, minimum',Math.min(...graphic).toFixed(2));
 }

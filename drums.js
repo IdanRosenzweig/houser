@@ -238,5 +238,23 @@ function makeDrums(rate) {
       return p * (band * sqrt(1500 / hz) + p * 0.38 * air(n));
     }, 0.01, 0.025);
   }
+  // A short descending membrane sits above the kick. The high-passed
+  // noise tail falls through the first bar on the other side of the crash.
+  {
+    const body=filter(123,.74,'high'), snap=filter(1470,1.4);
+    hit('Impact',.42,t=>{
+      const pitch=143*t+6.2*(1-exp(-t*31));
+      return body(sin(tau*pitch)*exp(-t*14)+.7*snap(noise()*noiseGain)*exp(-t*38));
+    },.001);
+    const air=filter(580,.68,'high');
+    let u=0,v=0;
+    hit('Sweep',2,t=>{
+      const g=tan(PI*min(.4,10700*exp(-t*1.85)/rate));
+      const n=noise()*noiseGain;
+      const band=(u+g*(n-v))/(1+g*(g+.94)), low=v+g*band;
+      u=2*band-u;v=2*low-v;
+      return air(.67*band+.41*low)*exp(-t*1.32);
+    },.024,.11);
+  }
   return bank;
 }

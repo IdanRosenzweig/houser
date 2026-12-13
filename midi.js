@@ -2,21 +2,26 @@
 
 // Standard MIDI File, format 1. Use the same score and offsets as the synth.
 // All timing is in ticks until the final conversion to delta times.
-function makeMidi({config,bars,mask=255,loop=false}) {
+function makeMidi({config,bars,mask=511,loop=false}) {
   if(!Number.isInteger(bars) || bars<1 || bars>64) throw new RangeError('Expected 1 to 64 bars');
   const ppq=960, stepTicks=ppq/4, end=bars*16*stepTicks;
   const tempo=Math.round(60000000/config.bpm);
-  const buses=['kick','clap','hats','perc','bass','chords','lead','pad'];
-  const levels=[0.75,0.58,0.32,0.25,0.46,0.16,0.20,0.11];
+  const buses=['kick','clap','hats','perc','bass','chords','lead','pad','voice'];
+  const levels=[0.75,0.58,0.32,0.25,0.46,0.16,0.20,0.11,0.36];
   // General MIDI note numbers and zero-based program numbers.
   const kit={Kick:36,Clap:39,Snare:38,Tambourine:54,Open:46,Closed:42,Shaker:70,
-    Crash:49,Ride:51,Rise:57,Rim:37,Cowbell:56,Clave:75,LowConga:64,HighConga:63};
+    Crash:49,Ride:51,Rise:57,Impact:41,Sweep:52,Rim:37,Cowbell:56,Clave:75,LowConga:64,HighConga:63};
   const programs={Velvet:33,Pick:34,Rubber:38,Acid:39,Sub:38,Organ:16,Tines:4,
-    Piano:0,Stab:62,Strings:48,Brass:61,Glass:11,Wood:12,Flute:73,Saw:81,Pluck:45,Pad:89};
-  const tracks=['Drums','Bass','Chords','Lead','Pad'].map(name=>({name,notes:[],patches:new Map()}));
+    Piano:0,Stab:62,Strings:48,Brass:61,Glass:11,Wood:12,Flute:73,Saw:81,Pluck:45,Pad:89,Voice:54};
+  const tracks=['Drums','Bass','Chords','Lead','Pad','Voice'].map(name=>({name,notes:[],patches:new Map(),events:[]}));
   // A response can overlap the hook. Give each lead timbre its own channel
   // so that switching instruments cannot change an earlier sustained note.
-  const leadChannels=[2,4,5,6,7,8,10,11,12,13,14,15];
+  const leadChannels=[2,4,5,6,7,8,10,11,12,13,14], voiceChannel=15;
+  const encoder=new TextEncoder();
+  function textEvent(time,type,text) {
+    const bytes=encoder.encode(text);
+    return [time,255,type,...variable(bytes.length),...bytes];
+  }
   let step=0;
   function hit(sound,bus,level,pan,pitch,gate=1,lag=0) {
     if(!(mask & (1<<bus))) return;
@@ -25,10 +30,20 @@ function makeMidi({config,bars,mask=255,loop=false}) {
     const start=Math.round(step*stepTicks+lag*ppq*config.bpm/60);
     if(start>=end) return;
     const track=tracks[Math.max(0,bus-3)];
-    let channel=9;
+    let channel=9, lyric;
     if(bus<4) {
       pitch=kit[bus===0?'Kick':sound.endsWith('Clap')?'Clap':sound];
       gate=sound==='Open'?2:0.5;
+    } else if(bus===8) {
+      // An imported take has timing but no known pitch. Preserve the cue
+      // point for placing the audio in a DAW without inventing a melody.
+      if(!pitch) {
+        track.events.push(textEvent(start,7,sound));
+        return;
+      }
+      channel=voiceChannel;
+      track.patches.set('Voice',channel);
+      lyric=sound;
     } else {
       if(!track.patches.has(sound)) {
         track.patches.set(sound,bus===6?leadChannels[track.patches.size]:bus-4);
@@ -37,7 +52,7 @@ function makeMidi({config,bars,mask=255,loop=false}) {
     }
     const velocity=Math.max(1,Math.min(127,Math.round(120*gain*level/levels[bus])));
     const stop=Math.min(end,start+Math.max(1,Math.round(gate*stepTicks)));
-    track.notes.push({start,stop,channel,pitch,velocity});
+    track.notes.push({start,stop,channel,pitch,velocity,lyric});
   }
   const score=makeScore(loop?{...config,loopBars:bars}:config,hit,()=>{},()=>{});
   for(;step<bars*16;step++) score.playStep();
@@ -50,7 +65,7 @@ function makeMidi({config,bars,mask=255,loop=false}) {
   }
   const output=[];
   function writeTrack(name,events) {
-    const data=[0,255,3,name.length,...Array.from(name,c=>c.charCodeAt(0))];
+    const data=textEvent(0,3,name);
     let last=0;
     for(const [time,...message] of events.sort((a,b)=>a[0]-b[0])) {
       data.push(...variable(time-last),...message);
@@ -67,8 +82,7 @@ function makeMidi({config,bars,mask=255,loop=false}) {
     [0,255,81,3,tempo>>16,tempo>>8,tempo],
     [0,255,88,4,4,2,24,8]
   ]);
-  for(const {name,patches,notes} of selected) {
-    const events=[];
+  for(const {name,patches,notes,events} of selected) {
     for(const [sound,channel] of patches) events.push([0,192+channel,programs[sound]]);
     // Shorten repeated pitches at the next onset. The bass is monophonic
     // and both hats share a choke group. Stable sorting emits off before on.
@@ -80,8 +94,9 @@ function makeMidi({config,bars,mask=255,loop=false}) {
       if(prev && prev.stop>start) prev.stop=start;
       active.set(key,note);
     }
-    for(const {start,stop,channel,pitch,velocity} of notes) {
+    for(const {start,stop,channel,pitch,velocity,lyric} of notes) {
       if(start===stop) continue;
+      if(lyric) events.push(textEvent(start,5,lyric));
       events.push([start,144+channel,pitch,velocity],[stop,128+channel,pitch,0]);
     }
     writeTrack(name,events);

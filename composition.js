@@ -7,6 +7,9 @@ function compositionView(panel) {
   const needle=find('.needle'), follow=find('#followScore');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const pitch=n=>keys[n%12]+(Math.floor(n/12)-1);
+  const voiceBus=channels.indexOf('voice');
+  // A recorded phrase has timing and a cut name, but no scored pitch.
+  const lyric=e=>e.note?e.name+' '+pitch(e.note):e.name;
   const ticks=['1','e','&','a','2','e','&','a','3','e','&','a','4','e','&','a'];
   const stepName=step=>Math.floor(step/4)+1+(step%4?ticks[step]:'');
   const element=(tag,text,cls)=>{
@@ -16,6 +19,7 @@ function compositionView(panel) {
     return el;
   };
   const soundName=name=>name.replace(/(Kick|Clap)$/,' $1').replace(/([a-z])([A-Z])/g,'$1 $2');
+  const eventName=e=>e.bus===voiceBus?lyric(e):e.note?pitch(e.note):soundName(e.name);
   const limits=[0.75,0.58,0.32,0.25];
   let current=null, score=null, cacheKey, pinned=null, rendered=null, selected=4;
   let animation=null, selectedBar=0, samples={};
@@ -56,6 +60,7 @@ function compositionView(panel) {
        bus===2&&(samples.Open||samples.Closed)) return 'Sample';
     if(bus<2) return (events.find(e=>e.name.endsWith(bus?'Clap':'Kick'))?.name||'').replace(/Kick|Clap$/,'')||score.kit;
     if(bus<4) return bus===2?'Hats':'Percussion';
+    if(bus===voiceBus) return !events.length?'':events[0].note?'Synth':['Take','Chop'].includes(events[0].name)?'Take':'Singer';
     return events[0]?.name||[score.low,score.keysound,bar.lead,'Pad'][bus-4];
   }
   // Stack simultaneous notes. A drum's height conveys the relative force
@@ -75,33 +80,48 @@ function compositionView(panel) {
       for(const [index,e] of group.entries()) {
         const offset=e.lag*bar.bpm/15;
         const x=e.step+offset;
-        const drum=bus<4, stack=group.length>1;
+        const drum=bus<4, voice=bus===voiceBus, stack=group.length>1;
         const width=drum?0.42:Math.min(16-x,e.gate);
         const mark=element('span',undefined,drum?'strike':stack?'voicing':'noteBlock');
         mark.style.left=(100*x/16)+'%';
         mark.style.width=(100*width/16)+'%';
         const sample=e.name.endsWith('Kick')?'Kick':e.name.endsWith('Clap')?'Clap':e.name;
-        const name=drum?samples[sample]||soundName(e.name):pitch(e.note);
+        const name=drum?samples[sample]||soundName(e.name):eventName(e);
         if(drum) {
           mark.style.height=Math.round(5+Math.min(1,e.level/limits[bus])*13)+'px';
           if(stack) mark.style.top=(index?66:32)+'%';
         } else if(stack) {
           mark.style.top=(50+(index-(group.length-1)/2)*17)+'%';
         } else {
-          const center=bus===4?39:72;
-          mark.style.top=(50-Math.max(-14,Math.min(14,(e.note-center)*1.1)))+'%';
-          if(width>=0.83) mark.append(element('span',name));
+          const center=bus===4?39:voice?60:72;
+          if(e.note) mark.style.top=(50-Math.max(-14,Math.min(14,(e.note-center)*1.1)))+'%';
+          if(voice) {
+            mark.classList.add('word');
+            mark.dataset.word=e.name;
+          } else if(width>=0.83) mark.append(element('span',name));
           if(e.slide) mark.classList.add('glide');
         }
-        mark.title=stepName(e.step)+' · '+name+(drum?'':' · '+e.name)+' · +'+Math.round(e.lag*1000)+' ms';
+        mark.title=stepName(e.step)+' · '+name+(drum||voice?'':' · '+e.name)+' · +'+Math.round(e.lag*1000)+' ms';
         marks.append(mark);
       }
     }
     row.track.replaceChildren(marks);
-    row.button.setAttribute('aria-label',cap(channels[bus])+' · '+sound+' · '+
-      (events.length?Array.from(byStep.values(),group=>stepName(group[0].step)+' '+
-        group.map(e=>e.note?pitch(e.note):soundName(e.name)).join(' ')).join(', '):'Rest'));
+    if(bus===voiceBus) fitWords();
+    const description=events.length?Array.from(byStep.values(),group=>stepName(group[0].step)+' '+
+      group.map(eventName).join(' ')).join(', '):'Rest';
+    row.button.setAttribute('aria-label',[cap(channels[bus]),sound,description].filter(Boolean).join(' · '));
   }
+  // Short cuts on narrow displays keep their full label in the inspector.
+  function fitWords() {
+    const track=rows[voiceBus].track;
+    const width=track.clientWidth;
+    for(const mark of track.querySelectorAll('.word')) {
+      const word=mark.dataset.word;
+      const fits=parseFloat(mark.style.width)*width/100>=word.length*6.2+4;
+      mark.textContent=fits?word:'';
+    }
+  }
+  if(rows[voiceBus]) new ResizeObserver(fitWords).observe(rows[voiceBus].track);
   function details() {
     rows.forEach(({button},i)=>press(button,i===selected));
     const row=rows[selected], events=row.events;
@@ -111,7 +131,7 @@ function compositionView(panel) {
     if(!events.length) group.textContent='Rest this bar';
     const steps=new Map();
     for(const event of events) {
-      const label=event.note?pitch(event.note):soundName(event.name).replace(/^(Soft|Classic|Hard|Jack) /,'');
+      const label=event.bus<4?eventName(event).replace(/^(Soft|Classic|Hard|Jack) /,''):eventName(event);
       if(!steps.has(event.step)) steps.set(event.step,[]);
       steps.get(event.step).push(label);
     }
@@ -180,11 +200,23 @@ function compositionView(panel) {
     current=next;
     const key=id===undefined?JSON.stringify([config.seed,config.profile,config.tonic,config.scale,
       config.bpm,config.kit,config.grid,config.energy,config.swing,config.harmony,config.bassPattern,
-      config.low,config.keysound,config.instrument,config.melody,config.variants]):id;
+      config.low,config.keysound,config.instrument,config.melody,config.variants,
+      config.vocal,config.sessionId,config.hook,config.delivery,config.timbre,config.takeSteps,config.cutSteps]):id;
     if(key!==cacheKey && (!session || pinned===null || !score)) {
       cacheKey=key;
       score={id,bars:compositionBars(config,info),seed:config.seed,kit:config.kit,
         low:config.low,keysound:config.keysound};
+      // The event starts on the first bar. Show its continuation on the
+      // following bar without sending a second trigger to audio or MIDI.
+      for(const [i,bar] of score.bars.entries()) {
+        const next=score.bars[i+1];
+        if(!next) break;
+        for(const event of bar.events) {
+          if(event.bus!==voiceBus || event.note) continue;
+          const carry=event.step+event.gate+event.lag*bar.bpm/15-16;
+          if(carry>0) next.events.unshift({...event,name:event.name==='Take'?'Held':event.name,step:0,lag:0,gate:carry*next.bpm/bar.bpm});
+        }
+      }
       find('#scoreRecipe').textContent=config.harmony+' harmony · '+config.bassPattern+' bass · '+config.melody+' lead';
       barButtons.forEach((button,i)=>{
         const bar=score.bars[i];
@@ -192,7 +224,10 @@ function compositionView(panel) {
         const [symbol,bass]=chord.split('/');
         button.lastElementChild.textContent=symbol;
         if(bass) button.lastElementChild.append(element('span','/'+bass,'slashBass'));
-        button.title='Bar '+bar.bar+' · '+bar.section+' · '+chord+' · '+bar.notes.map(pitch).join(' ');
+        const words=bar.events.filter(e=>e.bus===voiceBus).map(e=>e.name);
+        button.classList.toggle('hasVoice',words.length>0);
+        button.title='Bar '+bar.bar+' · '+bar.section+' · '+chord+' · '+bar.notes.map(pitch).join(' ')+
+          (words.length?' · Voice · '+words.join(' '):'');
         button.setAttribute('aria-label',button.title);
       });
     }

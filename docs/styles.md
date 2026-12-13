@@ -122,4 +122,4 @@ The [preset definitions](../presets.js) give you starting points for a live comp
 | Afro House | Lower percussion for four bars and restore it | The difference between the kick pulse and the composite rhythm |
 | Tech House | Alternate between bass with kick and bass with hats | Which part makes you anticipate the next beat |
 
-The Beach and Party names describe intended settings. For a useful blind comparison, record a short take of each, match playback levels, hide the labels and write down the first sound that tells them apart.
+For a blind comparison, start from **Piano House**, lock a seed and turn on **Auto DJ**. Export 16 bars in **Beach**, then another 16 in **Party**. Both use the same style. Beach plays it at 117 BPM with a soft kit and a glassy lead. Party pushes it to 128 BPM with a hard kick and a driving organ bass. Match playback levels, hide the labels and write down the first sound that tells them apart.

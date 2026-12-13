@@ -2,6 +2,8 @@
 
 function icon(name) {
   const paths = {
+    mic:'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0V5M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8',
+    shuffle:'M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3m4-6c2-2 2-3 4-3h3m-3-3 3 3-3 3',
     score:'M3 5h7v3H3z M14 5h7v3h-7z M7 11h8v3H7z M3 17h4v3H3z M12 17h8v3h-8z',
     follow:'M12 2v3m0 14v3M2 12h3m14 0h3M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
     moon:'M21 13.2A9 9 0 1 1 10.8 3 7.6 7.6 0 0 0 21 13.2Z',

@@ -1,0 +1,291 @@
+'use strict';
+
+// Keep vocal choices outside the Custom sound. The original recording stays
+// in memory and is decoded again at the export rate.
+const vocabulary=voiceWords();
+const validLine=line=>typeof line==='string' && line.length<=48 &&
+  line.split(' ').length<=5 && line.split(' ').every(word=>Object.hasOwn(vocabulary,word));
+
+function vocalEditor() {
+  const editor=$('vocalEditor'), words=$('lyrics'), hint=$('voiceHint');
+  const lines=hookBook(), picker=$('sessionId');
+  let active=null, draft=null, recorder=null, timer, loading=false, generation=0;
+  let preview=null, previewId=0;
+  const source=()=>$('voiceSource').value;
+  const enabledSource=()=>settings.vocal==='Off'?settings.savedVocal||'Studio':settings.vocal;
+  const line=()=>words.value.trim().toLowerCase().replace(/\s+/g,' ');
+  const seed=()=>settings.seed??session?.seed??previewSeed;
+  const auto=()=>hookBook(settings.profile,seed());
+  const studio=(sessionId=settings.sessionId)=>studioSet({...settings,sessionId,seed:seed()});
+  function resolve(config,item=active) {
+    if(config.vocal==='Take') {
+      if(!item) return {...config,vocal:'Off'};
+      const steps=item.duration*config.bpm/15/2**(config.takePitch/12);
+      return {...config,takeSteps:steps,cutSteps:item.tail*steps};
+    }
+    return config;
+  }
+  function sync() {
+    if(!session && settings.seed===null) previewSeed??=randomSeed();
+    const enabled=settings.vocal!=='Off';
+    press($('voiceSwitch'),enabled);
+    $('voiceSwitch').title=enabled?'Switch to instrumental':'Enable vocals';
+    const recorded=settings.vocal==='Take', singer=settings.vocal==='Studio';
+    const title=!enabled?'Instrumental':singer?studio().title:recorded?active?.name||'Recording':cap(settings.hook||auto());
+    $('hookText').textContent=title;
+    $('hookText').title=title+' · Edit vocals';
+    $('hookMode').textContent=enabled?(singer?'Mandy Jones':recorded?'Recording':settings.timbre)+' · '+settings.delivery:'';
+    $('newHook').hidden=recorded || !enabled;
+    $('cueVoice').hidden=$('cueVoice').disabled=!session || !enabled;
+    for(const id of ['voiceSwitch','editVoice','newHook','hookText']) $(id).disabled=busy;
+  }
+  function commit(values) {
+    Object.assign(settings,values,{voiceEdited:true});
+    configure(false);
+    send({vocalCue:settings.vocal!=='Off'});
+  }
+  $('cueVoice').onclick=()=>{
+    manualMode();
+    press($('cueVoice'),true);
+    send({vocalCue:true});
+  };
+  $('voiceSwitch').onclick=()=>commit(settings.vocal==='Off'?{vocal:enabledSource()}:{vocal:'Off',savedVocal:settings.vocal});
+  function nextLine(current) {
+    const choices=lines.filter(s=>s!==current);
+    return choices[randomSeed()%choices.length];
+  }
+  function nextSession(current) {
+    // Prefer a different performance near its native pitch. The full list is
+    // still available in the picker for deliberate transposition.
+    const options=studioSets(settings).filter(item=>item.id!==current);
+    const near=options.filter(item=>Math.abs(item.shift)<=2);
+    return (near.length?near[randomSeed()%near.length]:options[0])?.id||current;
+  }
+  $('newHook').onclick=()=>commit(settings.vocal==='Studio'?
+    {sessionId:nextSession(studio().id)}:{hook:nextLine(settings.hook||auto())});
+  for(let i=-6;i<=6;i++) $('takePitch').append(new Option(i?(i>0?'+':'')+i+' st':'Original',i));
+  function notice(text,error=false) {
+    hint.textContent=text;
+    hint.classList.toggle('issue',error);
+  }
+  function choices(parent,items,select) {
+    parent.replaceChildren(...items.map(value=>{
+      const b=document.createElement('button');
+      b.type='button';b.textContent=value;
+      b.onclick=()=>{select(value);stopPreview();check();};
+      return b;
+    }));
+  }
+  const dictionary=Object.keys(vocabulary).sort();
+  $('wordCount').textContent=dictionary.length;
+  choices($('wordList'),dictionary,word=>{
+    const existing=line();
+    words.value=!existing || existing.split(' ').length>=5?word:existing+' '+word;
+  });
+  function check() {
+    const recorded=source()==='Take', singer=source()==='Studio';
+    $('voiceOptions').classList.toggle('studio',singer);
+    $('studioFields').hidden=!singer;
+    $('synthFields').hidden=$('toneField').hidden=source()!=='Synth';
+    $('recordingFields').hidden=$('pitchField').hidden=!recorded;
+    if(singer) {
+      const {lines,shift}=studio(picker.value);
+      $('studioPitch').textContent=shift?(shift>0?'+':'')+shift+' semitone'+(Math.abs(shift)===1?'':'s'):'Original pitch';
+      $('studioLines').textContent=[...new Set(lines)].join(' · ');
+    }
+    const locked=!!recorder||loading;
+    $('voiceSource').disabled=$('uploadVoice').disabled=locked;
+    $('sing').disabled=loading;
+    $('takeName').textContent=draft?draft.name+' · '+draft.duration.toFixed(2)+' s':'No take yet';
+    const valid=recorded?!!draft:singer||validLine(line());
+    $('applyVoice').disabled=$('previewVoice').disabled=locked||!valid;
+    if(locked) return;
+    if(recorded) {
+      if(!draft) return notice('Choose a file or record with your microphone.');
+      const steps=resolve({...resolved(),vocal:'Take',takePitch:+$('takePitch').value},draft).takeSteps;
+      if(steps>31.7) {
+        $('applyVoice').disabled=$('previewVoice').disabled=true;
+        return notice('This take exceeds two bars. Raise the pitch or shorten the take.',true);
+      }
+    } else if(!valid) {
+      const unknown=line().split(' ').filter(w=>!Object.hasOwn(vocabulary,w));
+      if(line() && unknown.length) return notice('Outside the word list — '+unknown.join(', ')+'. Choose a listed word or record your line.',true);
+      return notice('Choose one to five words from the word list.',true);
+    }
+    notice({
+      Sparse:'Leave longer instrumental passages between vocal lines.',
+      Hook:singer?'The singer moves between a hook and answering lines.':'Let the instruments answer the main line.',
+      Chops:'Use short vocal cuts to accent the groove.'
+    }[$('delivery').value]+(session?' Changes land on the next bar.':''));
+  }
+  $('editVoice').onclick=$('hookText').onclick=()=>{
+    manualMode();
+    draft=active;
+    $('voiceSource').value=enabledSource();
+    picker.replaceChildren(new Option('Auto · '+studio('').title,''),
+      ...studioSets(settings).map(item=>new Option(item.title,item.id)));
+    picker.value=settings.sessionId;
+    $('timbre').value=settings.timbre;
+    $('delivery').value=settings.delivery;
+    $('takePitch').value=settings.takePitch;
+    words.value=settings.hook||auto();
+    const first=lines.indexOf(auto())&~3;
+    choices($('lineChoices'),lines.slice(first,first+4),value=>{words.value=value;});
+    $('wordBank').open=false;
+    check();editor.showModal();
+  };
+  $('suggest').onclick=()=>{words.value=nextLine(line());stopPreview();check();};
+  $('suggestSession').onclick=()=>{picker.value=nextSession(studio(picker.value).id);stopPreview();check();};
+  $('vocalForm').oninput=e=>{
+    if(e.target!==$('voiceFile')) {stopPreview();check();}
+  };
+  function values() {
+    return {vocal:source(),hook:source()==='Synth'?line():settings.hook,
+      sessionId:source()==='Studio'?picker.value:settings.sessionId,
+      takePitch:+$('takePitch').value,delivery:$('delivery').value,timbre:$('timbre').value};
+  }
+  function stopPreview() {
+    previewId++;
+    if(preview) {
+      preview.stop();
+      preview=null;
+    }
+    $('previewVoice').querySelector('span').textContent='Preview';
+    $('previewVoice').querySelector('i').innerHTML=icon('play');
+  }
+  $('previewVoice').onclick=async()=>{
+    if(preview) {stopPreview();return;}
+    if(muted || !volume) {notice('Unmute the monitor and raise its volume to hear a preview.',true);return;}
+    const id=++previewId;
+    const own=!session;
+    let ctx,job;
+    try {
+      preview={stop:()=>{}};
+      $('previewVoice').querySelector('span').textContent='Preparing…';
+      $('previewVoice').querySelector('i').innerHTML=icon('stop');
+      ctx=session?.ctx||new AudioContext();
+      await ctx.resume();
+      // Use a hook and its reply so changing Phrasing is audible in Preview.
+      const config=resolve({...resolved(),...values(),loopBars:4,mix:{...settings.mix,voice:83}},draft);
+      const rate=ctx.sampleRate;
+      const clip=config.vocal==='Take'?await draft.library.bank(rate):null;
+      if(id!==previewId) {if(own) await ctx.close();return;}
+      job=renderWorker();
+      const wav=await new Promise((resolve,reject)=>{
+        preview={stop:()=>resolve(null)};
+        job.onmessage=e=>{if(typeof e.data!=='number') resolve(e.data);};
+        job.onerror=reject;
+        job.postMessage({rate,recordings:studioBank(config),take:clip,mask:256,filter:0,bars:config.vocal==='Studio'?4:config.delivery==='Sparse'?2:3,
+          config:{...config,audition:true}});
+      });
+      const audio=wav && await ctx.decodeAudioData(await wav.arrayBuffer());
+      if(id!==previewId) {if(own) await ctx.close();return;}
+      const node=ctx.createBufferSource(), trim=ctx.createGain();
+      node.buffer=audio;
+      trim.gain.setValueAtTime(volume/100,ctx.currentTime);
+      trim.gain.setValueAtTime(volume/100,ctx.currentTime+audio.duration-.05);
+      trim.gain.linearRampToValueAtTime(0,ctx.currentTime+audio.duration);
+      node.connect(trim).connect(ctx.destination);
+      node.onended=()=>{
+        if(own) ctx.close();
+        if(preview===node) {preview=null;stopPreview();}
+      };
+      preview=node;node.start();
+      $('previewVoice').querySelector('span').textContent='Stop preview';
+      $('previewVoice').querySelector('i').innerHTML=icon('stop');
+    } catch {
+      if(own && ctx) ctx.close();
+      if(id===previewId) {
+        preview=null;stopPreview();
+        notice('Preview unavailable. Try localhost or HTTPS.',true);
+      }
+    } finally { job?.terminate(); }
+  };
+  async function load(file,name) {
+    stopPreview();
+    const id=++generation;
+    loading=true;check();notice('Preparing voice…');
+    try {
+      const library=takeLibrary();
+      const audio=await library.load(file,session?.ctx.sampleRate||48000);
+      if(id!==generation) return;
+      draft={library,name,duration:audio.duration,tail:1-audio.cut/audio.left.length};
+      $('takePitch').value=0;
+      loading=false;check();
+    } catch(error) {
+      if(id!==generation) return;
+      loading=false;check();
+      notice(error.name==='Error'?error.message:'Could not read that recording. Try a short WAV.',true);
+    }
+  }
+  $('uploadVoice').onclick=()=>$('voiceFile').click();
+  $('voiceFile').onchange=e=>{
+    const file=e.target.files[0];
+    e.target.value='';
+    if(file) load(file,file.name);
+  };
+  function stopMic() {
+    clearTimeout(timer);
+    if(recorder?.state==='recording') recorder.stop();
+    recorder?.stream.getTracks().forEach(t=>t.stop());
+    recorder=null;
+    press($('sing'),false);
+    $('sing').querySelector('span').textContent='Record voice';
+  }
+  $('sing').onclick=async()=>{
+    if(recorder) {stopMic();loading=true;check();return;}
+    if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      notice('Microphone unavailable here. Try localhost or HTTPS, or load an audio file.',true);return;
+    }
+    stopPreview();
+    const id=++generation;
+    loading=true;check();notice('Waiting for microphone access…');
+    let stream;
+    try {
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if(id!==generation) {stream.getTracks().forEach(t=>t.stop());return;}
+      const capture=recorder=new MediaRecorder(stream), chunks=[];
+      capture.ondataavailable=e=>{if(e.data.size) chunks.push(e.data);};
+      capture.onstop=()=>{
+        if(id!==generation) return;
+        stopMic();
+        load(new Blob(chunks,{type:capture.mimeType}),'Mic take');
+      };
+      capture.onerror=()=>{
+        if(id!==generation) return;
+        generation++;stopMic();loading=false;check();notice('Recording interrupted. Please try again.',true);
+      };
+      capture.start();
+      loading=false;check();press($('sing'),true);
+      $('sing').querySelector('span').textContent='Stop';
+      notice('Recording… Stop when your line ends. Recording stops automatically after 3 seconds.');
+      timer=setTimeout(()=>{stopMic();loading=true;check();},3000);
+    } catch {
+      stream?.getTracks().forEach(t=>t.stop());
+      if(id!==generation) return;
+      stopMic();loading=false;check();notice('Could not start the microphone. Check permission or load a file.',true);
+    }
+  };
+  editor.onclose=()=>{
+    generation++;loading=false;
+    stopMic();stopPreview();draft=null;
+  };
+  $('vocalForm').onsubmit=async e=>{
+    e.preventDefault();
+    if($('applyVoice').disabled) return;
+    const params=values(),id=++generation;
+    if(params.vocal==='Take' && draft!==active) {
+      loading=true;check();
+      try {
+        const audio=await draft.library.bank(session?.ctx.sampleRate||48000);
+        if(id!==generation) return;
+        active=draft;
+        send({take:audio});
+      } catch {
+        loading=false;check();notice('Could not prepare that vocal. Try a short WAV.',true);return;
+      }
+    }
+    commit(params);editor.close();
+  };
+  return {sync,resolve,bank:rate=>active?.library.bank(rate)||null};
+}

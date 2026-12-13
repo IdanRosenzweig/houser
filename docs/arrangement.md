@@ -73,6 +73,21 @@ Suppose the outgoing track A has our 32-bar exit, bars 129–160. The incoming t
 
 Try starting B one bar late. Both beat grids can still line up perfectly while the bass exchange misses its moment. Try starting B eight bars late. Loop bars 129–136 of A once more before continuing, so its bass will end at the right moment. Avoid accidentally looping A's last bass phrase unless you want an overlap. [DJ.Studio's set guide](https://dj.studio/blog/make-a-dj-set) describes a bass EQ swap and other transition options.
 
+## Follow three drops in Houser
+
+Choose Deep House, set seed **25**, then turn on Auto DJ in **Journey** at **~1 min**. Use the default mix and automatic singer. Press Play or export a **222.24 second** timed WAV. Listen first with Composition open to follow the parts, then switch to Spectrum and watch what happens below 100 Hz as each kick returns.
+
+| Time | Listen for |
+| --- | --- |
+| 0:31–0:47 | Deep House loses its kick and bass. A sung reply hangs over the chords, then a snare roll accelerates. The last beat leaves space. |
+| 0:47 | The kick lands first. The bass root follows just behind it. The lead and vocal wait while the drums establish the new weight. |
+| 1:11–1:19 | Hear the tempo climb from 122 to 125 BPM. The old chords give way to the next kit, then Piano House enters with a different hook. |
+| 2:12–2:20 | Notes climb through the current chord during the build. Compare the pitched movement with the first roll. The second drop lands at 2:20. |
+| 2:35 | Tech House takes over at 129 BPM. Follow the shorter vocal replies against the hats. |
+| 3:27–3:35 | The last few snare strokes double in speed, the stereo image narrows and the room goes quiet for a beat. Listen for the width to reopen on the third drop. |
+
+To hear the difference between developing a groove and changing tracks, play the same opening again with Auto DJ off. At 1:19 the original instruments keep playing. Over a longer set in one style, the score moves the breakdown and rotates among a drum roll, interlocking congas and climbing chord tones. Try **Hold** to stay with a groove, then **Break** in Live cues (<kbd>D</kbd>) to place the next breakdown yourself.
+
 ## Keep a live set developing
 
 For a continuous performance, treat bars 129–160 as a place to introduce a new musical idea. Pick one thread to follow across the change.

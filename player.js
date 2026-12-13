@@ -22,14 +22,35 @@ function readSetting(key) {
 }
 function recover(object) {
   if(!object || !Object.hasOwn(presets,object.base)) return null;
-  const config=configuration(object.base);
+  const config=djPreset({seed:null},object.base,object.djMode);
+  const delivery=config.delivery;
+  const valid=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+  if(valid(object.seed,0,4294967295)) config.seed=object.seed;
   if(object.mode==='Custom') {
     config.mode='Custom';
     for(const [id,values] of Object.entries(choices)) if(values.includes(object[id])) config[id]=object[id];
-    const valid=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
-    for(const [id,max] of Object.entries({bpm:145,tonic:11,seed:4294967295,swing:40,energy:100,tone:100,space:100,pump:100,echo:100,width:100})) {
+    for(const [id,max] of Object.entries({bpm:145,tonic:11,swing:40,energy:100,tone:100,space:100,pump:100,echo:100,width:100})) {
       if(valid(object[id],id==='bpm'?100:0,max)) config[id]=object[id];
     }
+  }
+  // Manual vocal choices can accompany any style, including a named one.
+  if(object.voiceEdited || object.mode==='Custom' || object.vocal!=='Studio' || object.sessionId) {
+    if(['Sparse','Hook','Chops'].includes(object.delivery)) config.delivery=object.delivery;
+    if(['Clear','Air','Low'].includes(object.timbre)) config.timbre=object.timbre;
+    if(validLine(object.hook)) config.hook=object.hook;
+    if(object.sessionId && studioSets(config).some(set=>set.id===object.sessionId)) config.sessionId=object.sessionId;
+    // Earlier presets saved Synth even when the singer had never been edited.
+    // Preserve chosen lines, and keep a cleared microphone take silent on reload.
+    if(object.vocal==='Synth' && (config.hook || Object.hasOwn(object,'sessionId'))) config.vocal='Synth';
+    if(object.vocal==='Off' || object.vocal==='Take') {
+      config.vocal='Off';
+      const synth=object.savedVocal==='Synth' || (!object.savedVocal && config.hook);
+      config.savedVocal=object.vocal==='Off' && synth?'Synth':'Studio';
+    }
+    if(object.voiceEdited || config.vocal!=='Studio' || config.sessionId ||
+       config.delivery!==delivery) config.voiceEdited=true;
+  }
+  if(object.mode==='Custom') {
     const counts=makeScore(config).counts();
     for(const [id,n] of Object.entries(counts)) {
       if(valid(object.variants?.[id],0,n-1)) config.variants[id]=object.variants[id];
@@ -43,13 +64,13 @@ function recover(object) {
 const saved=readSetting(storage);
 let settings=recover(saved)||recover(readSetting('houser-v1'))||configuration();
 let custom=recover(readSetting(storage+'-custom'))||recover(readSetting('houser-v1-custom'));
-if(settings.mode==='Custom') custom=clone(settings);
+if(settings.mode==='Custom') custom=withVocals(clone(settings));
 let volume=Number.isInteger(saved?.volume)?Math.max(0,Math.min(100,saved.volume)):65;
 let filter=0, muted=false, mutedParts=0, solos=0, deckView='landscape', previewSeed=null;
 let session=null, last=null, busy=false, revision=0, holding=false, queued=false, pending=false, jump='';
 let problem='',take=null,finished=false;
 const send=m=>session?.control(m);
-const mask=()=>solos || (255 ^ mutedParts);
+const mask=()=>solos || (511 ^ mutedParts);
 const scene=visualization($('scene'));
 const chart=compositionView($('composition'));
 for(const i of document.querySelectorAll('[data-icon]')) i.innerHTML=icon(i.dataset.icon);
@@ -70,7 +91,7 @@ $('theme').onclick=()=>{
 systemTheme.addEventListener('change',()=>{if(!themeChoice) syncTheme();});
 syncTheme();
 function save() {
-  if(settings.mode==='Custom') custom=clone(settings);
+  if(settings.mode==='Custom') custom=withVocals(clone(settings));
   try {
     localStorage.setItem(storage,JSON.stringify({...settings,volume}));
     if(custom) localStorage.setItem(storage+'-custom',JSON.stringify(custom));
@@ -108,6 +129,7 @@ for(const button of displayModes) {
 }
 
 function live(values) {
+  manualMode();
   Object.assign(settings,values,{mode:'Custom'});
   send({live:clone(values)});
   save();
@@ -120,37 +142,25 @@ function syncModes() {
     button.disabled=busy;
   }
 }
-function bank(index) {
-  press($('styles'),!index);
-  press($('moods'),index===1);
-  $('modes').replaceChildren();
-  for(const name of Object.keys(presets).slice(index*6,index*6+6)) {
-    const btn=document.createElement('button');
-    const symbol=index===1 ? name.includes('Beach')?'Beach':'Party' : presets[name].profile;
-    btn.innerHTML='<i>'+icon(symbol)+'</i>'+name;
-    btn.dataset.mode=name;
-    btn.onclick=()=>{
-      if(name===settings.mode) return;
-      settings=configuration(name);
-      configure(true);
-    };
-    $('modes').append(btn);
-  }
-  syncModes();
+// The remaining presets are alternate arrangements for the DJ's sets.
+for(const name of ['Deep House','Piano House','Afro House','Garage','Acid House','Tech House']) {
+  const btn=document.createElement('button');
+  btn.innerHTML='<i>'+icon(presets[name].profile)+'</i>'+name;
+  btn.dataset.mode=name;
+  btn.onclick=()=>{
+    if(name===settings.mode && !djEnabled && !settings.djMode) return;
+    settings=withVocals(configuration(name),settings);
+    configure(true);
+  };
+  $('modes').append(btn);
 }
-$('styles').onclick=()=>bank(0);
-$('moods').onclick=()=>bank(1);
 $('custom').onclick=()=>{
   if(!custom || settings.mode==='Custom') {openSettings();return;}
-  settings=clone(custom);
-  bankForPreset();
+  settings=withVocals(clone(custom),settings);
   configure(true);
 };
-function bankForPreset() {
-  bank(Object.keys(presets).indexOf(settings.base)<6?0:1);
-  const selected=$('modes').querySelector('[aria-pressed=true]');
-  if(selected) $('modes').scrollLeft=selected.offsetLeft-$('modes').offsetLeft;
-}
+
+const defaults=()=>djPreset(settings,settings.base,settings.djMode);
 
 const strips=channels.map((id,i)=>{
   const strip=document.createElement('div');
@@ -163,14 +173,14 @@ const strips=channels.map((id,i)=>{
     '<button title="Solo '+name+'" aria-label="Solo '+name+'">S</button></div>';
   $('mixer').append(strip);
   const [mute,solo]=strip.querySelectorAll('button');
-  mute.onclick=()=>{mutedParts^=1<<i;solos&=~(1<<i);syncSwitches();};
-  solo.onclick=()=>{solos^=1<<i;mutedParts&=~(1<<i);syncSwitches();};
+  mute.onclick=()=>{manualMode();mutedParts^=1<<i;solos&=~(1<<i);syncSwitches();};
+  solo.onclick=()=>{manualMode();solos^=1<<i;mutedParts&=~(1<<i);syncSwitches();};
   const change=value=>{
     drawSlider(id,value);
     live({mix:{...settings.mix,[id]:value}});
   };
   $(id).oninput=e=>change(e.target.valueAsNumber);
-  $(id).ondblclick=()=>change(presets[settings.base].mix[id]);
+  $(id).ondblclick=()=>change(defaults().mix[id]);
   $('part').append(new Option(name,String(i)));
   return {strip,mute,solo,meter:strip.querySelector('.meter')};
 });
@@ -192,16 +202,16 @@ for(const [id,label] of Object.entries(macros)) {
     '" max="'+(id==='swing'?40:100)+'"><output id="'+id+'Value" for="'+id+'"></output>';
   $('macros').append(row);
   const change=value=>{
-    if(id==='filter') {filter=Math.abs(value)<3?0:value;send({filter});}
+    if(id==='filter') {manualMode();filter=Math.abs(value)<3?0:value;send({filter});}
     else live({[id]:value});
     drawSlider(id,id==='filter'?filter:value,id==='swing'?' ms':'%');
   };
   $(id).oninput=e=>change(e.target.valueAsNumber);
-  $(id).ondblclick=()=>change(id==='filter'?0:presets[settings.base][id]);
+  $(id).ondblclick=()=>change(id==='filter'?0:defaults()[id]);
 }
 $('resetSound').onclick=()=>{
-  const values={};
-  for(const id of Object.keys(macros)) if(id!=='filter') values[id]=presets[settings.base][id];
+  const values={}, preset=defaults();
+  for(const id of Object.keys(macros)) if(id!=='filter') values[id]=preset[id];
   filter=0;send({filter});
   live(values);syncSliders();
 };
@@ -287,7 +297,7 @@ $('resetMix').onclick=()=>{
   if(!$('remix').hidden) {changeParts({bass:0,chords:0,lead:0});return;}
   if(!$('sequencer').hidden) {live({grid:null});drawPattern();return;}
   mutedParts=solos=0;syncSwitches();
-  live({mix:{...presets[settings.base].mix}});
+  live({mix:defaults().mix});
   syncSliders();
 };
 
@@ -298,26 +308,92 @@ function chordLabel({notes,root,bass}) {
   const name=has(2)?quality.replace('7','9'):quality;
   return keys[root]+name+(root===bass?'':'/'+keys[bass]);
 }
+const savedDJ=readSetting(storage+'-dj');
+const savedMode=readSetting(storage+'-dj-mode');
+const savedPace=savedDJ||readSetting(storage+'-pace');
+let djEnabled=[72,90,110].includes(savedDJ), djSeed, skipPending=false;
+let dj={mode:Object.hasOwn(djModes,savedMode)?savedMode:'Journey',
+  interval:[72,90,110].includes(savedPace)?savedPace:90};
+// Older sessions could have a custom mix or an instrumental opening,
+// even with a named style active. Normalize both before the first Play.
+if(djEnabled) {
+  settings=djPreset(settings,settings.base,dj.mode);
+  save();
+}
+const activeSet=()=>djEnabled?dj:null;
+function changeSet(action) {
+  const opening=action.enabled || !!action.mode;
+  if(action.skip) {
+    skipPending=true;
+    send({djSkip:true});
+  } else {
+    if('enabled' in action) djEnabled=action.enabled;
+    skipPending=false;
+    if(opening) {
+      // Resolve the opening *before* planning. A new mode may need a
+      // different base, and the queue must start from the sound we play.
+      const mode=action.mode||dj.mode;
+      const original=settings;
+      settings=djPreset(settings,settings.base,mode);
+      const restart=!!action.mode || settings.base!==original.base || settings.djMode!==original.djMode;
+      const change=session && prepareChange(restart);
+      const previous=dj.base===settings.base && djSeed===settings.seed?dj:{};
+      dj=planSet(change?.config||resolved(),previous,{interval:dj.interval,mode});
+      filter=mutedParts=solos=0;
+      if(session) send({dj,mask:mask(),filter,vocalCue:false,change});
+      save();
+    } else {
+      if(djEnabled) dj=planSet(resolved(),dj,action);
+      send({dj:activeSet()});
+    }
+    try {
+      localStorage.setItem(storage+'-dj',JSON.stringify(djEnabled?dj.interval:0));
+      localStorage.setItem(storage+'-pace',JSON.stringify(dj.interval));
+      localStorage.setItem(storage+'-dj-mode',JSON.stringify(dj.mode));
+    } catch {}
+  }
+  if(opening) refresh();
+  else update();
+}
+// Call at the point an edit is applied. Refreshing controls on an automatic
+// handoff, auditioning a draft and adjusting monitor volume are independent.
+function manualMode() {
+  if(djEnabled) changeSet({enabled:false});
+}
+const drawSet=setView(changeSet);
+function showSet(current) {
+  if(!djEnabled) return drawSet({enabled:false,busy:busy||pending});
+  if(!dj.queue || dj.base!==settings.base) {
+    dj=planSet(resolved(),{},{mode:dj.mode,interval:dj.interval});
+  }
+  djSeed=settings.seed;
+  const live=session && last?.dj;
+  const synced=live && live.mode===dj.mode && live.base===dj.base && live.interval===dj.interval;
+  drawSet({...dj,enabled:djEnabled,bpm:current.bpm,playing:!!session,hold:holding,
+    busy:busy||pending,mixing:skipPending || synced && live.mixing,
+    beatsLeft:skipPending?16:synced?live.beatsLeft:4*setBars(settings.bpm,dj.interval)});
+}
 function update() {
   const active=Boolean(session), current=last||session?.config||settings;
   if(deckView==='composition') {
     // When stopped, preview the very seed that the next Play will resolve.
     if(!active && settings.seed===null) previewSeed??=randomSeed();
     chart.update({
-      config:last?.scoreState?.config || session?.config || {...settings,seed:settings.seed??previewSeed},
+      config:last?.scoreState?.config || session?.config || vocals.resolve({...settings,seed:settings.seed??previewSeed}),
       info:last, session, mask:mask(), mix:settings.mix
     });
   } else chart.hide();
   const waiting=active && (last?.revision||0)!==revision;
+  showSet(current);
   $('title').textContent=settings.base;
-  $('bpm').textContent=current.bpm+' BPM';
+  $('bpm').textContent=Math.round(current.bpm)+' BPM';
   $('tonality').textContent=keys[current.tonic]+' '+current.scale.toLowerCase();
   $('leadName').textContent=last?.lead||settings.instrument;
   $('time').textContent=clock(last?.elapsed||0);
   $('bar').textContent='Bar '+(last?.bar||1)+' / 8';
   $('section').textContent=last?last.section+' · '+chordLabel(last):'Groove';
   if(deckView==='composition') {
-    const upcoming=!waiting&&!queued&&!holding&&!jump&&last?.nextSection;
+    const upcoming=!waiting&&!queued&&!holding&&!jump&&!(djEnabled && last?.dj?.mixing)&&last?.nextSection;
     $('section').textContent=last?last.section+(upcoming?' → '+upcoming:''):'Select a bar or track to inspect it.';
     $('bar').textContent=last?'Live · '+last.bar+' / 8':'4/4';
   }
@@ -329,16 +405,22 @@ function update() {
     meter.style.setProperty('--value',Math.max(0,Math.min(100,100+45*Math.log10(peak)))+'%');
   });
   $('back').disabled=!active || !last?.canBack || waiting;
-  $('hold').disabled=$('break').disabled=$('fill').disabled=!active||pending;
+  $('hold').disabled=$('break').disabled=!active||pending;
   $('next').disabled=!active||pending||queued;
   $('hardNext').disabled=!active;
   press($('hold'),holding);
   const quiet=['Break','Build'].includes(last?.section);
+  $('fill').disabled=!active||pending||quiet;
+  $('fillHint').textContent=quiet?'Snare fills resume when the beat returns.':'Play a short snare roll at the end of this bar.';
+  $('breakHint').textContent=quiet?'Bring the kick and bass back on the next bar.':'Cut the kick and bass for eight bars, starting next bar.';
   $('break').querySelector('span').textContent=quiet?'Drop':'Break';
   $('break').classList.toggle('active',!!jump||quiet);
   $('fill').classList.toggle('active',Boolean(last?.fill));
+  press($('cueVoice'),Boolean(last?.vocalCue));
   $('message').textContent=problem || (waiting?'Change on next bar':jump?jump+' on next bar':
-    queued?'New groove in '+(32-elapsed)+' beats':holding?(quiet?'Hold after drop':'Holding groove'):'');
+    queued?'New groove in '+(32-elapsed)+' beats':holding?(quiet?'Hold after drop':'Holding groove'):
+    djEnabled && last?.dj?.mixing?'Mixing into '+last.dj.queue[0]:
+    last?.section==='Build'?'Drop in '+(32-elapsed)+(elapsed===31?' beat':' beats'):'');
 }
 function refresh() {
   const playing=!!session;
@@ -348,30 +430,33 @@ function refresh() {
   $('play').title=(playing?'Stop':'Play')+' (Space)';
   $('status').textContent=busy?'Starting':playing?'Live':'Ready';
   syncModes();syncSliders();syncSwitches();drawPattern();drawVariations();gain();
-  recordingControls();sampleControls();
+  recordingControls();sampleControls();vocals.sync();
   update();
   scene.set(settings.profile,deckView);
 }
 function resolved() {
-  return {...clone(settings),manualSeed:settings.seed!==null,seed:settings.seed??session?.seed??previewSeed??randomSeed()};
+  return vocals.resolve({...clone(settings),manualSeed:settings.seed!==null,seed:settings.seed??session?.seed??previewSeed??randomSeed()});
+}
+function prepareChange(restart) {
+  pending=pending||restart;
+  if(pending) { holding=queued=skipPending=false;jump=''; }
+  if(settings.seed===null && session.manualSeed) session.seed=randomSeed();
+  const config=resolved();
+  session.seed=config.seed;session.manualSeed=config.manualSeed;
+  return {config,restart:pending,id:++revision};
 }
 function configure(restart) {
-  if(session) {
-    pending=pending||restart;
-    if(pending) { holding=queued=false;jump=''; }
-    if(settings.seed===null && session.manualSeed) session.seed=randomSeed();
-    const config=resolved();
-    session.seed=config.seed;session.manualSeed=config.manualSeed;
-    send({change:{config,restart:pending,id:++revision}});
-  }
+  manualMode();
+  if(session) send({change:prepareChange(restart)});
   save();refresh();
 }
-$('hold').onclick=()=>{holding=!holding;queued=false;jump='';send({hold:holding});update();};
-$('next').onclick=()=>{holding=false;queued=true;jump='';send({move:true});update();};
-$('back').onclick=()=>{holding=queued=false;jump='';send({back:true,id:++revision});update();};
-$('hardNext').onclick=()=>{holding=queued=false;jump='';send({hardNext:true});update();};
-$('fill').onclick=()=>{send({fill:true});$('fill').classList.add('active');};
+$('hold').onclick=()=>{holding=!holding;queued=skipPending=false;jump='';send({hold:holding});update();};
+$('next').onclick=()=>{manualMode();holding=false;queued=true;jump='';send({move:true});update();};
+$('back').onclick=()=>{manualMode();holding=queued=false;jump='';send({back:true,id:++revision});update();};
+$('hardNext').onclick=()=>{manualMode();holding=queued=false;jump='';send({hardNext:true});update();};
+$('fill').onclick=()=>{manualMode();send({fill:true});$('fill').classList.add('active');};
 $('break').onclick=()=>{
+  manualMode();
   holding=queued=false;
   jump=['Break','Build'].includes(last?.section)?'Drop':'Break';
   send({jump});update();
@@ -449,6 +534,7 @@ for(const [id,name] of Object.entries({Kick:'Kick',Clap:'Clap',Closed:'Closed ha
   const [choose,remove]=row.querySelectorAll('button');
   const picker=row.querySelector('input'),filename=row.querySelector('span');
   const reset=()=>{
+    manualMode();
     library.remove(id);
     send({sample:{id,shot:null}});
     delete filename.dataset.loaded;
@@ -468,6 +554,7 @@ for(const [id,name] of Object.entries({Kick:'Kick',Clap:'Clap',Closed:'Closed ha
     $('sampleStatus').textContent='Preparing '+name.toLowerCase()+'…';
     try {
       const shot=await library.load(id,file,session?.ctx.sampleRate||48000);
+      manualMode();
       send({sample:{id,shot}});
       filename.textContent=filename.title=file.name;
       filename.dataset.loaded='true';
@@ -491,7 +578,7 @@ $('editSamples').onclick=()=>$('samples').showModal();
 let cached;
 async function audioSource(ctx,config,update) {
   if(cached?.rate!==ctx.sampleRate) cached={rate:ctx.sampleRate,bank:makeBank(ctx.sampleRate)};
-  const bank={...cached.bank,samples:await library.bank(ctx.sampleRate)};
+  const bank={...cached.bank,samples:await library.bank(ctx.sampleRate),take:await vocals.bank(ctx.sampleRate)};
   if(ctx.audioWorklet) {
     const url=URL.createObjectURL(new Blob([processorSource()],{type:'text/javascript'}));
     try {
@@ -510,7 +597,7 @@ async function audioSource(ctx,config,update) {
   const node=ctx.createScriptProcessor(2048,0,2);
   const engine=createHouser(ctx.sampleRate,clone(config),update,bank);
   node.onaudioprocess=({outputBuffer})=>engine.render(outputBuffer.getChannelData(0),outputBuffer.getChannelData(1));
-  return {node,control:m=>engine.control(clone(m))};
+  return {node,control:m=>engine.control(m.take?m:clone(m))};
 }
 async function start() {
   busy=true;problem='';refresh();
@@ -527,18 +614,22 @@ async function start() {
       if(jump===data.section) jump='';
       session.clockStart??=ctx.currentTime-data.elapsed;
       last=data;
+      if(data.dj?.mixing || data.restored) skipPending=false;
       if(data.restored && data.revision===revision) {
         const {manualSeed,seed,...old}=data.restored;
         session.seed=seed;session.manualSeed=manualSeed;
+        session.config=data.restored;
+        if(djEnabled && data.dj) dj=data.dj;
+        holding=queued=false;jump='';
         settings={...old,seed:manualSeed?seed:null};
-        bankForPreset();save();refresh();
+        save();refresh();
       } else update();
     });
     const master=ctx.createGain();
     master.gain.value=0;
     session={ctx,node,master,control,config,seed:config.seed,manualSeed:config.manualSeed};
     previewSeed=null;
-    control({mask:mask(),filter});
+    control({mask:mask(),filter,dj:activeSet()});
     node.onprocessorerror=()=>{if(session?.node===node) stop('Audio interrupted. Press Play to restart.');};
     ctx.onstatechange=()=>{if(session?.ctx===ctx) $('status').textContent=ctx.state==='running'?'Live':'Interrupted';};
     gain();
@@ -555,7 +646,7 @@ function stop(reason='') {
   const {ctx,node,master}=session;
   stopRecording();scene.stop();
   session=last=null;revision=0;
-  queued=holding=pending=false;
+  queued=holding=pending=skipPending=false;
   jump='';problem=reason;
   master.gain.setTargetAtTime(0,ctx.currentTime,0.022);
   function release() {
@@ -588,7 +679,7 @@ $('settings').onclick=$('editCustom').onclick=()=>openSettings();
 $('tempoButton').onclick=()=>openSettings('tempo');
 $('keyButton').onclick=()=>openSettings('key');
 $('useSeed').onclick=()=>{$('seed').value=session.seed;};
-$('resetParams').onclick=()=>fields(presets[settings.base]);
+$('resetParams').onclick=()=>fields(defaults());
 $('config').querySelector('form').onsubmit=()=>{
   const values={bpm:$('tempo').valueAsNumber, tonic:Number($('key').value),
     seed:$('seed').value===''?null:$('seed').valueAsNumber};
@@ -600,7 +691,7 @@ $('config').querySelector('form').onsubmit=()=>{
   configure(false);
 };
 
-let worker=null, exportConfig, loopIdea;
+let worker=null, exportConfig, exportSet, loopIdea;
 const exportForm=$('export').querySelector('form');
 const loopSelected=()=>$('material').value==='loop';
 function resetDownload() {
@@ -619,7 +710,8 @@ function showExportOptions() {
   $('seconds').disabled=$('secondsField').hidden=!timed;
   $('sampleRate').hidden=midi;
   $('bounce').textContent=midi?'Create MIDI':'Render WAV';
-  const source=timed?'Set a length from 5 to 300 seconds. The last two beats fade out.':loop ? (loopIdea?'Repeat the hook from the groove playing when you opened Export.':'Repeat the opening hook as a loop.') :
+  const source=timed && exportSet?'Auto DJ starts a fresh '+exportSet.mode+' set. Up next is '+exportSet.queue[0]+'. The last two beats fade out.':
+    timed?'Set a length from 5 to 300 seconds. The last two beats fade out.':loop ? (loopIdea?'Repeat the hook from the groove playing when you opened Export.':'Repeat the opening hook as a loop.') :
     'Start a fresh performance from bar one. Use Record to capture live moves.';
   $('exportHint').textContent=source+' '+(midi?'MIDI carries notes and timing. Choose WAV for the synths and effects.':
     loop?'Delay and reverb wrap across the seam.':'WAV includes the mixer and filter.');
@@ -639,6 +731,7 @@ exportForm.onchange=showExportOptions;
 $('seconds').oninput=showExportOptions;
 $('render').onclick=()=>{
   exportConfig=resolved();
+  exportSet=activeSet();
   loopIdea=last?.revision===revision ? last.loopIdea : null;
   showExportOptions();
   $('export').showModal();
@@ -652,6 +745,13 @@ function endRender() {
   renderBusy(false);
 }
 $('export').onclose=()=>{endRender();resetDownload();};
+function renderWorker() {
+  const code=djSource()+[recordingMap,studioSets,studioSet,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,makeScore,makeVoices,makeSpace,createHouser,makeWave,renderFile,renderLoop]
+    .map(fn=>fn.toString()).join('\n')+'\nself.onmessage=e=>postMessage((e.data.loop?renderLoop:renderFile)(e.data,n=>postMessage(n)))';
+  const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+  try {return new Worker(url);}
+  finally {URL.revokeObjectURL(url);}
+}
 exportForm.onsubmit=event=>{
   event.preventDefault();
   if(worker) return;
@@ -660,7 +760,7 @@ exportForm.onsubmit=event=>{
   const config=loop && loopIdea ? {...exportConfig,loopIdea} : exportConfig;
   const part=$('part').value,bars=Number($('length').value),rate=Number($('rate').value);
   const duration=$('material').value==='timed'?$('seconds').valueAsNumber:undefined;
-  const params={config,bars,rate,duration,filter,loop,mask:part==='mix'?mask():1<<Number(part)};
+  const params={config,bars,rate,duration,dj:duration?exportSet:null,filter,loop,mask:part==='mix'?mask():1<<Number(part)};
   const stem=part==='mix'?'Mix':cap(channels[Number(part)]);
   const label=duration?duration+' s':bars+(bars===1?' bar':' bars');
   const name='Houser-'+config.base.replaceAll(' ','-')+'-'+config.seed+(loop?'-Loop':'')+'-'+label.replace(' ','')+'-'+stem;
@@ -675,34 +775,30 @@ exportForm.onsubmit=event=>{
     catch (error) {console.error(error);$('exportStatus').textContent='Unable to create MIDI.';}
     return;
   }
-  const code=[makeDrums,makeWaves,makeBank,drumPattern,makeScore,makeVoices,makeSpace,createHouser,makeWave,renderFile,renderLoop]
-    .map(fn=>fn.toString()).join('\n')+'\nself.onmessage=e=>postMessage((e.data.loop?renderLoop:renderFile)(e.data,n=>postMessage(n)))';
-  const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   renderBusy(true);
   $('exportStatus').textContent='Preparing instruments…';
   const fail=()=>{endRender();$('exportStatus').textContent='Export unavailable. Try localhost or use Record.';};
   try {
-    worker=new Worker(url);
+    worker=renderWorker();
     worker.onmessage=e=>{
       if(typeof e.data==='number') { $('exportStatus').textContent='Rendering '+e.data+'%';return; }
       ready(e.data);
     };
     worker.onerror=fail;
     const current=worker;
-    library.bank(rate).then(samples=>{
-      if(worker===current) current.postMessage({...params,samples});
+    Promise.all([library.bank(rate),vocals.bank(rate)]).then(([samples,take])=>{
+      if(worker===current) current.postMessage({...params,recordings:studioBank(params.dj?null:config),samples,take});
     }).catch(()=>{if(worker===current) fail();});
   } catch {fail();}
-  finally {URL.revokeObjectURL(url);}
 };
 document.addEventListener('keydown',event=>{
-  if(document.querySelector('dialog[open]')||event.repeat||event.altKey||event.ctrlKey||event.metaKey) return;
+  if(document.querySelector('dialog[open]')||event.target.closest('input,select')||event.repeat||event.altKey||event.ctrlKey||event.metaKey) return;
   if(event.code==='Space' && !event.target.closest('input,select,button,a')) {
     event.preventDefault();$('play').click();
   }
-  const id={KeyH:'hold',KeyB:'back',KeyN:event.shiftKey?'hardNext':'next',KeyF:'fill',KeyD:'break'}[event.code];
+  const id={KeyH:'hold',KeyB:'back',KeyN:event.shiftKey?'hardNext':'next',KeyF:'fill',KeyD:'break',KeyV:'cueVoice'}[event.code];
   if(id) $(id).click();
 });
-bankForPreset();
+const vocals=vocalEditor();
 refresh();
 

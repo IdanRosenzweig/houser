@@ -1,6 +1,6 @@
 'use strict';
 
-function makeSpace(rate) {
+function makeSpace(rate,plate=false) {
   // A dark, tempo-locked cross-feedback delay feeds four damped room
   // reflections through two all-pass diffusers. Keep the low end out of both.
   const size=Math.ceil(rate*0.5), left=new Float32Array(size),right=new Float32Array(size);
@@ -9,7 +9,11 @@ function makeSpace(rate) {
   const index=new Int32Array(6), damp=new Float64Array(4);
   let cursor=0, distance=0, old=0, blend=1;
   let tapL=0,tapR=0, mid=0, lo=0, dull=0;
-  const lp=1-Math.exp(-2*Math.PI*4200/rate);
+  const lp=1-Math.exp(-2*Math.PI*(plate?5900:4200)/rate);
+  // Separate the dry syllable from the vocal reflections. The longer,
+  // brighter decay blooms in the rests without washing out the drum bus.
+  const pre=plate?new Float32Array(Math.round(rate*.031)):null;
+  let predelay=0;
   const hp=1-Math.exp(-2*Math.PI*248/rate);
   function time(steps) {
     const value=Math.round(steps*3);
@@ -54,6 +58,12 @@ function makeSpace(rate) {
     right[cursor]=tapL*(0.44+echo*0.41);
     if(++cursor>=size) cursor=0;
 
+    if(plate) {
+      const dry=reverb;
+      reverb=pre[predelay];
+      pre[predelay]=dry;
+      if(++predelay===pre.length) predelay=0;
+    }
     lo+=(reverb-lo)*hp;
     dull+=lp*(reverb-lo-dull);
     const input=diffuse(1,diffuse(0,space*(dull+0.21*(tapL+tapR))));
@@ -62,7 +72,7 @@ function makeSpace(rate) {
       damp[i]+=lp*(lines[i+2][index[i+2]]-damp[i]);
       sum+=damp[i];
     }
-    const feedback=0.47+space*0.37;
+    const feedback=plate ? .765+space*.115 : .47+space*.37;
     for(let i=0;i<4;i++) {
       const k=i+2, j=index[k];
       lines[k][j]=(i%2?input:-input)+(0.5*sum-damp[i])*feedback;
@@ -82,7 +92,7 @@ function makeSpace(rate) {
     left.fill(0); right.fill(0);
     for(const line of lines) line.fill(0);
     damp.fill(0);
-    early.fill(0);
+    early.fill(0);pre?.fill(0);
     fundamental=0;
     tapL=tapR=mid=lo=dull=0;
   }
@@ -92,45 +102,66 @@ function makeSpace(rate) {
 // With the same seed, all music decisions, sample playback and effect changes
 // happen at the same sample regardless of how a host partitions its callbacks.
 function createHouser(rate, initial, report, bank) {
-  const names=['kick','clap','hats','perc','bass','chords','lead','pad'];
+  const names=['kick','clap','hats','perc','bass','chords','lead','pad','voice'];
+  const singer=makeSinger(rate,bank), voice=singer.out;
   const {run,hit,clear,busL:L,busR:R,stats}=makeVoices(rate,bank);
-  const fx=makeSpace(rate);
+  const fx=makeSpace(rate), plate=makeSpace(rate,true);
   let current=initial, stepFrames, next=0, frame=0, lastKick=-rate, duck=1;
-  const mix=new Float64Array(8), target=new Float64Array(8);
-  let mask=255, filter=0, dial=0, volumeL=0,volumeR=0;
+  const mix=new Float64Array(9), target=new Float64Array(9);
+  let mask=511, filter=0, dial=0, volumeL=0,volumeR=0;
   let echo=initial.echo/100,space=initial.space/100,tone=initial.tone/100,pump=initial.pump/100;
   let width=initial.width/100;
   const smooth=1-Math.exp(-1/(rate*0.009)), attack=1-Math.exp(-1/(rate*0.0016));
   const cutTime=Math.round(rate*0.0025);
   let cut=0,cutL=0,cutR=0,lastL=0,lastR=0;
-  const meters=new Float32Array(8);
+  const meters=new Float32Array(9);
   function gains() {
-    for(let k=0;k<8;k++) target[k]=(mask & (1<<k))?current.mix[names[k]]/100:0;
+    for(let k=0;k<9;k++) target[k]=(mask & (1<<k))?(current.mix[names[k]]??0)/100:0;
+  }
+  let tempo;
+  function clockTempo(bpm) {
+    if(tempo===bpm) return;
+    tempo=bpm;
+    stepFrames=rate*15/bpm;
+    if(initial.loopBars) {
+      const steps=initial.loopBars*16;
+      stepFrames=Math.round(stepFrames*steps)/steps;
+    }
+    fx.time(stepFrames);plate.time(stepFrames);
   }
   function apply(config,fresh) {
     if(fresh) clear(false);
+    if(fresh || config.vocal==='Off' || current.vocal!==config.vocal ||
+       current.sessionId!==config.sessionId) singer.clear(true);
     current=config;
-    stepFrames=rate*15/config.bpm;
-    if(config.loopBars) {
-      const steps=config.loopBars*16;
-      stepFrames=Math.round(stepFrames*steps)/steps;
-    }
-    fx.time(stepFrames);
+    clockTempo(config.bpm);
     gains();
   }
   apply(initial,false);
   mix.set(target);
-  function instrument(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false) {
+  function instrument(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false,take) {
+    if(bus===8) return singer.hit(name,level,note,gate,lag,accent,stepFrames,current,take);
     if(bus===0) lastKick=frame;
+    if(initial.audition) return; // Voice-only preview retains the sidechain clock.
     hit(name,bus,level,pan,note,gate,lag,accent,slide,stepFrames);
   }
   let colour=1, colourTarget=1, throwLevel=1, throwTarget=1, chordL=0, chordR=0;
   const drift=1-Math.exp(-1/(rate*0.087));
+  let breath=1,breathTarget=1,tension=0,tensionTarget=0;
   const score=makeScore(initial,instrument,apply,info=>{
     // Leave transients alone on the drum bus. Darken the music through a
     // breakdown, restore its upper partials into the drop, and let sparse
     // stabs ring into the spaces left by the missing lead during a dub.
     const u=(info.bar-1)*4+info.beat;
+    // Glide tempo on beat boundaries through the outgoing percussion.
+    // The last beat already runs at the incoming tempo, including the delay.
+    clockTempo(info.bpm);
+    const build=info.section==='Build' && !info.dj?.mixing;
+    tensionTarget=build?Math.max(0,(u-16)/15):0;
+    breathTarget=build && u===31 ? .082 : 1;
+    if(info.section==='Drop' && !u) {
+      breath=1;tension=0;colour=1;
+    }
     const hz=info.section==='Break' ? 3400*0.87**u :
       info.section==='Build' ? 420*1.25**(u-16) : 0;
     colourTarget=hz?1-Math.exp(-2*Math.PI*hz/rate):1;
@@ -154,6 +185,7 @@ function createHouser(rate, initial, report, bank) {
     pcm[offset++]=n>>16;
   }
   function control(m) {
+    if('take' in m) bank.take=m.take;
     if(m.sample) {
       // Existing tails keep their original buffers. Switch on the next hit.
       bank.samples??={};
@@ -164,14 +196,15 @@ function createHouser(rate, initial, report, bank) {
     if(m.mask!==undefined) mask=m.mask;
     if(m.filter!==undefined) filter=m.filter/100;
     if(score.control(m)) {
-      clear(true);
-      fx.clear();
+      clear(true);singer.clear();room=0;
+      fx.clear();plate.clear();
       next=frame;
       cutL=lastL; cutR=lastR; cut=cutTime;
       duck=1; lastKick=-rate;
       volumeL=volumeR=0;
       chordL=chordR=0;
-      colour=throwLevel=1;
+      colour=throwLevel=breath=breathTarget=1;
+      tension=tensionTarget=0;
       peakGain=1;
     }
     if(m.mask!==undefined || m.live?.mix) gains();
@@ -183,7 +216,8 @@ function createHouser(rate, initial, report, bank) {
   // The audible channel mask must not change the timing of the bass envelope.
   let peakGain=1, detector=current.mix.kick/100;
   const release=1-Math.exp(-1/(rate*0.044));
-  let pole=0,wet=0;
+  let pole=0,wet=0,room=0;
+  const returnTime=1-Math.exp(-1/(rate*.115));
   function render(left,right) {
     for(let i=0;i<left.length;i++,frame++) {
       if(frame>=Math.round(next)) { score.playStep(); next+=stepFrames; }
@@ -200,12 +234,23 @@ function createHouser(rate, initial, report, bank) {
       detector+=smooth*(current.mix.kick/100-detector);
       duck+=(want-duck)*attack;
       run(tone);
-      let l=0,r=0;
+      singer.run();
+      mix[8]+=smooth*(target[8]-mix[8]);
+      const voiceGain=mix[8]*(.91+.09*duck);
+      const vl=voice.left*voiceGain, vr=voice.right*voiceGain;
+      meters[8]=Math.max(meters[8],Math.abs(vl),Math.abs(vr));
+      // Open a pocket for the words, then let the riff answer. Muting the
+      // voice restores the complete instrumental, including its dynamics.
+      const spaceForVoice=voice.active?Math.min(1,mix[8]*1.35):0;
+      room+=(spaceForVoice-room)*(spaceForVoice>room?smooth:returnTime);
+      const sung=(vl+vr)*.5;
+      let l=vl,r=vr;
       for(let j=0;j<8;j++) {
         mix[j]+=smooth*(target[j]-mix[j]);
         const gain=mix[j]*(j<4?1:j===4?duck:0.60+0.40*duck);
-        L[j]*=gain;
-        R[j]*=gain;
+        const pocket=j===6?1-.81*room:j===5?1-.30*room:j===7?1-.18*room:1;
+        L[j]*=gain*pocket;
+        R[j]*=gain*pocket;
         l+=L[j]; r+=R[j];
         const peak=Math.max(Math.abs(L[j]),Math.abs(R[j]));
         if(peak>meters[j]) meters[j]=peak;
@@ -216,11 +261,21 @@ function createHouser(rate, initial, report, bank) {
       chordL+=colour*(keysL-chordL); chordR+=colour*(keysR-chordR);
       l+=chordL-keysL; r+=chordR-keysR;
       const lead=(L[6]+R[6])*0.5, chords=(L[5]+R[5])*0.5;
-      fx.run(throwLevel*(lead+chords*0.47)+0.073*(L[3]+R[3]),lead*0.72+chords*0.57+
+      fx.run(throwLevel*(lead+chords*0.47)+0.073*(L[3]+R[3]),
+        lead*0.72+chords*0.57+
         0.34*(L[7]+R[7])+0.16*(L[1]+R[1])+0.13*(L[3]+R[3])+0.04*(L[2]+R[2]),
         echo,space,chords+(L[7]+R[7])*0.5+0.26*lead);
-      l+=fx.out[0]; r+=fx.out[1];
-      const mid=(l+r)*0.5, side=(l-r)*width;
+      // Duck the vocal return under the next word. The dry centre stays
+      // intact in mono while the short modulated reflections add width.
+      plate.run(sung*voice.send*1.76,sung*.92,echo,space,sung*.67);
+      const wetVoice=1-.32*room;
+      l+=fx.out[0]+plate.out[0]*wetVoice;
+      r+=fx.out[1]+plate.out[1]*wetVoice;
+      // Narrow the build as the hits get faster. Pull the effects down
+      // with the band for one beat so the first kick has a clean attack.
+      tension+=drift*(tensionTarget-tension);
+      breath+=smooth*(breathTarget-breath);
+      const mid=(l+r)*.5*breath,side=(l-r)*width*breath*(1-.68*tension);
       l=mid+side; r=mid-side;
 
       // Bipolar DJ filter. Unity has an exact bypass. Fade the filter into
@@ -284,10 +339,10 @@ function installProcessor() {
   registerProcessor('houser',HouserProcessor);
 }
 function processorSource() {
-  return [drumPattern,makeScore,makeVoices,makeSpace,createHouser].map(fn=>fn.toString()).join('\n')+
+  return djSource()+[recordingMap,studioSets,studioSet,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,makeSinger,drumPattern,makeScore,makeVoices,makeSpace,createHouser].map(fn=>fn.toString()).join('\n')+
     '\n('+installProcessor.toString()+')()';
 }
-function makeBank(rate) { return {waves:makeWaves(),drums:makeDrums(rate)}; }
+function makeBank(rate,recordings=studioBank()) { return {recordings,waves:makeWaves(),drums:makeDrums(rate)}; }
 function makeWave(parts, bytes, rate) {
   const header = new DataView(new ArrayBuffer(44));
   function tag(at, text) {
@@ -310,13 +365,13 @@ function makeWave(parts, bytes, rate) {
 
 // Bounce runs in a dedicated worker, independent of the real-time set. The
 // recording path is shared so the waveform is quantized exactly once.
-function renderFile({rate,bars,config,mask,filter,samples,duration},progress=()=>{}) {
+function renderFile({rate,bars,config,mask,filter,recordings,samples,take,duration,dj},progress=()=>{}) {
   if(duration!==undefined && !(duration>=5 && duration<=300)) throw new RangeError('Choose 5–300 seconds.');
   const total=Math.round(duration===undefined?bars*rate*240/config.bpm:duration*rate);
   const parts=[];
-  const engine=createHouser(rate,config,packet=>{if(packet.pcm) parts.push(packet.pcm);},{...makeBank(rate),samples});
+  const engine=createHouser(rate,config,packet=>{if(packet.pcm) parts.push(packet.pcm);},{...makeBank(rate,recordings),samples,take});
   const L=new Float32Array(8192),R=new Float32Array(8192);
-  engine.control({mask,filter,record:true});
+  engine.control({mask,filter,record:true,dj:duration?dj:null});
   let reported=-1;
   for(let start=0;start<total;start+=8192) {
     const n=Math.min(8192,total-start);
