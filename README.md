@@ -116,3 +116,17 @@ With FFmpeg available, run `node tools/measure.cjs` to measure three seeds for e
 A 48 kHz check of the first 16 bars of all 12 presets with seeds 21, 71 and 8123 measured −13.1 to −10.7 LUFS. The highest measured true peak was −1.0 dBTP. The largest mono level change was 0.4 dB. Peak instrumental polyphony was 28 out of 64 voices, with zero dropped voices. These are observations for those 36 openings. Other seeds, transitions, live changes and devices can give different results.
 
 For an audition, start with two contrasting 40-bar takes. Match their playback levels, listen without watching the controls, and note the bar where your attention slips. Then repeat in mono. A useful change makes the groove or the return more compelling even when the louder take has lost its level advantage.
+
+### Check a change
+
+Three tools support the staged music upgrade in [fable_plan.md](fable_plan.md). Each stage sits behind a switch in `stages` (see [presets.js](presets.js)) that stays off until it has been heard and accepted.
+
+- `node tools/fingerprint.cjs` renders 29 fixed cases and compares a hash of every output sample with [tools/fingerprint.json](tools/fingerprint.json). Run it after an engine refactor, or after adding a stage with its switch off: the output must be identical. The hashes belong to one Node release. After a deliberate change in sound, record a new reference with `--write`.
+- `node tools/scorecard.cjs` measures the frozen panel (12 presets, seeds 21, 71 and 8123, 96 bars): loudness, the build and drop, spectrum, stem balance, writing habits and render cost. Add `--stages drop,master` to switch stages on and `--against tools/scorecard-baseline.json` to see the change from the sound before the upgrade. It needs FFmpeg and takes a few minutes.
+- `node tools/panel.cjs --stages drop,master` writes blind, loudness-matched X and Y pairs of the same seeds to `dist/panel/`, with a key file to open after you have chosen.
+
+The scorecard confirms that a change did what it meant to. Only the listen says whether the music improved.
+
+To hear a stage live, add it to the address: `index.html?stages=drop` (or `dist/Houser.html?stages=drop`). Without it the app plays exactly as before.
+
+To see what the engine costs on a phone or tablet, serve this folder on your network and open [tools/bench.html](tools/bench.html) on the device. It renders every preset offline and reports the time per audio block against the time available. Add `?stages=drop,master` to cost stages that are switched on.

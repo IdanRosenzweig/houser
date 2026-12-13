@@ -7,8 +7,12 @@ function makeSpace(rate,plate=false) {
   const times=[0.00583,0.00941,0.02969,0.03713,0.04397,0.05309];
   const lines=times.map(t=>new Float32Array(Math.floor(rate*t)|1));
   const index=new Int32Array(6), damp=new Float64Array(4);
-  let cursor=0, distance=0, old=0, blend=1;
-  let tapL=0,tapR=0, mid=0, lo=0, dull=0;
+  let cursor=0, distance=0, old=0;
+  // A double held in a closure variable is boxed again on every write. Keep
+  // the per-sample filter and oscillator state in one typed array instead:
+  // delay crossfade, two taps, three one-pole filters, the stereo rotation
+  // (sine, cosine) and the high-pass on the keys. run() works on locals.
+  const state=Float64Array.of(1,0,0,0,0,0,0,1,0);
   const lp=1-Math.exp(-2*Math.PI*(plate?5900:4200)/rate);
   // Separate the dry syllable from the vocal reflections. The longer,
   // brighter decay blooms in the rests without washing out the drum bus.
@@ -20,7 +24,7 @@ function makeSpace(rate,plate=false) {
     if(distance===value) return;
     old=distance||value;
     distance=value;
-    blend=0;
+    state[0]=0;
   }
   function diffuse(i,x) {
     const line=lines[i], j=index[i];
@@ -35,7 +39,7 @@ function makeSpace(rate,plate=false) {
   // They cancel on mono playback. No kick or bass enters the delay line.
   const early=new Float32Array(Math.ceil(rate*0.026));
   const rotation=2*Math.PI*0.347/rate, c=Math.cos(rotation), s=Math.sin(rotation);
-  let head=0, sin=0, cos=1, fundamental=0;
+  let head=0;
   function reflection(seconds) {
     let position=head-rate*seconds;
     if(position<0) position+=early.length;
@@ -43,6 +47,8 @@ function makeSpace(rate,plate=false) {
     return early[k]+(position-k)*(early[k+1===early.length?0:k+1]-early[k]);
   }
   function run(delay,reverb,echo,space,keys) {
+    let blend=state[0],tapL=state[1],tapR=state[2],mid=state[3],lo=state[4],dull=state[5];
+    let sin=state[6],cos=state[7],fundamental=state[8];
     const t=(cursor+size-distance)%size;
     let l=left[t],r=right[t];
     if(blend<1) {
@@ -87,14 +93,16 @@ function makeSpace(rate,plate=false) {
     sin=nextSin;
     out[0]=tapL+0.48*(damp[0]+damp[1]-damp[2])+side;
     out[1]=tapR+0.48*(damp[3]+damp[2]-damp[1])-side;
+    state[0]=blend;state[1]=tapL;state[2]=tapR;state[3]=mid;state[4]=lo;state[5]=dull;
+    state[6]=sin;state[7]=cos;state[8]=fundamental;
   }
   function clear() {
     left.fill(0); right.fill(0);
     for(const line of lines) line.fill(0);
     damp.fill(0);
     early.fill(0);pre?.fill(0);
-    fundamental=0;
-    tapL=tapR=mid=lo=dull=0;
+    state.fill(0,1,6);
+    state[8]=0;
   }
   return {run,out,time,clear};
 }
@@ -147,7 +155,10 @@ function createHouser(rate, initial, report, bank) {
   }
   let colour=1, colourTarget=1, throwLevel=1, throwTarget=1, chordL=0, chordR=0;
   const drift=1-Math.exp(-1/(rate*0.087));
-  let breath=1,breathTarget=1,tension=0,tensionTarget=0;
+  let breath=1,breathTarget=1,tension=0,tensionTarget=0,spread=1,spreadTarget=1;
+  // The "drop" stage: the level of the build, and a high-pass on the keys
+  // that climbs under it. sweep is that filter's coefficient, 0 when out.
+  let lift=1,liftTarget=1,sweep=0,sweepL=0,sweepR=0;
   const score=makeScore(initial,instrument,apply,info=>{
     // Leave transients alone on the drum bus. Darken the music through a
     // breakdown, restore its upper partials into the drop, and let sparse
@@ -158,12 +169,28 @@ function createHouser(rate, initial, report, bank) {
     clockTempo(info.bpm);
     const build=info.section==='Build' && !info.dj?.mixing;
     tensionTarget=build?Math.max(0,(u-16)/15):0;
-    breathTarget=build && u===31 ? .082 : 1;
+    // With the "drop" stage on, the score reports a longer gap before some
+    // drops, an opening phrase whose keys start dark, and peaks that have
+    // earned a slightly wider image than the sections before them.
+    const stage=info.stage;
+    breathTarget=build && (u===31 || stage?.gap===8 && u>=30) ? .082 : 1;
     if(info.section==='Drop' && !u) {
       breath=1;tension=0;colour=1;
     }
+    spreadTarget=stage?.wide ? 1.12 : 1;
+    // The last bar of the break eases down 4 dB and the build climbs back
+    // from there, so each bar arrives louder than the last without the
+    // build outweighing the drop it leads to. The drop returns at once. A set's
+    // opening phrase is ridden up 2.5 dB the way a DJ brings a record in.
+    const climbing=stage && !info.dj?.mixing && (build || info.section==='Break' && u>=12);
+    liftTarget=climbing ? 10**((u<16 ? -(u-11) : -4+4*(u-16)/15)/20) :
+      stage?.opening ? 10**(-2.5*(1-u/32)/20) : 1;
+    sweep=stage && build ? 1-Math.exp(-2*Math.PI*70*1.09**(u-16)/rate) : 0;
+    if(liftTarget===1 || stage?.opening && !u) lift=liftTarget;
+    if(!sweep) sweepL=sweepR=0;
     const hz=info.section==='Break' ? 3400*0.87**u :
-      info.section==='Build' ? 420*1.25**(u-16) : 0;
+      info.section==='Build' ? 420*1.25**(u-16) :
+      stage?.opening ? 520*1.115**u : 0;
     colourTarget=hz?1-Math.exp(-2*Math.PI*hz/rate):1;
     throwTarget=info.section==='Dub'?1.8:info.section==='Break'?1.3:1;
     report({...info,elapsed:frame/rate,meters:Array.from(meters),...stats()});
@@ -203,7 +230,8 @@ function createHouser(rate, initial, report, bank) {
       duck=1; lastKick=-rate;
       volumeL=volumeR=0;
       chordL=chordR=0;
-      colour=throwLevel=breath=breathTarget=1;
+      colour=throwLevel=breath=breathTarget=spread=spreadTarget=lift=liftTarget=1;
+      sweep=sweepL=sweepR=0;
       tension=tensionTarget=0;
       peakGain=1;
     }
@@ -218,85 +246,103 @@ function createHouser(rate, initial, report, bank) {
   const release=1-Math.exp(-1/(rate*0.044));
   let pole=0,wet=0,room=0;
   const returnTime=1-Math.exp(-1/(rate*.115));
-  function render(left,right) {
-    for(let i=0;i<left.length;i++,frame++) {
-      if(frame>=Math.round(next)) { score.playStep(); next+=stepFrames; }
-      echo+=smooth*(current.echo/100-echo);
-      space+=smooth*(current.space/100-space);
-      tone+=smooth*(current.tone/100-tone);
-      pump+=smooth*(current.pump/100-pump);
-      width+=smooth*(current.width/100-width);
-      dial+=smooth*(filter-dial);
-      const age=(frame-lastKick)/rate;
-      const depth=Math.min(0.96,pump*1.32);
-      const recovery=Math.min(1,age/(0.085+pump*0.167));
-      const want=1-depth*(1-recovery*recovery*(3-2*recovery))*detector;
-      detector+=smooth*(current.mix.kick/100-detector);
-      duck+=(want-duck)*attack;
-      run(tone);
+  // Run the samples between two score steps. The score, the beat report and
+  // control messages only change state between segments, so every smoothed
+  // value can live in a local here and be stored once at the end. Doubles in
+  // closure variables are boxed again on each write, which cost about a
+  // third of the mixer's time when this loop updated them per sample.
+  function segment(left,right,from,to) {
+    const wantEcho=current.echo/100, wantSpace=current.space/100, wantTone=current.tone/100;
+    const wantPump=current.pump/100, wantWidth=current.width/100, kick=current.mix.kick/100;
+    let e=echo, sp=space, tn=tone, pm=pump, wd=width, dl=dial, det=detector, dk=duck, rm=room;
+    let col=colour, thr=throwLevel, cL=chordL, cR=chordR, tens=tension, br=breath, sprd=spread;
+    let lf=lift, sL=sweepL, sR=sweepR;
+    const sw=sweep;
+    let vL=volumeL, vR=volumeR, pg=peakGain, po=pole, we=wet, f=frame;
+    for(let i=from;i<to;i++,f++) {
+      e+=smooth*(wantEcho-e);
+      sp+=smooth*(wantSpace-sp);
+      tn+=smooth*(wantTone-tn);
+      pm+=smooth*(wantPump-pm);
+      wd+=smooth*(wantWidth-wd);
+      dl+=smooth*(filter-dl);
+      const age=(f-lastKick)/rate;
+      const depth=Math.min(0.96,pm*1.32);
+      const recovery=Math.min(1,age/(0.085+pm*0.167));
+      const want=1-depth*(1-recovery*recovery*(3-2*recovery))*det;
+      det+=smooth*(kick-det);
+      dk+=(want-dk)*attack;
+      run(tn);
       singer.run();
       mix[8]+=smooth*(target[8]-mix[8]);
-      const voiceGain=mix[8]*(.91+.09*duck);
+      const voiceGain=mix[8]*(.91+.09*dk);
       const vl=voice.left*voiceGain, vr=voice.right*voiceGain;
       meters[8]=Math.max(meters[8],Math.abs(vl),Math.abs(vr));
       // Open a pocket for the words, then let the riff answer. Muting the
       // voice restores the complete instrumental, including its dynamics.
       const spaceForVoice=voice.active?Math.min(1,mix[8]*1.35):0;
-      room+=(spaceForVoice-room)*(spaceForVoice>room?smooth:returnTime);
+      rm+=(spaceForVoice-rm)*(spaceForVoice>rm?smooth:returnTime);
       const sung=(vl+vr)*.5;
       let l=vl,r=vr;
       for(let j=0;j<8;j++) {
         mix[j]+=smooth*(target[j]-mix[j]);
-        const gain=mix[j]*(j<4?1:j===4?duck:0.60+0.40*duck);
-        const pocket=j===6?1-.81*room:j===5?1-.30*room:j===7?1-.18*room:1;
+        const gain=mix[j]*(j<4?1:j===4?dk:0.60+0.40*dk);
+        const pocket=j===6?1-.81*rm:j===5?1-.30*rm:j===7?1-.18*rm:1;
         L[j]*=gain*pocket;
         R[j]*=gain*pocket;
         l+=L[j]; r+=R[j];
         const peak=Math.max(Math.abs(L[j]),Math.abs(R[j]));
         if(peak>meters[j]) meters[j]=peak;
       }
-      colour+=drift*(colourTarget-colour);
-      throwLevel+=drift*(throwTarget-throwLevel);
+      col+=drift*(colourTarget-col);
+      thr+=drift*(throwTarget-thr);
       const keysL=L[5]+L[6]+L[7], keysR=R[5]+R[6]+R[7];
-      chordL+=colour*(keysL-chordL); chordR+=colour*(keysR-chordR);
-      l+=chordL-keysL; r+=chordR-keysR;
+      cL+=col*(keysL-cL); cR+=col*(keysR-cR);
+      l+=cL-keysL; r+=cR-keysR;
+      if(sw) {
+        sL+=sw*(cL-sL); sR+=sw*(cR-sR);
+        l-=sL; r-=sR;
+      }
       const lead=(L[6]+R[6])*0.5, chords=(L[5]+R[5])*0.5;
-      fx.run(throwLevel*(lead+chords*0.47)+0.073*(L[3]+R[3]),
+      fx.run(thr*(lead+chords*0.47)+0.073*(L[3]+R[3]),
         lead*0.72+chords*0.57+
         0.34*(L[7]+R[7])+0.16*(L[1]+R[1])+0.13*(L[3]+R[3])+0.04*(L[2]+R[2]),
-        echo,space,chords+(L[7]+R[7])*0.5+0.26*lead);
+        e,sp,chords+(L[7]+R[7])*0.5+0.26*lead);
       // Duck the vocal return under the next word. The dry centre stays
       // intact in mono while the short modulated reflections add width.
-      plate.run(sung*voice.send*1.76,sung*.92,echo,space,sung*.67);
-      const wetVoice=1-.32*room;
+      plate.run(sung*voice.send*1.76,sung*.92,e,sp,sung*.67);
+      const wetVoice=1-.32*rm;
       l+=fx.out[0]+plate.out[0]*wetVoice;
       r+=fx.out[1]+plate.out[1]*wetVoice;
       // Narrow the build as the hits get faster. Pull the effects down
       // with the band for one beat so the first kick has a clean attack.
-      tension+=drift*(tensionTarget-tension);
-      breath+=smooth*(breathTarget-breath);
-      const mid=(l+r)*.5*breath,side=(l-r)*width*breath*(1-.68*tension);
+      tens+=drift*(tensionTarget-tens);
+      br+=smooth*(breathTarget-br);
+      sprd+=drift*(spreadTarget-sprd);
+      lf+=drift*(liftTarget-lf);
+      const level=br*lf;
+      const mid=(l+r)*.5*level,side=(l-r)*wd*level*(1-.68*tens)*sprd;
       l=mid+side; r=mid-side;
 
       // Bipolar DJ filter. Unity has an exact bypass. Fade the filter into
       // circuit near the detent to keep the centre free of phase or bass loss.
-      if((frame&15)===0) {
-        const hz=dial<0?18000*0.009**(-dial):25*164**dial;
-        pole=1-Math.exp(-2*Math.PI*hz/rate);
-        wet=Math.min(1,Math.abs(dial)*10);
+      if((f&15)===0) {
+        const hz=dl<0?18000*0.009**(-dl):25*164**dl;
+        po=1-Math.exp(-2*Math.PI*hz/rate);
+        we=Math.min(1,Math.abs(dl)*10);
       }
-      volumeL+=pole*(l-volumeL);
-      volumeR+=pole*(r-volumeR);
-      if(wet) {
-        l-=wet*(dial<0?l-volumeL:volumeL);
-        r-=wet*(dial<0?r-volumeR:volumeR);
+      vL+=po*(l-vL);
+      vR+=po*(r-vR);
+      if(we) {
+        l-=we*(dl<0?l-vL:vL);
+        r-=we*(dl<0?r-vR:vR);
       }
       // Catch tall transients with a shared envelope and a final soft knee.
       const peak=Math.max(Math.abs(l),Math.abs(r));
       const wanted=peak>0.87?0.87/peak:1;
-      peakGain=Math.min(wanted,peakGain+(1-peakGain)*release);
-      const x=peak*peakGain;
-      const gain=x<=0.74 ? peakGain : (0.74+0.18*Math.tanh((x-0.74)/0.18))/peak;
+      pg=Math.min(wanted,pg+(1-pg)*release);
+      const x=peak*pg;
+      const gain=x<=0.74 ? pg : (0.74+0.18*Math.tanh((x-0.74)/0.18))/peak;
       l*=gain; r*=gain;
       if(cut) {
         const a=cut--/cutTime;
@@ -308,8 +354,21 @@ function createHouser(rate, initial, report, bank) {
         if(offset===pcm.length) flush(++chunks===maxChunks);
       }
     }
-    lastL=left[left.length-1];
-    lastR=right[right.length-1];
+    echo=e; space=sp; tone=tn; pump=pm; width=wd; dial=dl; detector=det; duck=dk; room=rm;
+    colour=col; throwLevel=thr; chordL=cL; chordR=cR; tension=tens; breath=br; spread=sprd;
+    lift=lf; sweepL=sL; sweepR=sR;
+    volumeL=vL; volumeR=vR; peakGain=pg; pole=po; wet=we; frame=f;
+  }
+  function render(left,right) {
+    const n=left.length;
+    for(let i=0;i<n;) {
+      if(frame>=Math.round(next)) { score.playStep(); next+=stepFrames; }
+      const until=Math.min(n,i+Math.max(1,Math.round(next)-frame));
+      segment(left,right,i,until);
+      i=until;
+    }
+    lastL=left[n-1];
+    lastR=right[n-1];
   }
   return {render,control,stats};
 }

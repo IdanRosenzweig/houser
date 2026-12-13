@@ -19,6 +19,7 @@ House is a family of dance music practices that grew out of Chicago club culture
 | How do I build the instruments? | [Sound design](sound-design.md) | Separate the attack, body and tail of one sound and change one at a time. |
 | How do I know if the mix works? | [Mixing and delivery](mixing.md) | Match listening level, check mono and compare the actual exported file. |
 | How do other generators work? | [Sonura, TemPolor, INFINI LOOP and Houser](comparison.md) | Compare a generated track, a repeating recording and a live score. |
+| Where does Houser repeat itself? | [Music generation study](music-study.md) | Compare five experiments in groove, vocals, bass and drops. |
 | Can I try these ideas right now? | [Listening lab](lab.md) | Use the live generator for controlled experiments. |
 
 For a first production session, work through Groove, Harmony and Arrangement in order. They share one D Dorian sketch at 124 BPM. Use the other chapters as references.

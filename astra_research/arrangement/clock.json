@@ -1,0 +1,729 @@
+[
+  {
+    "mode": "Journey",
+    "interval": 72,
+    "n": 768,
+    "stock": {
+      "cut": 704,
+      "calls": 383,
+      "clips": 5622,
+      "dropBars": {
+        "25": 64,
+        "33": 704
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response": 64,
+        "Groove Hook Lift Break Build Drop": 320,
+        "Groove Hook Dub Break Build Drop": 384
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 768,
+      "clips": 5431,
+      "dropBars": {
+        "25": 768
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response": 64,
+        "Groove Hook Break Build Drop Lift": 320,
+        "Groove Hook Break Build Drop Dub": 384
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 768,
+      "clips": 5360,
+      "dropBars": {
+        "25": 768
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response": 372,
+        "Groove Hook Break Build Drop Dub": 396
+      }
+    }
+  },
+  {
+    "mode": "Journey",
+    "interval": 90,
+    "n": 768,
+    "stock": {
+      "cut": 64,
+      "calls": 733,
+      "clips": 6250,
+      "dropBars": {
+        "25": 64,
+        "33": 704
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response Dub": 64,
+        "Groove Hook Lift Break Build Drop Response": 320,
+        "Groove Hook Dub Break Build Drop Response": 192,
+        "Groove Hook Dub Break Build Drop Dub": 128,
+        "Groove Hook Dub Break Build Drop": 64
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 768,
+      "clips": 6285,
+      "dropBars": {
+        "25": 128,
+        "33": 640
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response Dub": 64,
+        "Groove Hook Lift Break Build Drop Response": 320,
+        "Groove Hook Dub Break Build Drop Response": 192,
+        "Groove Hook Dub Break Build Drop Dub": 128,
+        "Groove Hook Break Build Drop Dub": 64
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 768,
+      "clips": 6030,
+      "dropBars": {
+        "25": 416,
+        "33": 352
+      },
+      "forms": {
+        "Groove Hook Dub Break Build Drop Response": 51,
+        "Groove Hook Break Build Drop Response Dub": 176,
+        "Groove Hook Response Break Build Drop Dub": 76,
+        "Groove Hook Break Build Drop Dub Response": 176,
+        "Groove Hook Dub Break Build Drop Dub": 61,
+        "Groove Hook Response Break Build Drop Response": 68,
+        "Groove Hook Lift Break Build Drop Dub": 50,
+        "Groove Hook Lift Break Build Drop Response": 46,
+        "Groove Hook Break Build Drop Response": 31,
+        "Groove Hook Break Build Drop Dub": 33
+      }
+    }
+  },
+  {
+    "mode": "Journey",
+    "interval": 110,
+    "n": 768,
+    "stock": {
+      "cut": 0,
+      "calls": 768,
+      "clips": 7061,
+      "dropBars": {
+        "25": 64,
+        "33": 704
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response Dub Lift": 64,
+        "Groove Hook Lift Break Build Drop Response Dub": 256,
+        "Groove Hook Dub Break Build Drop Response Lift": 192,
+        "Groove Hook Dub Break Build Drop Dub Response": 128,
+        "Groove Hook Dub Break Build Drop Response": 64,
+        "Groove Hook Lift Break Build Drop Response Dub Hook": 64
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 768,
+      "clips": 7061,
+      "dropBars": {
+        "25": 64,
+        "33": 704
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response Dub Lift": 64,
+        "Groove Hook Lift Break Build Drop Response Dub": 256,
+        "Groove Hook Dub Break Build Drop Response Lift": 192,
+        "Groove Hook Dub Break Build Drop Dub Response": 128,
+        "Groove Hook Dub Break Build Drop Response": 64,
+        "Groove Hook Lift Break Build Drop Response Dub Hook": 64
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 768,
+      "clips": 6873,
+      "dropBars": {
+        "25": 32,
+        "33": 352,
+        "41": 352,
+        "49": 32
+      },
+      "forms": {
+        "Groove Hook Dub Response Break Build Drop Response": 35,
+        "Groove Hook Dub Break Build Drop Response Dub": 56,
+        "Groove Hook Response Dub Break Build Drop Dub": 40,
+        "Groove Hook Response Break Build Drop Dub Response": 66,
+        "Groove Hook Dub Response Break Build Drop Dub": 45,
+        "Groove Hook Dub Break Build Drop Dub Response": 53,
+        "Groove Hook Response Dub Break Build Drop Response": 40,
+        "Groove Hook Response Break Build Drop Response Dub": 64,
+        "Groove Hook Response Lift Break Build Drop Response": 21,
+        "Groove Hook Lift Response Break Build Drop Dub": 24,
+        "Groove Hook Lift Break Build Drop Dub Response": 41,
+        "Groove Hook Response Lift Break Build Drop Dub": 27,
+        "Groove Hook Lift Response Break Build Drop Response": 24,
+        "Groove Hook Lift Break Build Drop Response Dub": 40,
+        "Groove Hook Lift Dub Break Build Drop Response": 14,
+        "Groove Hook Dub Lift Break Build Drop Dub": 16,
+        "Groove Hook Lift Dub Break Build Drop Dub": 18,
+        "Groove Hook Dub Lift Break Build Drop Response": 16,
+        "Groove Hook Dub Break Build Drop Response": 7,
+        "Groove Hook Break Build Drop Response Dub": 16,
+        "Groove Hook Response Break Build Drop Dub": 8,
+        "Groove Hook Break Build Drop Dub Response": 16,
+        "Groove Hook Dub Break Build Drop Dub": 9,
+        "Groove Hook Response Break Build Drop Response": 8,
+        "Groove Hook Response Lift Dub Break Build Drop Response": 7,
+        "Groove Hook Response Lift Break Build Drop Response Dub": 8,
+        "Groove Hook Lift Response Dub Break Build Drop Dub": 8,
+        "Groove Hook Lift Response Break Build Drop Dub Response": 9,
+        "Groove Hook Response Lift Dub Break Build Drop Dub": 9,
+        "Groove Hook Response Lift Break Build Drop Dub Response": 7,
+        "Groove Hook Lift Response Dub Break Build Drop Response": 8,
+        "Groove Hook Lift Response Break Build Drop Response Dub": 8
+      }
+    }
+  },
+  {
+    "mode": "Party",
+    "interval": 72,
+    "n": 384,
+    "stock": {
+      "cut": 384,
+      "calls": 174,
+      "clips": 3428,
+      "dropBars": {
+        "33": 384
+      },
+      "forms": {
+        "Groove Hook Lift Break Build Drop": 384
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 384,
+      "clips": 3162,
+      "dropBars": {
+        "25": 384
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Lift": 384
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 384,
+      "clips": 2942,
+      "dropBars": {
+        "25": 384
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response": 186,
+        "Groove Hook Break Build Drop Dub": 198
+      }
+    }
+  },
+  {
+    "mode": "Party",
+    "interval": 90,
+    "n": 384,
+    "stock": {
+      "cut": 0,
+      "calls": 384,
+      "clips": 3833,
+      "dropBars": {
+        "33": 384
+      },
+      "forms": {
+        "Groove Hook Lift Break Build Drop Response": 384
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 384,
+      "clips": 3833,
+      "dropBars": {
+        "33": 384
+      },
+      "forms": {
+        "Groove Hook Lift Break Build Drop Response": 384
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 384,
+      "clips": 3416,
+      "dropBars": {
+        "25": 192,
+        "33": 192
+      },
+      "forms": {
+        "Groove Hook Response Break Build Drop Response": 42,
+        "Groove Hook Break Build Drop Response Dub": 96,
+        "Groove Hook Lift Break Build Drop Dub": 48,
+        "Groove Hook Break Build Drop Dub Response": 96,
+        "Groove Hook Response Break Build Drop Dub": 54,
+        "Groove Hook Lift Break Build Drop Response": 48
+      }
+    }
+  },
+  {
+    "mode": "Party",
+    "interval": 110,
+    "n": 384,
+    "stock": {
+      "cut": 0,
+      "calls": 384,
+      "clips": 4465,
+      "dropBars": {
+        "33": 384
+      },
+      "forms": {
+        "Groove Hook Lift Break Build Drop Response Dub Hook": 256,
+        "Groove Hook Lift Break Build Drop Response Dub": 128
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 384,
+      "clips": 4465,
+      "dropBars": {
+        "33": 384
+      },
+      "forms": {
+        "Groove Hook Lift Break Build Drop Response Dub Hook": 256,
+        "Groove Hook Lift Break Build Drop Response Dub": 128
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 384,
+      "clips": 4210,
+      "dropBars": {
+        "33": 64,
+        "41": 192,
+        "49": 128
+      },
+      "forms": {
+        "Groove Hook Response Lift Dub Break Build Drop Response": 28,
+        "Groove Hook Response Lift Break Build Drop Response Dub": 32,
+        "Groove Hook Lift Response Dub Break Build Drop Dub": 32,
+        "Groove Hook Lift Response Break Build Drop Dub Response": 36,
+        "Groove Hook Response Lift Dub Break Build Drop Dub": 36,
+        "Groove Hook Response Lift Break Build Drop Dub Response": 28,
+        "Groove Hook Lift Response Dub Break Build Drop Response": 32,
+        "Groove Hook Lift Response Break Build Drop Response Dub": 32,
+        "Groove Hook Response Lift Break Build Drop Response": 14,
+        "Groove Hook Response Break Build Drop Response Dub": 16,
+        "Groove Hook Lift Response Break Build Drop Dub": 16,
+        "Groove Hook Lift Break Build Drop Dub Response": 18,
+        "Groove Hook Response Lift Break Build Drop Dub": 18,
+        "Groove Hook Response Break Build Drop Dub Response": 14,
+        "Groove Hook Lift Response Break Build Drop Response": 16,
+        "Groove Hook Lift Break Build Drop Response Dub": 16
+      }
+    }
+  },
+  {
+    "mode": "Beach",
+    "interval": 72,
+    "n": 320,
+    "stock": {
+      "cut": 320,
+      "calls": 145,
+      "clips": 1169,
+      "dropBars": {
+        "33": 320
+      },
+      "forms": {
+        "Groove Hook Dub Break Build Drop": 320
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 1344,
+      "dropBars": {
+        "25": 320
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Dub": 320
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 1387,
+      "dropBars": {
+        "25": 320
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response": 155,
+        "Groove Hook Break Build Drop Dub": 165
+      }
+    }
+  },
+  {
+    "mode": "Beach",
+    "interval": 90,
+    "n": 320,
+    "stock": {
+      "cut": 256,
+      "calls": 180,
+      "clips": 1204,
+      "dropBars": {
+        "33": 320
+      },
+      "forms": {
+        "Groove Hook Dub Break Build Drop": 256,
+        "Groove Hook Dub Break Build Drop Response": 64
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 1344,
+      "dropBars": {
+        "25": 256,
+        "33": 64
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Dub": 256,
+        "Groove Hook Dub Break Build Drop Response": 64
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 1387,
+      "dropBars": {
+        "25": 288,
+        "33": 32
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response": 124,
+        "Groove Hook Break Build Drop Dub": 132,
+        "Groove Hook Dub Break Build Drop Response": 7,
+        "Groove Hook Break Build Drop Response Dub": 16,
+        "Groove Hook Response Break Build Drop Dub": 8,
+        "Groove Hook Break Build Drop Dub Response": 16,
+        "Groove Hook Dub Break Build Drop Dub": 9,
+        "Groove Hook Response Break Build Drop Response": 8
+      }
+    }
+  },
+  {
+    "mode": "Beach",
+    "interval": 110,
+    "n": 320,
+    "stock": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 1564,
+      "dropBars": {
+        "33": 320
+      },
+      "forms": {
+        "Groove Hook Dub Break Build Drop Response": 64,
+        "Groove Hook Dub Break Build Drop Response Lift": 256
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 1564,
+      "dropBars": {
+        "33": 320
+      },
+      "forms": {
+        "Groove Hook Dub Break Build Drop Response": 64,
+        "Groove Hook Dub Break Build Drop Response Lift": 256
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 1431,
+      "dropBars": {
+        "25": 32,
+        "33": 160,
+        "41": 128
+      },
+      "forms": {
+        "Groove Hook Dub Break Build Drop Response": 7,
+        "Groove Hook Break Build Drop Response Dub": 16,
+        "Groove Hook Response Break Build Drop Dub": 8,
+        "Groove Hook Break Build Drop Dub Response": 16,
+        "Groove Hook Dub Break Build Drop Dub": 9,
+        "Groove Hook Response Break Build Drop Response": 8,
+        "Groove Hook Dub Response Break Build Drop Response": 28,
+        "Groove Hook Dub Break Build Drop Response Dub": 32,
+        "Groove Hook Response Dub Break Build Drop Dub": 32,
+        "Groove Hook Response Break Build Drop Dub Response": 36,
+        "Groove Hook Dub Response Break Build Drop Dub": 36,
+        "Groove Hook Dub Break Build Drop Dub Response": 28,
+        "Groove Hook Response Dub Break Build Drop Response": 32,
+        "Groove Hook Response Break Build Drop Response Dub": 32
+      }
+    }
+  },
+  {
+    "mode": "Sunset",
+    "interval": 72,
+    "n": 320,
+    "stock": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2244,
+      "dropBars": {
+        "25": 320
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response": 320
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2244,
+      "dropBars": {
+        "25": 320
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response": 320
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2159,
+      "dropBars": {
+        "25": 320
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response": 155,
+        "Groove Hook Break Build Drop Dub": 165
+      }
+    }
+  },
+  {
+    "mode": "Sunset",
+    "interval": 90,
+    "n": 320,
+    "stock": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2389,
+      "dropBars": {
+        "25": 320
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response Dub": 320
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2389,
+      "dropBars": {
+        "25": 320
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response Dub": 320
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2378,
+      "dropBars": {
+        "25": 160,
+        "33": 160
+      },
+      "forms": {
+        "Groove Hook Dub Break Build Drop Response": 35,
+        "Groove Hook Break Build Drop Response Dub": 80,
+        "Groove Hook Response Break Build Drop Dub": 40,
+        "Groove Hook Break Build Drop Dub Response": 80,
+        "Groove Hook Dub Break Build Drop Dub": 45,
+        "Groove Hook Response Break Build Drop Response": 40
+      }
+    }
+  },
+  {
+    "mode": "Sunset",
+    "interval": 110,
+    "n": 320,
+    "stock": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2692,
+      "dropBars": {
+        "25": 320
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response Dub Lift": 320
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2692,
+      "dropBars": {
+        "25": 320
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response Dub Lift": 320
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2601,
+      "dropBars": {
+        "33": 160,
+        "41": 160
+      },
+      "forms": {
+        "Groove Hook Dub Response Break Build Drop Response": 35,
+        "Groove Hook Dub Break Build Drop Response Dub": 40,
+        "Groove Hook Response Dub Break Build Drop Dub": 40,
+        "Groove Hook Response Break Build Drop Dub Response": 45,
+        "Groove Hook Dub Response Break Build Drop Dub": 45,
+        "Groove Hook Dub Break Build Drop Dub Response": 35,
+        "Groove Hook Response Dub Break Build Drop Response": 40,
+        "Groove Hook Response Break Build Drop Response Dub": 40
+      }
+    }
+  },
+  {
+    "mode": "Underground",
+    "interval": 72,
+    "n": 320,
+    "stock": {
+      "cut": 320,
+      "calls": 145,
+      "clips": 2461,
+      "dropBars": {
+        "33": 320
+      },
+      "forms": {
+        "Groove Hook Dub Break Build Drop": 320
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2227,
+      "dropBars": {
+        "25": 320
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Dub": 320
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2308,
+      "dropBars": {
+        "25": 320
+      },
+      "forms": {
+        "Groove Hook Break Build Drop Response": 155,
+        "Groove Hook Break Build Drop Dub": 165
+      }
+    }
+  },
+  {
+    "mode": "Underground",
+    "interval": 90,
+    "n": 320,
+    "stock": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2636,
+      "dropBars": {
+        "33": 320
+      },
+      "forms": {
+        "Groove Hook Dub Break Build Drop Dub": 320
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2636,
+      "dropBars": {
+        "33": 320
+      },
+      "forms": {
+        "Groove Hook Dub Break Build Drop Dub": 320
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2660,
+      "dropBars": {
+        "25": 160,
+        "33": 160
+      },
+      "forms": {
+        "Groove Hook Lift Break Build Drop Response": 35,
+        "Groove Hook Break Build Drop Response Dub": 80,
+        "Groove Hook Dub Break Build Drop Dub": 40,
+        "Groove Hook Break Build Drop Dub Response": 80,
+        "Groove Hook Lift Break Build Drop Dub": 45,
+        "Groove Hook Dub Break Build Drop Response": 40
+      }
+    }
+  },
+  {
+    "mode": "Underground",
+    "interval": 110,
+    "n": 320,
+    "stock": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2769,
+      "dropBars": {
+        "33": 320
+      },
+      "forms": {
+        "Groove Hook Dub Break Build Drop Dub Response": 320
+      }
+    },
+    "guard": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2769,
+      "dropBars": {
+        "33": 320
+      },
+      "forms": {
+        "Groove Hook Dub Break Build Drop Dub Response": 320
+      }
+    },
+    "trial": {
+      "cut": 0,
+      "calls": 320,
+      "clips": 2992,
+      "dropBars": {
+        "33": 160,
+        "41": 160
+      },
+      "forms": {
+        "Groove Hook Lift Dub Break Build Drop Response": 35,
+        "Groove Hook Lift Break Build Drop Response Dub": 40,
+        "Groove Hook Dub Lift Break Build Drop Dub": 40,
+        "Groove Hook Dub Break Build Drop Dub Response": 45,
+        "Groove Hook Lift Dub Break Build Drop Dub": 45,
+        "Groove Hook Lift Break Build Drop Dub Response": 35,
+        "Groove Hook Dub Lift Break Build Drop Response": 40,
+        "Groove Hook Dub Break Build Drop Response Dub": 40
+      }
+    }
+  }
+]

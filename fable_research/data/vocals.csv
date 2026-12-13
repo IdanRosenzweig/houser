@@ -1,0 +1,26 @@
+metric,min,10th pct,median,90th pct,max
+clip length s,0.6,1.0,1.4,3.1,5.8
+peak dBFS,-4.9,-3.1,-1.3,-0.5,-0.4
+active RMS dBFS,-16.6,-15.2,-14.3,-13.4,-10.6
+crest dB,8.7,11.2,12.9,14.1,15.5
+10th-95th pct level range within a clip dB,5.0,14.5,20.3,24.2,27.3
+quietest 5% of frames dBFS,-200.0,-71.1,-58.1,-47.0,-34.6
+share below 120 Hz dB,-74.6,-60.4,-45.1,-36.9,-24.8
+share 2-5 kHz dB,-23.6,-19.1,-13.7,-8.3,-1.0
+share 5-10 kHz dB,-33.6,-31.5,-25.8,-15.9,-8.3
+share above 10 kHz dB,-37.4,-32.5,-26.2,-15.5,-8.3
+clips,131,distinct lyrics,110
+
+preset,set chosen most,sets seen,median shift st,vocal onsets per 8 bars: Groove,Hook,Lift,Response,Dub,Break,Build,Drop,median steps from drop downbeat to first vocal,% of drops with a vocal ending within the last bar before the downbeat,distinct clips per 72 bars,distinct lyrics per 72 bars,% of bars with singing
+Deep House,Next to You (6/24),8,1,1.00,2.06,1.83,0.98,0.00,3.08,0.58,1.00,57,0,5,4,24
+Piano House,On Fire (4/24),11,1,1.00,2.31,1.33,0.96,0.00,3.67,0.88,1.00,66,0,5,4,24
+Afro House,Madness (4/24),11,2,0.94,1.92,1.96,0.96,0.00,3.33,1.75,1.00,64,0,5,4,27
+Garage,We Came to Party (3/24),12,1,1.00,2.85,—,1.00,0.00,3.67,3.67,1.00,65,13,5,5,21
+Acid House,We Came to Party (5/24),7,1,1.00,1.88,—,1.33,0.00,4.33,1.67,1.00,65,0,5,4,21
+Tech House,We Came to Party (3/24),14,1,1.00,4.00,1.00,1.00,0.00,3.54,2.25,1.00,65,25,5,5,25
+Relaxing Beach,Tonight (12/24),2,1,0.60,1.00,0.50,1.50,0.00,4.00,0.00,1.00,64,0,5,5,27
+Beach,Just a Dream (5/24),9,0,0.98,2.04,1.71,0.92,0.00,3.50,1.92,1.00,65,0,5,5,24
+Hard Beach,Madness (4/24),11,2,1.00,2.17,1.46,0.96,0.00,3.04,0.96,1.00,64,0,5,4,29
+Relaxing Party,Hold On to My Love (6/24),8,1,0.96,2.08,1.88,1.25,0.00,4.17,1.67,1.00,65,0,5,4,24
+Party,On Fire (4/24),11,1,1.00,2.35,1.21,0.96,0.00,3.63,0.88,1.00,65,0,5,5,24
+Hard Party,Baila (5/24),7,1,1.00,3.75,0.83,0.88,0.00,3.38,1.83,1.00,64,13,5,5,24

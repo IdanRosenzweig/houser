@@ -1,0 +1,17 @@
+name,variant,patterns,hits,stacked,strong,meanWindowMs,meanAbsChangeMs,changedPercent
+Garage,stock,1,144,40,24,211.86,0,0
+Garage,interlock,28,84.53,0,0,236.57,24.71,14.06
+Garage,position,30,144,40,20.94,232.02,77.06,31.45
+Garage,answer,30,144,40,8,232.02,77.06,31.45
+Deep House,stock,1,120,24,24,204.92,0,0
+Deep House,interlock,28,76.53,0,0,241.17,36.24,14.06
+Deep House,position,30,120,24,13.94,284.18,82.28,31.45
+Deep House,answer,30,120,24,0,284.18,82.28,31.45
+Afro House,stock,1,144,16,16,191.99,0,0
+Afro House,interlock,28,101.75,0,0,214.41,22.42,19.34
+Afro House,position,6,144,16,10.75,211.02,19.03,16.41
+Afro House,answer,6,144,16,0,211.02,19.03,16.41
+Relaxing Beach,stock,1,40,0,0,340.14,0,0
+Relaxing Beach,interlock,1,40,0,0,340.14,0,0
+Relaxing Beach,position,1,40,0,0,340.14,0,0
+Relaxing Beach,answer,1,40,0,0,340.14,0,0

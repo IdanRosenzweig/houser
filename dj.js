@@ -154,6 +154,7 @@ function nextTrack(s,plan) {
 // The live worklet and the offline WAV worker both need the same preset
 // bank and pure scheduling functions. Keep the audio bank out of this code.
 function djSource() {
-  return 'const presets='+JSON.stringify(presets)+',djModes='+JSON.stringify(djModes)+';\n'+
-    [configuration,djNames,setBars,planSet,djPreset,nextTrack].map(fn=>fn.toString()).join('\n')+'\n';
+  return 'const presets='+JSON.stringify(presets)+',djModes='+JSON.stringify(djModes)+
+    ',stageNames='+JSON.stringify(stageNames)+';\n'+
+    [stages,configuration,djNames,setBars,planSet,djPreset,nextTrack].map(fn=>fn.toString()).join('\n')+'\n';
 }

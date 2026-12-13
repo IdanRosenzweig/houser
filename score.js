@@ -83,6 +83,13 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     edited=grid.map((row,i)=>row.some((value,j)=>value!==original[i][j]));
   }
   updateGrid();
+  // Stage 1 of fable_plan.md: an opening that brings its layers in, sections
+  // that hold something back until their drop, a build that rises into one of
+  // three gaps, and a fill at every phrase end. Its choices are hashed from the
+  // seed, never drawn from the composition stream, so the tune is the same
+  // with the stage on or off.
+  const D=!!initial.stages?.drop && !loopBars;
+  const choice=(salt,n)=>mixSeed(s.seed^Math.imul(salt,0x9e3779b1))%n;
   let touch=seed^0x1827ac1;
   function human() {
     touch=(Math.imul(touch,1664525)+1013904223)>>>0;
@@ -203,12 +210,19 @@ function makeScore(initial, hit, apply, beat, preview=null) {
   // track without missing a change. Only the four-bar mix needs replaying
   // in a chart, so no queue generator runs in the visual preview.
   let dj=null, barsLeft=0, mixRequested=false, transition=preview?.start.transition;
+  // opened: the set's staged opening is over, or this track arrived through
+  // an Auto DJ transition and its bass lands on bar 1. early: the track is
+  // too short for a late drop, so its break has been brought forward.
+  let opened=!!preview?.start.opened, early=!!preview?.start.early;
   function setSchedule(plan,opening) {
     if(loopBars || preview) return;
     const changed=plan?.interval!==dj?.interval || plan?.mode!==dj?.mode;
     dj=plan?.interval?planSet(opening,plan):null;
     if(!dj || changed) mixRequested=false;
-    if(dj && changed) barsLeft=setBars(opening.bpm,dj.interval)+1;
+    if(dj && changed) {
+      barsLeft=setBars(opening.bpm,dj.interval)+1;
+      if(!step && !phrase) protect(barsLeft-1);
+    }
   }
   const freshVoice=()=>({turn:-1,clock:-1,wait:0,since:99});
   let vocalState=preview?{...preview.start.vocalState}:freshVoice();
@@ -218,8 +232,10 @@ function makeScore(initial, hit, apply, beat, preview=null) {
   }
   function capture(local) {
     if(!local) {
-      const config={...s};
+      // The note display replays this record, so it carries the stage with it.
+      const config=D?{...s,stages:initial.stages}:{...s};
       const start={config,idea,touch,section,hold,move,fill,vocalCue,transition,vocalState:{...vocalState}};
+      if(D) { start.opened=opened || step>=128; start.early=early; }
       chart={id:++chartId,phrase,groove,config,start,edits:[]};
     } else if(edit) {
       // At most one change per sixteenth. Slider drags record only the last
@@ -291,6 +307,8 @@ function makeScore(initial, hit, apply, beat, preview=null) {
         move=fill=vocalCue=false;jump=null;
         base=compose();idea=remix(base);
         restore=true;
+        opened=true;
+        protect(barsLeft);
       } else if(stored) {
         base=stored;
         idea=remix(base);
@@ -308,7 +326,17 @@ function makeScore(initial, hit, apply, beat, preview=null) {
   function sectionOrder() {
     const auto=s.energy>=72?'Drops':s.energy<46?'Drift':'Auto';
     const forms=sections[s.arrangement==='Auto'?auto:s.arrangement];
-    return forms[(groove-1)%forms.length];
+    const form=forms[(groove-1)%forms.length];
+    if(!early || groove>1) return form;
+    return [form[0],form[1],'Break','Drop',...form.slice(2).filter(name=>name!=='Break' && name!=='Drop')];
+  }
+  // Auto DJ mixes over a track's last four bars. A drop in the last phrase
+  // would be cut in half, so when the track is that short the break follows
+  // the hook directly and the drop gets all eight bars plus a phrase after it.
+  // Decided once as the track starts so the form cannot change under it.
+  function protect(bars) {
+    early=false;
+    early=D && sectionOrder().indexOf('Drop')*8+16>bars;
   }
   // Read the next section without drawing a new musical idea. Live cues can
   // override this forecast. The build falls halfway through the break.
@@ -390,7 +418,14 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     const full=section!=='Groove' || b>=4;
     const afro=s.profile==='Afro', acid=s.profile==='Acid', tech=s.profile==='Tech';
     const end=!loopBars && b===7 && (!hold || build);
-    const roll=fill || (end && (intensity>0.68 || move));
+    // arrived: this groove has reached its drop. opening: the first phrase of
+    // a set that did not come out of a transition. gapAt: the step of the last
+    // build bar where everything stops (beat 4, or beat 3 for a longer gap).
+    const arrived=D && sectionOrder().indexOf('Drop')>=0 && phrase>=sectionOrder().indexOf('Drop');
+    const opening=D && groove===1 && !phrase && section==='Groove' && !opened && step<128;
+    const thin=opening && b<2;
+    const gap=D?['breath','half','figure'][choice(11+groove,s.energy<46?2:3)]:'breath';
+    const gapAt=gap==='half'?8:12;
     if(!p) {
       if(!b) {
         vocalState.turn++;
@@ -409,6 +444,17 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       vocalState.wait-=240/s.bpm;
       vocalCue=false;
     }
+    // One fill per phrase end, rotating through the style's vocabulary. Energy
+    // sets how loud it is. A cued fill or a move to the next groove is a roll.
+    const fills={Deep:['hats','kickout','flam','roll'],Piano:['flam','roll','hats','kickout'],
+      Afro:['conga','kickout','hats','run'],Coast:['conga','kickout','run','hats'],
+      Garage:['flam','hats','kickout','roll'],Tech:['roll','hats','kickout','flam'],
+      Acid:['roll','kickout','hats','flam']}[s.profile];
+    const kind=!D || !end || quiet ? null : fill || move ? 'roll' :
+      fills[(choice(7,4)+vocalState.turn+groove)%4];
+    const roll=D ? fill || kind==='roll' : fill || (end && (intensity>0.68 || move));
+    // Every second phrase the fill is the long one and starts half a bar early.
+    const soft=.56+.52*E, big=kind && phrase%2===1;
     if(p%4===0) {
       // Fader and FX moves change the reported mix without invalidating notes.
       if(configDirty) {
@@ -420,7 +466,8 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       beat({revision,section,nextSection:nextSection(),loopIdea:idea,scoreState:chart,bar:b+1,beat:p/4,groove,move,hold,jump,fill,vocalCue,lead:idea.lead,
         dj:dj?{...dj,beatsLeft:barsLeft*4-(hold?0:p/4),mixing}:null,
         canBack:previous.length>0, restored:restore?s:null, bpm,scale:s.scale,tonic:s.tonic,
-        root:pitch(bar.degree)%12, bass:bar.root%12, notes:bar.notes, degree:bar.degree, harmony:s.harmony});
+        root:pitch(bar.degree)%12, bass:bar.root%12, notes:bar.notes, degree:bar.degree, harmony:s.harmony,
+        ...(D?{stage:{opening,gap:build?gapAt:0,wide:arrived && peak}}:null)});
       restore=false;
     }
     step++;
@@ -449,7 +496,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     // rotate the source of tension too, without rerolling the groove.
     // 0 = drum roll, 1 = percussion exchange, 2 = climbing chord tones.
     const flavour=(groove-1+(afro || s.profile==='Coast'?1:s.profile==='Piano'?2:0))%3;
-    const drop=section==='Drop', stripped=drop && b===0;
+    const drop=section==='Drop', stripped=drop && b===0, bare=stripped && !D;
     if(drop && !local) {
       hit('Impact',3,.071+.047*E,.16);
       hit('Sweep',3,.117+.098*E,.51,0,0,.028);
@@ -458,38 +505,42 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     // Rise lasts exactly a bar. Start one beat early so it crests on the
     // last snare rather than occupying the breath before the downbeat.
     const longRise=flavour===2 || (flavour===1 && E>.5);
-    if(build && b===(longRise?5:6) && p===12) {
-      hit('Rise',3,(.125+.13*E)*(longRise ? .87 : 1),.14,0,longRise?32:16);
+    if(build && b===(longRise?5:6) && p===gapAt) {
+      hit('Rise',3,(.125+.13*E)*(longRise ? .87 : 1)*(D?.55:1),.14,0,longRise?32:16);
     }
+    // A second, slower riser runs under the whole build and carries its body.
+    if(D && build && b===4 && !p) hit('Riser',3,.27+.1*E,-.1,0,64);
     if(!build && b===7 && !p && (move || peak && !hold)) hit('Rise',3,0.095,0.14);
-    if(build && end && p>=12) { fill=false; return; }
+    if(build && end && p>=gapAt) { fill=false; return; }
     const vel=[0,0.51,0.92,1.07];
     if(!quiet) {
-      if(grid[0][p] && !(end && roll && p===12 && !edited[0])) {
+      if(grid[0][p] && !(end && (roll || kind==='kickout') && p===12 && !edited[0])) {
         hit(s.kit+'Kick',0,(drop && !local?0.75:0.70)*vel[grid[0][p]]);
       }
-      if(grid[1][p]) {
+      if(grid[1][p] && !(thin && !edited[1])) {
         hit(s.kit+'Clap',1,0.555*vel[grid[1][p]]*variation(),-0.045,0,0,0.005+human()*0.006+swing);
-        if(peak && !stripped && !edited[1]) hit('Tambourine',1,0.131,0.35,0,0,0.014+swing);
+        if(peak && !bare && !edited[1]) hit('Tambourine',1,0.131,0.35,0,0,0.014+swing);
       }
       const hat=grid[2][p], open=p%4===2;
-      if(hat && (edited[2] || (stripped?open:hat>1 || intensity>0.31 || odd))) {
+      if(hat && !(kind==='hats' && p>=12 && !edited[2]) &&
+         !(opening && b<4 && open && !edited[2]) &&
+         (edited[2] || (bare?open:hat>1 || intensity>0.31 || odd))) {
         hit(open?'Open':'Closed',2,(open?0.317:0.265)*vel[hat]*variation()*(0.8+0.28*E),
           open?0.39:-0.30,0,0,swing+human()*0.003,1+(odd?0.013:-0.012));
       }
-      if(!edited[2] && (peak || (E>0.84 && full)) && p%4===0 && b>=2) hit('Ride',2,0.14*variation(),-0.39);
-      if(!stripped && !edited[2] && p%2 && (afro || (intensity>0.52 && (full || p%4===3)))) {
+      if(!edited[2] && (peak || (E>0.84 && full)) && p%4===0 && (b>=2 || D && drop)) hit('Ride',2,0.14*variation(),-0.39);
+      if(!bare && !(opening && b<4) && !edited[2] && p%2 && (afro || (intensity>0.52 && (full || p%4===3)))) {
         hit('Shaker',2,(p%4===3?0.158:0.100)*variation(),-0.46,0,0,swing*0.82+0.004);
       }
       const pat=grid[3][p];
-      if(pat && (!stripped || edited[3] || p>=10)) {
+      if(pat && !(thin && !edited[3]) && (!bare || edited[3] || p>=10)) {
         const conga=afro||s.profile==='Coast';
         const high=(p+odd)%3!==0;
         const drum=conga?(high?'HighConga':'LowConga') : acid?'Cowbell':(tech&&high?'Clave':'Rim');
         hit(drum,3,(conga?0.245:acid?0.115:0.17)*vel[pat]*variation(),high?0.36:-0.32,
           0,0,swing+human()*0.008,1+(high?0.015:-0.02));
       }
-      if(!edited[3] && odd && (afro || b%4===3) && (p===5||p===(idea.percussion>0.5?11:15))) {
+      if(!edited[3] && !thin && odd && (afro || b%4===3) && (p===5||p===(idea.percussion>0.5?11:15))) {
         hit(afro?'Clave':'LowConga',3,afro?0.125:0.144,-0.36,0,0,swing+0.005);
       }
       // A quieter cross-rhythm in the second half of an Afro phrase. Three
@@ -498,8 +549,30 @@ function makeScore(initial, hit, apply, beat, preview=null) {
         const offset=(p%8===2 ? 2/3 : 1/3)*15/s.bpm;
         hit('Shaker',3,(p%8===2?0.104:0.079)*variation(),0.43,0,0,offset,0.91);
       }
-      if(!edited[1] && s.profile==='Garage' && odd && p===11 && !roll && !dub) {
+      if(!edited[1] && s.profile==='Garage' && odd && p===11 && !roll && !dub && !thin) {
         hit('Snare',1,0.118*variation(),0.21,0,0,swing*0.9,1.09);
+      }
+      // A small turn halfway through the phrase, then the phrase-end fill.
+      if(D && b===3 && !afro && !thin && !edited[3] && (p===13 || p===15)) {
+        hit(tech?'Clave':'Rim',3,(p===15?.115:.08)*soft*variation(),.27,0,0,swing+.004);
+      }
+      if(kind==='hats' && !edited[2] && p>=12) {
+        hit('Closed',2,(.15+.045*(p-12))*soft,-.30,0,0,swing);
+        if(p>=14) hit('Closed',2,(.115+.04*(p-12))*soft,-.17,0,0,swing+7.5/s.bpm);
+      }
+      if(kind==='hats' && big && !edited[2] && p>=8 && p<12 && p%2) {
+        hit('Closed',2,(.085+.012*(p-8))*soft,-.17,0,0,swing+7.5/s.bpm);
+      }
+      if(kind==='kickout' && !edited[3] && (p===13 || p===15 || big && (p===9 || p===11))) {
+        hit(afro||s.profile==='Coast'?'HighConga':tech?'Clave':'Rim',3,(p===15?.19:p===13?.13:.09)*soft,.3,0,0,swing+.004);
+      }
+      if(kind==='flam' && !edited[1] && (p>=14 || big && (p===10 || p===13))) {
+        hit('Snare',1,(p===15?.17:p===14?.105:.075)*soft,.13,0,0,swing*.6,1.02);
+        if(p===15) hit('Snare',1,.2*soft,.16,0,0,7.5/s.bpm,1.08);
+      }
+      if((kind==='conga' || kind==='run') && !edited[3] && p>=(kind==='run'?10:12)-(big?2:0)) {
+        const high=kind==='run'?p%2===0:p===13 || p===14;
+        hit(high?'HighConga':'LowConga',3,(.15+.022*(p-10))*soft,high?.34:-.3,0,0,swing+.006,1+(high?.015:-.02));
       }
     }
     if(build) {
@@ -508,11 +581,15 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       const push=(local-64)/59;
       const stride=b===4?8:b===5?4:b===6 || E<.46 || flavour===1?2:1;
       const pickup=b===5 && p===(idea.percussion<0.5?10:14);
-      if((p+4)%stride===0 || pickup) {
-        const weight=pickup?0.48:p%4===0?1:p%2?0.62:0.81;
-        const strength=(.095+.24*push)*(.54+.52*E)*[1,.57,.77][flavour];
+      // The closing figure replaces the last bar of the roll with five
+      // unison hits, three then two, before the gap.
+      const figure=gap==='figure' && b===7;
+      if(figure ? [0,3,6,8,11].includes(p) : (p+4)%stride===0 || pickup) {
+        const weight=figure?1.05:pickup?0.48:p%4===0?1:p%2?0.62:0.81;
+        const strength=D ? (.11+.4*push)*(.72+.34*E)*[1,.72,.86][flavour] :
+          (.095+.24*push)*(.54+.52*E)*[1,.57,.77][flavour];
         hit('Snare',1,strength*weight,0.12,0,0,swing*(1-push),0.88+0.47*push);
-        if(flavour===0 && b===7 && E>0.78 && p>=8 && p<11) {
+        if(flavour===0 && b===7 && E>0.78 && p>=8 && p<11 && !figure) {
           hit('Snare',1,strength*0.43,-0.12,0,0,7.5/s.bpm,1.29+0.085*push);
         }
       }
@@ -521,10 +598,10 @@ function makeScore(initial, hit, apply, beat, preview=null) {
         // snare. The pitched percussion supplies motion without sub-bass.
         const high=p%8===3 || p%8===6;
         if(high || b>=5 && p%8===0 || b>=6 && p%8===5) {
-          hit(high?'HighConga':'LowConga',3,(.12+.14*push)*(.58+.54*E),
+          hit(high?'HighConga':'LowConga',3,(.12+.14*push)*(D?.7+.3*E:.58+.54*E),
             high ? .33 : -.31,0,0,swing*.64+.008,.94+.16*push);
         }
-        if(b>=6 && p%2) hit('Shaker',3,.075+.055*push,-.4,0,0,swing*.65);
+        if(b>=6 && p%2) hit('Shaker',3,(.075+.055*push)*(D?.7:1),-.4,0,0,swing*.65);
       }
       if(flavour===2 && b>=6) {
         // Raise notes from the actual voicing instead of using a fixed
@@ -546,27 +623,38 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     // the bass swells. Give it one full beat before resuming the bass riff.
     if(drop && !local) {
       hit(s.low,4,.46+.046*E,0,bar.root,flavour===1?2.63:3.48,.032,1.06);
-    } else if(i>=0 && !quiet && !(stripped && p<4) && !(end && p>12 && roll)) {
+    } else if(i>=0 && !quiet && !(stripped && p<4) && !(end && p>12 && roll) && !(opening && b<4)) {
       const note=idea.sequence[odd][i];
-      let midi=bar.root + note.interval;
+      // The octave and fifth lifts are part of what the drop brings. An acid
+      // line is its intervals, so it keeps them and only stays darker.
+      const interval=D && !arrived && s.bassPattern!=='Sequence' ? 0 : note.interval;
+      let midi=bar.root + interval;
       if(midi<28) midi+=12;
-      if(s.harmony!=='Parallel' && note.interval===7 && pitch(bar.degree+4)-pitch(bar.degree)===6) midi--;
+      if(s.harmony!=='Parallel' && interval===7 && pitch(bar.degree+4)-pitch(bar.degree)===6) midi--;
       if((b===3 || b===7) && p>=14 && !note.slide && s.bassPattern!=='Sequence')
         midi=idea.bars[loopBars===b+1 ? 0 : (b+1)%idea.bars.length].root+(b===7?12:0);
       const space=(pattern[i+1]??16)-p;
       const gate=({Flowing:6,Roll:0.95,Sequence:1.48,Driving:1.55,Shuffle:1.66,Tresillo:2.55})[s.bassPattern]|| (i%2?1.45:2.63);
       const glide=i>0 && idea.sequence[odd][i-1].slide;
       const len=note.slide && s.low==='Acid'?space+0.52:Math.min(gate,space-0.08);
-      const bright=0.30+0.34*E+0.17*Math.sin(2*Math.PI*(local+phrase*29)/128)+(note.accent?0.23:0)+(drop && b<2?0.18:0);
-      hit(s.low,4,(0.404+0.062*E)*(note.accent?1:0.83),0,midi,len,swing*(afro?0.67:1),bright,glide);
+      const bright=0.30+0.34*E+0.17*Math.sin(2*Math.PI*(local+phrase*29)/128)+(note.accent?0.23:0)+(drop && b<2?0.18:0)+
+        (!D?0:arrived?(peak?.08:0):-.11);
+      // The opening's bass comes in under the drums and reaches its level
+      // as the hook starts.
+      const entry=opening?.62+.1*(b-4):1;
+      hit(s.low,4,(0.404+0.062*E)*(note.accent?1:0.83)*entry,0,midi,len,swing*(afro?0.67:1),bright,glide);
     }
     if(mixing && mixBars===3) return;
     // A sustained bed alternates with the stabs. Breaks expose the upper voices.
-    if(!p && !(build && b>=6) && !(drop && b<4) &&
+    const swell=D && build;
+    if(!p && (swell || !(build && b>=6)) && !(drop && b<4) &&
       (quiet || (loopBars && !b) || (b%2===0 && !tech && !acid) || (full && !dub && (b===3||b===7)))) {
+      // With the stage on the bed is struck again each build bar, a little
+      // louder every time, and the last one stops at the gap.
+      const bed=swell?.08+.028*(b-4):quiet?0.10:thin?.075:0.055;
       for(let k=0;k<bar.notes.length;k++) {
-        hit('Pad',7,quiet?0.10:0.055,(k%2?-1:1)*(0.29+0.12*k),bar.notes[k]+(k===0?12:0),
-          14.6,0.009*k,0.48);
+        hit('Pad',7,bed,(k%2?-1:1)*(0.29+0.12*k),bar.notes[k]+(k===0?12:0),
+          swell && b===7?gapAt-.6:14.6,0.009*k,0.48);
       }
     }
     // Draw once per lane per step so moving a stab never shifts a hat's
@@ -575,23 +663,35 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     // Chop the upper chord into shorter and closer stabs as the pad drops
     // out. After the downbeat, bring chords, lead and pad back in stages.
     const tightening=build && b>=6;
-    const at=tightening ? (flavour===0 ? (b===6?[0,6,10,14]:[0,4,8,10]).includes(p) :
-        flavour===1 ? b===6 && (p===0 || p===10) : !p) :
-      quiet ? (p===0 || (p===10 && odd)) : idea.stab.includes(p);
+    const unison=build && gap==='figure' && b===7;
+    const at=unison ? [0,3,6,8,11].includes(p) :
+      tightening ? (flavour===0 ? (b===6?[0,6,10,14]:[0,4,8,10]).includes(p) :
+        flavour===1 ? (b===6 ? p===0 || p===10 : D && (p===0 || p===6)) : !p) :
+      quiet ? (p===0 || (p===10 && odd)) :
+      thin ? false : opening && b<4 ? p===idea.stab[0] : idea.stab.includes(p);
     if(at && !stripped && !(dub && (odd || p>9)) && !(end && p>11 && roll) &&
       !((acid||tech) && !quiet && (b===1||b===4||b===5)) && !(odd && p>=13 && b%4===1)) {
       const sustain=s.keysound==='Strings';
       const length=tightening?(b===6?1.98:0.85):quiet?6.5:sustain?4.65:(p%4===3?1.25:2.18+(1-E)*1.5);
-      const level=(s.keysound==='Piano'?0.153:tech?0.143:0.115)*(p%4===3?0.79:1)*stabTouch;
-      for(let k=tightening?2:0;k<4;k++) {
+      // The build's chops grow with the roll. The drop adds the lowest voice
+      // again an octave up, on top of the chord.
+      const level=(s.keysound==='Piano'?0.153:tech?0.143:0.115)*(p%4===3?0.79:1)*stabTouch*
+        (D && tightening?1+.6*(local-64)/59:1);
+      for(let k=tightening && !unison?2:0;k<4;k++) {
         hit(s.keysound,5,level,(k-1.5)*0.27,bar.notes[k],length,
           swing+0.002+k*(s.keysound==='Piano'?0.004:0.002),0.48+0.41*intensity);
+      }
+      if(arrived && peak && bar.notes[0]+12<=86) {
+        hit(s.keysound,5,level*.62,.31,bar.notes[0]+12,length,swing+0.002+4*(s.keysound==='Piano'?0.004:0.002),0.48+0.41*intensity);
       }
     }
     if(mixing) return;
     const pos=odd*16+p, h=idea.rhythm.indexOf(pos);
     const sparse=!loopBars && (acid || tech) && b%4<2;
+    // With the stage on, the breakdown states the riff once and then leaves
+    // room, and the opening keeps the lead back until the bass has entered.
     const allow= !dub && !sparse && !tightening && !(drop && b<2) && !(end && roll && p>=10) &&
+      !(D && quiet && b>=2) && !opening &&
       (full ? b!==5 || h<4 : (b<2 && (h<3 || s.melody==='Lyrical')) || b===3);
     if(h>=0 && allow) {
       const motif=idea.motif;
@@ -615,6 +715,13 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       const gate=Math.min(space-0.04,s.melody==='Lyrical'?4.6:s.melody==='Chants'?1.17:h%3===2?3.35:1.84);
       hit(idea.lead,6,(acid?0.124:0.184)*leadTouch*(h===0?1.08:1),-0.065,
           key,gate,swing+0.006,0.38+0.49*E);
+      // The reveal: once a groove has dropped, its peaks double the riff an
+      // octave up. The drop itself saves that for its second half, and the
+      // doubling voice changes from one groove to the next.
+      if(arrived && peak && (b>=4 || !drop) && key<=79) {
+        hit([idea.lead,'Glass','Pluck'][(groove-1)%3],6,(acid?0.124:0.184)*leadTouch*.4,.24,
+          key+12,gate,swing+0.011,0.38+0.49*E);
+      }
       if(answer && h%3===2 && key<76) hit('Glass',6,0.066,0.47,key+12,1.6,swing+0.018,0.43);
     }
   }

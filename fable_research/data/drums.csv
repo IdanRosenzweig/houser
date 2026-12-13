@@ -1,0 +1,44 @@
+hit,length ms,time to -20 dB ms,spectral centroid Hz,85% rolloff Hz,% energy above 8 kHz,% energy below 120 Hz,peak above 1 kHz re full peak dB
+SoftKick,480,255,70,83,0.0,91.7,-12.1
+ClassicKick,440,240,83,93,0.0,90.2,-9.8
+HardKick,370,230,95,108,0.0,87.4,-7.9
+JackKick,400,228,84,96,0.0,89.5,-12.3
+SoftClap,400,163,3209,6043,8.2,0.0,-1.2
+ClassicClap,400,98,4186,8079,15.9,0.1,-1.4
+HardClap,400,95,4763,9261,20.6,0.2,0.1
+JackClap,400,123,3449,6927,11.2,0.2,-0.4
+Snare,340,90,1760,4857,6.0,1.0,-4.2
+Open,400,170,9192,12083,67.0,0.0,0.3
+Closed,115,30,9231,12458,67.9,0.0,-0.7
+Ride,1090,500,8003,11410,51.4,0.0,-0.1
+Crash,1780,815,7765,11214,49.4,0.0,-0.2
+Shaker,156,58,9800,13481,66.3,0.0,-0.3
+Tambourine,290,100,7389,10426,38.5,0.0,-0.6
+LowConga,430,190,217,229,0.1,0.9,-11.9
+HighConga,430,133,340,380,0.2,0.5,-5.6
+Rim,160,40,1042,2318,0.2,0.6,-1.5
+Clave,160,55,1761,1726,0.0,0.0,-0.4
+Cowbell,420,183,758,801,0.0,0.1,-4.4
+Rise,2000,1993,5970,10206,27.3,0.0,0.3
+Impact,420,155,253,295,0.0,0.2,-13.9
+Sweep,2000,1218,6730,10394,35.1,0.0,-0.5
+
+kick,Hz at 10-40 ms,Hz at 60-140 ms,Hz at 150-300 ms
+SoftKick,62.3,47.9,47.1
+ClassicKick,74.4,52.2,51.2
+HardKick,81.4,54.7,53.2
+JackKick,82.6,56.2,55.1
+
+preset,kit,kick tail Hz,key,nearest tonic-triad note,offset cents,nearest scale note,offset cents,bass root on I Hz
+Deep House,Classic,51.2,F Minor,Ab,-25,Ab,-25,43.7
+Piano House,Classic,51.2,Ab Major,Ab,-25,Ab,-25,51.9
+Afro House,Soft,47.1,D Minor,F,132,G,-68,73.4
+Garage,Jack,55.1,G Dorian,Bb,-96,A,4,49.0
+Acid House,Jack,55.1,A Minor,A,4,A,4,55.0
+Tech House,Hard,53.2,F# Phrygian,A,-58,A,-58,46.2
+Relaxing Beach,Soft,47.1,C Major,G,-68,G,-68,65.4
+Beach,Classic,51.2,A Major,A,-125,Ab,-25,55.0
+Hard Beach,Hard,53.2,D Dorian,A,-58,A,-58,73.4
+Relaxing Party,Soft,47.1,G Dorian,G,-68,G,-68,49.0
+Party,Classic,51.2,F Minor,Ab,-25,Ab,-25,43.7
+Hard Party,Hard,53.2,Eb Minor,Bb,-158,Ab,42,77.8

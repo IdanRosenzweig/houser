@@ -1,0 +1,177 @@
+{
+  "preset": "Acid House",
+  "rate": 48000,
+  "bars": 8,
+  "firstSeed": 96,
+  "lastSeed": 111,
+  "modes": {
+    "Journey": {
+      "stock": {
+        "medianTilt": -1.796,
+        "medianTiltChange": 0,
+        "medianLowChange": 0,
+        "medianRmsChange": 0,
+        "maxPeakIncrease": 0,
+        "positiveTiltCount": 0,
+        "maxAbsLowChange": 0
+      },
+      "gainOnly": {
+        "medianTilt": -1.796,
+        "medianTiltChange": 0.021,
+        "medianLowChange": -0.27,
+        "medianRmsChange": -0.269,
+        "maxPeakIncrease": 0.299,
+        "positiveTiltCount": 0,
+        "maxAbsLowChange": 0.819
+      },
+      "accentOnly": {
+        "medianTilt": 3.264,
+        "medianTiltChange": 5.159,
+        "medianLowChange": -0.066,
+        "medianRmsChange": -0.067,
+        "maxPeakIncrease": 0.277,
+        "positiveTiltCount": 16,
+        "maxAbsLowChange": 0.095
+      },
+      "envelopeOnly": {
+        "medianTilt": 3.188,
+        "medianTiltChange": 5.058,
+        "medianLowChange": 0.001,
+        "medianRmsChange": -0.006,
+        "maxPeakIncrease": 0.259,
+        "positiveTiltCount": 16,
+        "maxAbsLowChange": 0.016
+      },
+      "combined": {
+        "medianTilt": 3.328,
+        "medianTiltChange": 5.261,
+        "medianLowChange": -0.34,
+        "medianRmsChange": -0.334,
+        "maxPeakIncrease": 0.576,
+        "positiveTiltCount": 16,
+        "maxAbsLowChange": 0.908
+      },
+      "phrase": {
+        "medianTilt": 2.906,
+        "medianTiltChange": 4.711,
+        "medianLowChange": -0.054,
+        "medianRmsChange": -0.053,
+        "maxPeakIncrease": 0.181,
+        "positiveTiltCount": 16,
+        "maxAbsLowChange": 0.062
+      }
+    },
+    "Underground": {
+      "stock": {
+        "medianTilt": -1.735,
+        "medianTiltChange": 0,
+        "medianLowChange": 0,
+        "medianRmsChange": 0,
+        "maxPeakIncrease": 0,
+        "positiveTiltCount": 0,
+        "maxAbsLowChange": 0
+      },
+      "gainOnly": {
+        "medianTilt": -1.71,
+        "medianTiltChange": 0.027,
+        "medianLowChange": -0.27,
+        "medianRmsChange": -0.269,
+        "maxPeakIncrease": 0.299,
+        "positiveTiltCount": 0,
+        "maxAbsLowChange": 0.819
+      },
+      "accentOnly": {
+        "medianTilt": 3.416,
+        "medianTiltChange": 5.177,
+        "medianLowChange": -0.077,
+        "medianRmsChange": -0.078,
+        "maxPeakIncrease": 0.252,
+        "positiveTiltCount": 16,
+        "maxAbsLowChange": 0.104
+      },
+      "envelopeOnly": {
+        "medianTilt": 3.342,
+        "medianTiltChange": 5.086,
+        "medianLowChange": -0.001,
+        "medianRmsChange": -0.009,
+        "maxPeakIncrease": 0.433,
+        "positiveTiltCount": 16,
+        "maxAbsLowChange": 0.008
+      },
+      "combined": {
+        "medianTilt": 3.442,
+        "medianTiltChange": 5.226,
+        "medianLowChange": -0.348,
+        "medianRmsChange": -0.342,
+        "maxPeakIncrease": 0.539,
+        "positiveTiltCount": 16,
+        "maxAbsLowChange": 0.92
+      },
+      "phrase": {
+        "medianTilt": 3.064,
+        "medianTiltChange": 4.735,
+        "medianLowChange": -0.059,
+        "medianRmsChange": -0.058,
+        "maxPeakIncrease": 0.077,
+        "positiveTiltCount": 16,
+        "maxAbsLowChange": 0.068
+      }
+    },
+    "Party": {
+      "stock": {
+        "medianTilt": -1.503,
+        "medianTiltChange": 0,
+        "medianLowChange": 0,
+        "medianRmsChange": 0,
+        "maxPeakIncrease": 0,
+        "positiveTiltCount": 2,
+        "maxAbsLowChange": 0
+      },
+      "gainOnly": {
+        "medianTilt": -1.468,
+        "medianTiltChange": 0.032,
+        "medianLowChange": -0.27,
+        "medianRmsChange": -0.269,
+        "maxPeakIncrease": 0.299,
+        "positiveTiltCount": 2,
+        "maxAbsLowChange": 0.819
+      },
+      "accentOnly": {
+        "medianTilt": 3.466,
+        "medianTiltChange": 4.831,
+        "medianLowChange": -0.093,
+        "medianRmsChange": -0.092,
+        "maxPeakIncrease": 0.025,
+        "positiveTiltCount": 16,
+        "maxAbsLowChange": 0.123
+      },
+      "envelopeOnly": {
+        "medianTilt": 3.409,
+        "medianTiltChange": 4.74,
+        "medianLowChange": -0.004,
+        "medianRmsChange": -0.01,
+        "maxPeakIncrease": 0.006,
+        "positiveTiltCount": 16,
+        "maxAbsLowChange": 0.008
+      },
+      "combined": {
+        "medianTilt": 3.473,
+        "medianTiltChange": 4.807,
+        "medianLowChange": -0.362,
+        "medianRmsChange": -0.354,
+        "maxPeakIncrease": 0.324,
+        "positiveTiltCount": 16,
+        "maxAbsLowChange": 0.942
+      },
+      "phrase": {
+        "medianTilt": 3.046,
+        "medianTiltChange": 4.494,
+        "medianLowChange": -0.068,
+        "medianRmsChange": -0.067,
+        "maxPeakIncrease": 0.014,
+        "positiveTiltCount": 16,
+        "maxAbsLowChange": 0.08
+      }
+    }
+  }
+}

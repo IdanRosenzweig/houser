@@ -131,7 +131,8 @@ function makeVoices(rate, bank) {
     v.sampleR=shot?.right || null;
     v.x=0;
     if(v.sample) {
-      v.speed=(name==='Rise' || name==='Sweep')?v.sample.length/((gate===32?32:16)*stepFrames):accent;
+      v.speed=name==='Riser'?v.sample.length/(64*stepFrames):
+        (name==='Rise' || name==='Sweep')?v.sample.length/((gate===32?32:16)*stepFrames):accent;
       v.end=Math.floor((v.sample.length-1)/v.speed);
       v.release=1;
       return;

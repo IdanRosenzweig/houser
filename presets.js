@@ -49,9 +49,17 @@ const presets = {
   'Hard Party':preset('Tech',132,3,'Minor','Hard','Rubber','Driving','Stab','Parallel','Saw','Chants','Drops',
     [95,3,23,32,78,84],[96,90,88,81,94,69,81,56])
 };
+// One switch per stage of the music upgrade in fable_plan.md. A stage stays
+// off until it has been heard and accepted. Then its default changes here and
+// the path it replaces is deleted. The score and engine read the switches of
+// the config they start with, so a whole session uses one setting.
+const stageNames=['drop','master','groove','sound','space','harmony','vocals','form'];
+function stages(on=[]) {
+  return Object.fromEntries(stageNames.map(name=>[name,on.includes(name)]));
+}
 function configuration(name='Deep House') {
   const data=presets[name];
-  return {...data,mode:name,base:name,variants:{bass:0,chords:0,lead:0},mix:{...data.mix}};
+  return {...data,mode:name,base:name,variants:{bass:0,chords:0,lead:0},mix:{...data.mix},stages:stages()};
 }
 
 // The voice strip is independent of the instrumental preset. A saved

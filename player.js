@@ -575,8 +575,13 @@ $('resetSamples').onclick=()=>{
 };
 $('editSamples').onclick=()=>$('samples').showModal();
 
+// Upgrade stages under review are switched on from the address bar, for
+// example ?stages=drop. Without it the app plays exactly as before.
+const upgrades=(new URLSearchParams(location.search).get('stages')||'').split(',').filter(name=>stageNames.includes(name));
+const staged=config=>upgrades.length?{...config,stages:stages(upgrades)}:config;
 let cached;
 async function audioSource(ctx,config,update) {
+  config=staged(config);
   if(cached?.rate!==ctx.sampleRate) cached={rate:ctx.sampleRate,bank:makeBank(ctx.sampleRate)};
   const bank={...cached.bank,samples:await library.bank(ctx.sampleRate),take:await vocals.bank(ctx.sampleRate)};
   if(ctx.audioWorklet) {
@@ -787,7 +792,7 @@ exportForm.onsubmit=event=>{
     worker.onerror=fail;
     const current=worker;
     Promise.all([library.bank(rate),vocals.bank(rate)]).then(([samples,take])=>{
-      if(worker===current) current.postMessage({...params,recordings:studioBank(params.dj?null:config),samples,take});
+      if(worker===current) current.postMessage({...params,config:staged(params.config),recordings:studioBank(params.dj?null:config),samples,take});
     }).catch(()=>{if(worker===current) fail();});
   } catch {fail();}
 };

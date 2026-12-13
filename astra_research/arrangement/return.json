@@ -1,0 +1,1708 @@
+[
+  {
+    "mode": "Journey",
+    "name": "Deep House",
+    "n": 64,
+    "restoredAt": {
+      "3": 29,
+      "5": 29,
+      "7": 6
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 882,
+        "overlaps": 178,
+        "sounding": 197,
+        "empty": 0,
+        "breakNotes": 896
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 882,
+        "overlaps": 178,
+        "sounding": 197,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 264,
+        "overlaps": 19,
+        "sounding": 19,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 456,
+        "overlaps": 19,
+        "sounding": 19,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 456,
+        "overlaps": 19,
+        "sounding": 19,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Journey",
+    "name": "Piano House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 20,
+      "7": 9
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 202,
+        "sounding": 227,
+        "empty": 0,
+        "breakNotes": 1134
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 202,
+        "sounding": 227,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 252,
+        "overlaps": 14,
+        "sounding": 14,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 522,
+        "overlaps": 14,
+        "sounding": 14,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 522,
+        "overlaps": 14,
+        "sounding": 14,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Journey",
+    "name": "Afro House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 21,
+      "7": 8
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 910,
+        "overlaps": 193,
+        "sounding": 225,
+        "empty": 0,
+        "breakNotes": 924
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 910,
+        "overlaps": 193,
+        "sounding": 225,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 244,
+        "overlaps": 30,
+        "sounding": 30,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 450,
+        "overlaps": 30,
+        "sounding": 30,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 450,
+        "overlaps": 30,
+        "sounding": 30,
+        "empty": 0,
+        "breakNotes": 78
+      }
+    }
+  },
+  {
+    "mode": "Journey",
+    "name": "Garage",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 26,
+      "7": 3
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 1172,
+        "overlaps": 192,
+        "sounding": 210,
+        "empty": 0,
+        "breakNotes": 1236
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 1172,
+        "overlaps": 192,
+        "sounding": 210,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 355,
+        "overlaps": 15,
+        "sounding": 15,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 611,
+        "overlaps": 15,
+        "sounding": 15,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 611,
+        "overlaps": 15,
+        "sounding": 15,
+        "empty": 0,
+        "breakNotes": 147
+      }
+    }
+  },
+  {
+    "mode": "Journey",
+    "name": "Acid House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "7": 29
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 626,
+        "overlaps": 79,
+        "sounding": 84,
+        "empty": 0,
+        "breakNotes": 320
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 626,
+        "overlaps": 79,
+        "sounding": 84,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 212,
+        "overlaps": 4,
+        "sounding": 4,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 404,
+        "overlaps": 4,
+        "sounding": 4,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 404,
+        "overlaps": 4,
+        "sounding": 4,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Journey",
+    "name": "Tech House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "7": 29
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 916,
+        "overlaps": 118,
+        "sounding": 127,
+        "empty": 0,
+        "breakNotes": 490
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 916,
+        "overlaps": 118,
+        "sounding": 127,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 358,
+        "overlaps": 9,
+        "sounding": 9,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 614,
+        "overlaps": 9,
+        "sounding": 9,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 614,
+        "overlaps": 9,
+        "sounding": 9,
+        "empty": 0,
+        "breakNotes": 147
+      }
+    }
+  },
+  {
+    "mode": "Journey",
+    "name": "Relaxing Beach",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "7": 29
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 924,
+        "overlaps": 410,
+        "sounding": 430,
+        "empty": 0,
+        "breakNotes": 924
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 924,
+        "overlaps": 410,
+        "sounding": 430,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 255,
+        "overlaps": 92,
+        "sounding": 92,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 470,
+        "overlaps": 92,
+        "sounding": 92,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 470,
+        "overlaps": 92,
+        "sounding": 92,
+        "empty": 0,
+        "breakNotes": 78
+      }
+    }
+  },
+  {
+    "mode": "Journey",
+    "name": "Beach",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 19,
+      "7": 10
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 1134,
+        "overlaps": 171,
+        "sounding": 193,
+        "empty": 0,
+        "breakNotes": 1134
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 1134,
+        "overlaps": 171,
+        "sounding": 193,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 250,
+        "overlaps": 5,
+        "sounding": 5,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 523,
+        "overlaps": 5,
+        "sounding": 5,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 523,
+        "overlaps": 5,
+        "sounding": 5,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Journey",
+    "name": "Hard Beach",
+    "n": 64,
+    "restoredAt": {
+      "3": 36,
+      "5": 20,
+      "7": 8
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 209,
+        "sounding": 226,
+        "empty": 0,
+        "breakNotes": 1134
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 209,
+        "sounding": 226,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 252,
+        "overlaps": 23,
+        "sounding": 23,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 525,
+        "overlaps": 23,
+        "sounding": 23,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 525,
+        "overlaps": 23,
+        "sounding": 23,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Journey",
+    "name": "Relaxing Party",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 21,
+      "7": 8
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 924,
+        "overlaps": 192,
+        "sounding": 226,
+        "empty": 0,
+        "breakNotes": 924
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 924,
+        "overlaps": 192,
+        "sounding": 226,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 247,
+        "overlaps": 28,
+        "sounding": 28,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 454,
+        "overlaps": 28,
+        "sounding": 28,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 454,
+        "overlaps": 28,
+        "sounding": 28,
+        "empty": 0,
+        "breakNotes": 78
+      }
+    }
+  },
+  {
+    "mode": "Journey",
+    "name": "Party",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 24,
+      "7": 5
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 182,
+        "sounding": 206,
+        "empty": 0,
+        "breakNotes": 1134
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 182,
+        "sounding": 206,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 259,
+        "overlaps": 11,
+        "sounding": 11,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 529,
+        "overlaps": 11,
+        "sounding": 11,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 529,
+        "overlaps": 11,
+        "sounding": 11,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Journey",
+    "name": "Hard Party",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "7": 29
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 916,
+        "overlaps": 133,
+        "sounding": 139,
+        "empty": 0,
+        "breakNotes": 490
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 916,
+        "overlaps": 133,
+        "sounding": 139,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 352,
+        "overlaps": 6,
+        "sounding": 6,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 608,
+        "overlaps": 6,
+        "sounding": 6,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 608,
+        "overlaps": 6,
+        "sounding": 6,
+        "empty": 0,
+        "breakNotes": 147
+      }
+    }
+  },
+  {
+    "mode": "Party",
+    "name": "Hard Party",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "7": 29
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 916,
+        "overlaps": 133,
+        "sounding": 140,
+        "empty": 0,
+        "breakNotes": 490
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 916,
+        "overlaps": 133,
+        "sounding": 140,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 352,
+        "overlaps": 6,
+        "sounding": 6,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 608,
+        "overlaps": 6,
+        "sounding": 6,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 608,
+        "overlaps": 6,
+        "sounding": 6,
+        "empty": 0,
+        "breakNotes": 147
+      }
+    }
+  },
+  {
+    "mode": "Party",
+    "name": "Tech House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "7": 29
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 916,
+        "overlaps": 118,
+        "sounding": 127,
+        "empty": 0,
+        "breakNotes": 490
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 916,
+        "overlaps": 118,
+        "sounding": 127,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 358,
+        "overlaps": 9,
+        "sounding": 9,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 614,
+        "overlaps": 9,
+        "sounding": 9,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 614,
+        "overlaps": 9,
+        "sounding": 9,
+        "empty": 0,
+        "breakNotes": 147
+      }
+    }
+  },
+  {
+    "mode": "Party",
+    "name": "Acid House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "7": 29
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 626,
+        "overlaps": 77,
+        "sounding": 83,
+        "empty": 0,
+        "breakNotes": 320
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 626,
+        "overlaps": 77,
+        "sounding": 83,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 212,
+        "overlaps": 4,
+        "sounding": 4,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 404,
+        "overlaps": 4,
+        "sounding": 4,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 404,
+        "overlaps": 4,
+        "sounding": 4,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Party",
+    "name": "Garage",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 26,
+      "7": 3
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 1172,
+        "overlaps": 188,
+        "sounding": 207,
+        "empty": 0,
+        "breakNotes": 1236
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 1172,
+        "overlaps": 188,
+        "sounding": 207,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 355,
+        "overlaps": 12,
+        "sounding": 12,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 611,
+        "overlaps": 12,
+        "sounding": 12,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 611,
+        "overlaps": 12,
+        "sounding": 12,
+        "empty": 0,
+        "breakNotes": 147
+      }
+    }
+  },
+  {
+    "mode": "Party",
+    "name": "Piano House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 20,
+      "7": 9
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 202,
+        "sounding": 227,
+        "empty": 0,
+        "breakNotes": 1134
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 202,
+        "sounding": 227,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 252,
+        "overlaps": 14,
+        "sounding": 14,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 522,
+        "overlaps": 14,
+        "sounding": 14,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 522,
+        "overlaps": 14,
+        "sounding": 14,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Party",
+    "name": "Party",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 24,
+      "7": 5
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 182,
+        "sounding": 206,
+        "empty": 0,
+        "breakNotes": 1134
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 182,
+        "sounding": 206,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 259,
+        "overlaps": 11,
+        "sounding": 11,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 529,
+        "overlaps": 11,
+        "sounding": 11,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 529,
+        "overlaps": 11,
+        "sounding": 11,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Beach",
+    "name": "Relaxing Beach",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "7": 29
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 924,
+        "overlaps": 410,
+        "sounding": 430,
+        "empty": 0,
+        "breakNotes": 924
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 924,
+        "overlaps": 410,
+        "sounding": 430,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 255,
+        "overlaps": 92,
+        "sounding": 92,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 470,
+        "overlaps": 92,
+        "sounding": 92,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 470,
+        "overlaps": 92,
+        "sounding": 92,
+        "empty": 0,
+        "breakNotes": 78
+      }
+    }
+  },
+  {
+    "mode": "Beach",
+    "name": "Beach",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 19,
+      "7": 10
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 924,
+        "overlaps": 141,
+        "sounding": 181,
+        "empty": 0,
+        "breakNotes": 924
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 924,
+        "overlaps": 141,
+        "sounding": 181,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 242,
+        "overlaps": 8,
+        "sounding": 8,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 451,
+        "overlaps": 8,
+        "sounding": 8,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 451,
+        "overlaps": 8,
+        "sounding": 8,
+        "empty": 0,
+        "breakNotes": 78
+      }
+    }
+  },
+  {
+    "mode": "Beach",
+    "name": "Deep House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 20,
+      "7": 9
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 896,
+        "overlaps": 179,
+        "sounding": 197,
+        "empty": 0,
+        "breakNotes": 896
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 896,
+        "overlaps": 179,
+        "sounding": 197,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 261,
+        "overlaps": 22,
+        "sounding": 22,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 454,
+        "overlaps": 22,
+        "sounding": 22,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 454,
+        "overlaps": 22,
+        "sounding": 22,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Beach",
+    "name": "Afro House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 21,
+      "7": 8
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 924,
+        "overlaps": 193,
+        "sounding": 225,
+        "empty": 0,
+        "breakNotes": 924
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 924,
+        "overlaps": 193,
+        "sounding": 225,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 244,
+        "overlaps": 30,
+        "sounding": 30,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 452,
+        "overlaps": 30,
+        "sounding": 30,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 452,
+        "overlaps": 30,
+        "sounding": 30,
+        "empty": 0,
+        "breakNotes": 78
+      }
+    }
+  },
+  {
+    "mode": "Beach",
+    "name": "Piano House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 21,
+      "7": 8
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 896,
+        "overlaps": 174,
+        "sounding": 183,
+        "empty": 0,
+        "breakNotes": 896
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 896,
+        "overlaps": 174,
+        "sounding": 183,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 260,
+        "overlaps": 18,
+        "sounding": 18,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 454,
+        "overlaps": 18,
+        "sounding": 18,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 454,
+        "overlaps": 18,
+        "sounding": 18,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Sunset",
+    "name": "Afro House",
+    "n": 64,
+    "restoredAt": {
+      "3": 29,
+      "5": 22,
+      "7": 13
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 910,
+        "overlaps": 195,
+        "sounding": 232,
+        "empty": 0,
+        "breakNotes": 924
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 910,
+        "overlaps": 195,
+        "sounding": 232,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 237,
+        "overlaps": 24,
+        "sounding": 24,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 443,
+        "overlaps": 24,
+        "sounding": 24,
+        "empty": 0,
+        "breakNotes": 78
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 443,
+        "overlaps": 24,
+        "sounding": 24,
+        "empty": 0,
+        "breakNotes": 78
+      }
+    }
+  },
+  {
+    "mode": "Sunset",
+    "name": "Beach",
+    "n": 64,
+    "restoredAt": {
+      "3": 29,
+      "5": 28,
+      "7": 3
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 188,
+        "sounding": 209,
+        "empty": 0,
+        "breakNotes": 1134
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 188,
+        "sounding": 209,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 243,
+        "overlaps": 11,
+        "sounding": 11,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 60,
+        "notes": 497,
+        "overlaps": 11,
+        "sounding": 11,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 60,
+        "notes": 497,
+        "overlaps": 11,
+        "sounding": 11,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Sunset",
+    "name": "Deep House",
+    "n": 64,
+    "restoredAt": {
+      "3": 29,
+      "5": 29,
+      "7": 6
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 882,
+        "overlaps": 178,
+        "sounding": 197,
+        "empty": 0,
+        "breakNotes": 896
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 882,
+        "overlaps": 178,
+        "sounding": 197,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 264,
+        "overlaps": 19,
+        "sounding": 19,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 456,
+        "overlaps": 19,
+        "sounding": 19,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 456,
+        "overlaps": 19,
+        "sounding": 19,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Sunset",
+    "name": "Garage",
+    "n": 64,
+    "restoredAt": {
+      "3": 29,
+      "5": 33,
+      "7": 2
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 1172,
+        "overlaps": 211,
+        "sounding": 232,
+        "empty": 0,
+        "breakNotes": 1236
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 1172,
+        "overlaps": 211,
+        "sounding": 232,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 359,
+        "overlaps": 11,
+        "sounding": 11,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 615,
+        "overlaps": 11,
+        "sounding": 11,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 615,
+        "overlaps": 11,
+        "sounding": 11,
+        "empty": 0,
+        "breakNotes": 147
+      }
+    }
+  },
+  {
+    "mode": "Sunset",
+    "name": "Piano House",
+    "n": 64,
+    "restoredAt": {
+      "3": 29,
+      "5": 24,
+      "7": 11
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 206,
+        "sounding": 228,
+        "empty": 0,
+        "breakNotes": 1134
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 1100,
+        "overlaps": 206,
+        "sounding": 228,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 242,
+        "overlaps": 22,
+        "sounding": 22,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 512,
+        "overlaps": 22,
+        "sounding": 22,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 512,
+        "overlaps": 22,
+        "sounding": 22,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Underground",
+    "name": "Acid House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "7": 29
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 626,
+        "overlaps": 79,
+        "sounding": 84,
+        "empty": 0,
+        "breakNotes": 320
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 626,
+        "overlaps": 79,
+        "sounding": 84,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 212,
+        "overlaps": 4,
+        "sounding": 4,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 404,
+        "overlaps": 4,
+        "sounding": 4,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 404,
+        "overlaps": 4,
+        "sounding": 4,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Underground",
+    "name": "Tech House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "7": 29
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 916,
+        "overlaps": 124,
+        "sounding": 134,
+        "empty": 0,
+        "breakNotes": 490
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 916,
+        "overlaps": 124,
+        "sounding": 134,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 358,
+        "overlaps": 13,
+        "sounding": 13,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 614,
+        "overlaps": 13,
+        "sounding": 13,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 614,
+        "overlaps": 13,
+        "sounding": 13,
+        "empty": 0,
+        "breakNotes": 147
+      }
+    }
+  },
+  {
+    "mode": "Underground",
+    "name": "Garage",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 26,
+      "7": 3
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 1172,
+        "overlaps": 192,
+        "sounding": 210,
+        "empty": 0,
+        "breakNotes": 1236
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 1172,
+        "overlaps": 192,
+        "sounding": 210,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 355,
+        "overlaps": 15,
+        "sounding": 15,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 611,
+        "overlaps": 15,
+        "sounding": 15,
+        "empty": 0,
+        "breakNotes": 147
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 611,
+        "overlaps": 15,
+        "sounding": 15,
+        "empty": 0,
+        "breakNotes": 147
+      }
+    }
+  },
+  {
+    "mode": "Underground",
+    "name": "Deep House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 20,
+      "7": 9
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 882,
+        "overlaps": 179,
+        "sounding": 197,
+        "empty": 0,
+        "breakNotes": 896
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 882,
+        "overlaps": 179,
+        "sounding": 197,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 261,
+        "overlaps": 22,
+        "sounding": 22,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 453,
+        "overlaps": 22,
+        "sounding": 22,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 453,
+        "overlaps": 22,
+        "sounding": 22,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  },
+  {
+    "mode": "Underground",
+    "name": "Afro House",
+    "n": 64,
+    "restoredAt": {
+      "3": 35,
+      "5": 22,
+      "7": 7
+    },
+    "totals": {
+      "stock": {
+        "exact": 64,
+        "notes": 882,
+        "overlaps": 183,
+        "sounding": 201,
+        "empty": 0,
+        "breakNotes": 896
+      },
+      "breakOnly": {
+        "exact": 64,
+        "notes": 882,
+        "overlaps": 183,
+        "sounding": 201,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "sparse": {
+        "exact": 0,
+        "notes": 254,
+        "overlaps": 27,
+        "sounding": 27,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "anchor": {
+        "exact": 64,
+        "notes": 446,
+        "overlaps": 27,
+        "sounding": 27,
+        "empty": 0,
+        "breakNotes": 64
+      },
+      "strict": {
+        "exact": 64,
+        "notes": 446,
+        "overlaps": 27,
+        "sounding": 27,
+        "empty": 0,
+        "breakNotes": 64
+      }
+    }
+  }
+]

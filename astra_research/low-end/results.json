@@ -1,0 +1,198 @@
+{
+  "Relaxing Beach": {
+    "29": {
+      "stockOverThreshold": 16,
+      "delay4": {
+        "n": 33,
+        "up": 1,
+        "delta160ms": [
+          -0.63,
+          -0.339,
+          0.022
+        ],
+        "deltaBeat": -0.223,
+        "maxDeltaPeak": 0.625,
+        "loudestPeak": -1.398,
+        "maxDeltaPreLimiter": 1.467,
+        "overThreshold": 25
+      }
+    },
+    "31": {
+      "stockOverThreshold": 3,
+      "delay4": {
+        "n": 16,
+        "up": 16,
+        "delta160ms": [
+          3.356,
+          3.463,
+          3.813
+        ],
+        "deltaBeat": 1.214,
+        "maxDeltaPeak": 0.619,
+        "loudestPeak": -1.398,
+        "maxDeltaPreLimiter": 0.724,
+        "overThreshold": 2
+      },
+      "phase4": {
+        "n": 16,
+        "up": 16,
+        "delta160ms": [
+          3.238,
+          3.581,
+          3.941
+        ],
+        "deltaBeat": 1.257,
+        "maxDeltaPeak": 0.915,
+        "loudestPeak": -1.398,
+        "maxDeltaPreLimiter": 1.834,
+        "overThreshold": 11
+      },
+      "phase2": {
+        "n": 16,
+        "up": 16,
+        "delta160ms": [
+          0.569,
+          0.814,
+          1.176
+        ],
+        "deltaBeat": -0.115,
+        "maxDeltaPeak": 0.607,
+        "loudestPeak": -1.398,
+        "maxDeltaPreLimiter": 0.705,
+        "overThreshold": 7
+      }
+    },
+    "33": {
+      "stockOverThreshold": 17,
+      "delay4": {
+        "n": 25,
+        "up": 0,
+        "delta160ms": [
+          -2.008,
+          -1.879,
+          -1.507
+        ],
+        "deltaBeat": -1.411,
+        "maxDeltaPeak": 0.102,
+        "loudestPeak": -1.398,
+        "maxDeltaPreLimiter": 0.102,
+        "overThreshold": 3
+      }
+    },
+    "36": {
+      "stockOverThreshold": 21,
+      "delay4": {
+        "n": 30,
+        "up": 4,
+        "delta160ms": [
+          -0.433,
+          -0.291,
+          0.621
+        ],
+        "deltaBeat": -0.073,
+        "maxDeltaPeak": 0.199,
+        "loudestPeak": -1.398,
+        "maxDeltaPreLimiter": 0.36,
+        "overThreshold": 20
+      }
+    }
+  },
+  "Relaxing Party": {
+    "29": {
+      "stockOverThreshold": 2,
+      "delay4": {
+        "n": 21,
+        "up": 0,
+        "delta160ms": [
+          -0.449,
+          -0.283,
+          -0.269
+        ],
+        "deltaBeat": -0.18,
+        "maxDeltaPeak": 0.659,
+        "loudestPeak": -1.398,
+        "maxDeltaPreLimiter": 0.867,
+        "overThreshold": 5
+      }
+    },
+    "31": {
+      "stockOverThreshold": 2,
+      "delay4": {
+        "n": 42,
+        "up": 42,
+        "delta160ms": [
+          2.242,
+          2.54,
+          2.55
+        ],
+        "deltaBeat": 0.937,
+        "maxDeltaPeak": 0.986,
+        "loudestPeak": -1.398,
+        "maxDeltaPreLimiter": 1.1,
+        "overThreshold": 6
+      },
+      "phase4": {
+        "n": 42,
+        "up": 42,
+        "delta160ms": [
+          2.251,
+          2.641,
+          2.652
+        ],
+        "deltaBeat": 0.981,
+        "maxDeltaPeak": 1.494,
+        "loudestPeak": -1.398,
+        "maxDeltaPreLimiter": 2.035,
+        "overThreshold": 10
+      },
+      "phase2": {
+        "n": 42,
+        "up": 42,
+        "delta160ms": [
+          0.448,
+          0.57,
+          0.575
+        ],
+        "deltaBeat": -0.15,
+        "maxDeltaPeak": 0.624,
+        "loudestPeak": -1.398,
+        "maxDeltaPreLimiter": 0.624,
+        "overThreshold": 3
+      }
+    },
+    "34": {
+      "stockOverThreshold": 9,
+      "delay4": {
+        "n": 12,
+        "up": 0,
+        "delta160ms": [
+          -1.266,
+          -1.098,
+          -0.715
+        ],
+        "deltaBeat": -0.583,
+        "maxDeltaPeak": 0,
+        "loudestPeak": -1.398,
+        "maxDeltaPreLimiter": -0.326,
+        "overThreshold": 1
+      }
+    },
+    "36": {
+      "stockOverThreshold": 4,
+      "delay4": {
+        "n": 34,
+        "up": 0,
+        "delta160ms": [
+          -0.557,
+          -0.328,
+          -0.19
+        ],
+        "deltaBeat": -0.092,
+        "maxDeltaPeak": 1.069,
+        "loudestPeak": -1.398,
+        "maxDeltaPreLimiter": 1.078,
+        "overThreshold": 8
+      }
+    }
+  }
+}

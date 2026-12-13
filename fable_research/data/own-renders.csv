@@ -1,0 +1,4 @@
+file,seconds,integrated LUFS,LRA LU,true peak dBTP,short-term max LUFS,peak-to-loudness dB,peak section: RMS dBFS,crest dB,<60 Hz re 60-150 dB,>6 kHz re 60-150 dB,side/mid dB,L/R correlation,per-Hz slope 100 Hz-4 kHz dB/oct,4-16 kHz dB/oct,63 Hz re 1 kHz third-octave dB,8 kHz re 1 kHz dB
+Houser-Piano-House.wav,76,-11.7,7.1,-1.0,-10.6,10.7,-12.0,10.6,-7.6,-13.5,-14.2,0.93,-5.87,-1.81,11.3,-7.5
+Houser-Auto-DJ.wav,222,-12.5,8.6,-0.9,-10.7,11.6,-12.1,10.7,-6.8,-15.7,-25.7,0.99,-6.82,-1.13,18.3,0.1
+Houser-Lose-Your-Mind.wav,76,-11.9,7.1,-1.0,-10.6,10.9,-12.0,10.6,-7.6,-14.1,-14.3,0.93,-5.92,-2.18,11.3,-9.1

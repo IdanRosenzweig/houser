@@ -256,5 +256,23 @@ function makeDrums(rate) {
       return air(.67*band+.41*low)*exp(-t*1.32);
     },.024,.11);
   }
+  // Eight seconds, four bars at 120 BPM, for the build of the "drop" stage.
+  // Two bands of noise climb together, one about an octave and a half under
+  // the other, with air fading in above. The body and the top of the mix
+  // both keep rising until the gap before the downbeat. Built last so that
+  // the shared noise sequence of every other one-shot stays as it was.
+  {
+    let a1=0,a2=0,b1=0,b2=0;
+    const air=filter(7400,.7,'high');
+    hit('Riser',8,t=>{
+      const p=t/8, hz=240*(min(rate*.39,5600)/240)**p;
+      const n=noise()*noiseGain;
+      const g=tan(PI*hz/rate), high=(a1+g*(n-a2))/(1+g*(g+.9)), highLow=g*high+a2;
+      a1=2*high-a1; a2=2*highLow-a2;
+      const k=tan(PI*hz/(3.2*rate)), low=(b1+k*(n-b2))/(1+k*(k+.9)), lowLow=k*low+b2;
+      b1=2*low-b1; b2=2*lowLow-b2;
+      return (.1+.9*p*p)*(.62*high*sqrt(900/hz)+.8*low*sqrt(2900/hz)+p*p*.07*air(n));
+    },.05,.03);
+  }
   return bank;
 }
