@@ -3,11 +3,11 @@
 // ear. Every passage is cut on bar lines from a 96-bar render.
 //
 //   node tools/panel.cjs --stages drop,master
-//       Blind A/B: today's defaults against the same seeds with the stages
+//       Blind A/B: the sound before the upgrade against the same seeds with the stages
 //       on. Each pair is matched in loudness and saved as X and Y in random
 //       order. key.json says which is which; open it after you have chosen.
 //   node tools/panel.cjs
-//       Reference pack of today's sound at its own level.
+//       Reference pack of the sound before the upgrade at its own level.
 //   options: --presets "Deep House,Garage"  --seeds 21,71  --passages return,groove,long
 //            --label name  --level -16
 //
@@ -17,11 +17,13 @@ const fs=require('node:fs'), path=require('node:path'), crypto=require('node:cry
 const {spawnSync}=require('node:child_process');
 const {core,rate,settings,render,ebur128,span}=require('./meter.cjs');
 
-const o={stages:[],presets:Object.keys(core.presets),seeds:[21],passages:['return'],level:-16,bars:96};
+const o={stages:[],base:[],presets:Object.keys(core.presets),seeds:[21],passages:['return'],level:-16,bars:96};
 const argv=process.argv.slice(2);
 for(let i=0;i<argv.length;i++) {
   const key=argv[i], value=()=>argv[++i];
   if(key==='--stages') o.stages=value().split(',').filter(Boolean);
+  // --base drop,master: compare against those stages instead of the sound before the upgrade.
+  else if(key==='--base') o.base=value().split(',').filter(Boolean);
   else if(key==='--presets') o.presets=value().split(',').map(s=>s.trim());
   else if(key==='--seeds') o.seeds=value().split(',').map(Number);
   else if(key==='--passages') o.passages=value().split(',');
@@ -60,7 +62,7 @@ function save(file,take,from,to,gain) {
 const slug=text=>text.toLowerCase().replace(/[^a-z0-9]+/g,'-');
 const key=[];
 for(const name of o.presets) for(const seed of o.seeds) {
-  const takes=[render(settings(name,seed),o.bars,{block:4096})];
+  const takes=[render(settings(name,seed,o.base),o.bars,{block:4096})];
   if(o.stages.length) takes.push(render(settings(name,seed,o.stages),o.bars,{block:4096}));
   for(const passage of o.passages) {
     const cuts=takes.map(take=>{
@@ -82,7 +84,7 @@ for(const name of o.presets) for(const seed of o.seeds) {
     cuts.forEach((cut,i)=>{
       const letter='XY'[i^flip];
       save(path.join(out,stem+'-'+letter+'.flac'),cut.take,cut.from,cut.to,10**((gains[i]-over)/20));
-      key.push({file:stem+'-'+letter+'.flac',version:i?'stages on: '+o.stages.join(', '):'today',preset:name,seed,passage,bars:cut.bars,
+      key.push({file:stem+'-'+letter+'.flac',version:i?'stages on: '+o.stages.join(', '):o.base.length?'stages on: '+o.base.join(', '):'today',preset:name,seed,passage,bars:cut.bars,
         originalLufs:meters[i].lufs,gainDb:+(gains[i]-over).toFixed(2)});
     });
   }

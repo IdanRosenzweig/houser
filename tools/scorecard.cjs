@@ -5,7 +5,7 @@
 // stage did what it meant to and broke nothing else. It cannot say whether
 // the music got better; that takes a level-matched listen (tools/panel.cjs).
 //
-//   node tools/scorecard.cjs                         today's defaults
+//   node tools/scorecard.cjs                         the sound before the upgrade, every part off
 //   node tools/scorecard.cjs --stages drop,master    with stages switched on
 //   node tools/scorecard.cjs --against dist/panel/base.json --out dist/panel/new.json
 //   options: --presets "Deep House,Garage"  --seeds 21,71  --bars 96  --no-stems
@@ -43,6 +43,7 @@ function audio(name,seed,o) {
     peakToLoudness:meter.truePeak-meter.lufs,peakToShortTerm:meter.truePeak-meter.shortMax,
     monoChange:whole.mono,msPerBlock:take.msPerBlock,peakVoices:take.stats.peakVoices,dropped:take.stats.dropped,
     below100:dB(band(all,20,100)/band(all,20,24000))};
+  if(take.chain) Object.assign(row,{limiterDeepest:take.chain.limiter,glueMean:take.chain.glue});
   if(drop<8 || hook<0) return row;
   // The break routine is the run of Break and Build bars that ends at the drop.
   let start=drop;
@@ -105,7 +106,34 @@ function stems(name,seed,o) {
     out[channel+'VsKick']=s.rms-kick;
     if(k>=5) out[channel+'Above6k']=100*band(p,6000,24000)/total;
     if(k===1 || k===2) out[channel+'Width']=s.width;
+    if(k===2) {
+      // Brightness of each sixteenth: the energy of the sample-to-sample
+      // difference against the energy of the signal, which rises with pitch.
+      const step=(to-from)/128, bright=[];
+      for(let n=0;n<128;n++) {
+        const a=Math.round(from+n*step), z=Math.round(a+step);
+        let all=0, top=0, last=0;
+        for(let i=a;i<z;i++) { const x=solo.L[i]+solo.R[i]; all+=x*x; top+=(x-last)*(x-last); last=x; }
+        if(all/(z-a)>1e-7) bright.push(dB(top/all));
+      }
+      const m=mean(bright);
+      out.hatsBrightnessSpread=Math.sqrt(mean(bright.map(v=>(v-m)**2)));
+    }
   });
+  // The voice alone: how far apart the sung phrases sit in level, each
+  // against the level the score asked of it. Stutters are left out, and so
+  // are the opening phrase, the breakdown and the build, which are ridden.
+  const config=settings(name,seed,o.stages), voice=render(config,48,{mask:1<<8,block:4096}), sung=capture(config,48);
+  const levels=[], bar=voice.at(1)-voice.at(0);
+  for(const e of sung.events) {
+    if(e.bus!==8 || e.gate<6 || e.at<128 || e.take?.thin || e.take?.chop || ['Break','Build'].includes(sung.beats[e.at>>2].section)) continue;
+    const from=Math.round(voice.at(0)+(e.at/16)*bar+e.lag*rate), to=Math.min(voice.L.length,Math.round(from+e.gate/16*bar));
+    const frames=[];
+    for(let i=from;i+480<=to;i+=480) { let p=0; for(let j=i;j<i+480;j++) p+=voice.L[j]*voice.L[j]+voice.R[j]*voice.R[j]; frames.push(p/960); }
+    const top=Math.max(...frames), loud=frames.filter(v=>v>top*1e-3);
+    if(loud.length>10 && top>1e-9) levels.push(dB(mean(loud))-20*Math.log10(e.level));
+  }
+  if(levels.length>1) out.vocalSpread=Math.max(...levels)-Math.min(...levels);
   return out;
 }
 
@@ -114,7 +142,46 @@ function notes(name,o) {
   const bars=o.bars, acc={firstDrop:[],kickless:[],entry:{bass:[],chords:[],lead:[]},
     reuse:{lead:[0,0],bass:[0,0],chords:[0,0]},newChannel:0,newPart:0,newSound:0,drops:0,copy:[0,0],
     bass:{root:0,fifth:0,other:0},changes:0,pushed:0,stabs:0,flat:0,ends:0,filled:0,fills:new Set(),
-    swing:[],hatSpread:[],sung:[]};
+    swing:[],hatSpread:[],sung:[],phrases:new Set(),lands:[0,0]};
+  const marks=core.recordingMarks();
+  // The same hat lane at two tempos: the swing share should not move.
+  const swingAt=bpm=>{
+    const config={...settings(name,0,o.stages),bpm}, lane=capture(config,16).events.filter(e=>e.bus===2 && ['Closed','Open','Shaker'].includes(e.name));
+    const odd=lane.filter(e=>e.at%2).map(e=>e.lag), even=lane.filter(e=>e.at%2===0).map(e=>e.lag);
+    return 50+100*(median(odd)-median(even))/(2*15/bpm);
+  };
+  acc.swingMoves=Math.abs(swingAt(132)-swingAt(112));
+  // Form over two passes: the first breakdown's time without a kick, and how
+  // many more notes the second drop plays than the first.
+  const mainBreak=[], fuller=[];
+  for(let seed=0;seed<8;seed++) {
+    const config=settings(name,seed,o.stages), {events,beats}=capture(config,176);
+    const kicked=new Set(events.filter(e=>e.bus===0).map(e=>e.at>>4)), at=b=>beats[b*4];
+    for(let b=0,from=-1;b<176;b++) {
+      if(!kicked.has(b) && from<0) from=b;
+      if(kicked.has(b) && from>=0) { if(at(from).section==='Break') { mainBreak.push((b-from)*240/config.bpm); break; } from=-1; }
+    }
+    const drops=[];
+    for(let b=1;b<168;b++) if(at(b).section==='Drop' && at(b-1).section!=='Drop') drops.push(b);
+    const count=from=>events.filter(e=>e.at>>4>=from && e.at>>4<from+8 && e.bus<8).length;
+    if(drops.length>1) fuller.push(100*(count(drops[1])/count(drops[0])-1));
+  }
+  // Auto DJ: bars of a change in which the incoming track writes a bass note
+  // before its ninth bar, while the old track's bass is still sounding.
+  let twoBass=0, changes=0;
+  for(const seed of [5,71]) {
+    const config=settings(name,seed,o.stages), heard=[], beats=[];
+    let step=0;
+    const score=core.makeScore(config,(n,bus)=>{ if(bus===4) heard.push(step>>4); },()=>{},info=>beats.push(info));
+    score.control({dj:core.planSet(config,{},{interval:72,mode:'Journey'})});
+    for(;step<120*16;step++) score.playStep();
+    const change=beats.findIndex(b=>b.restored)>>2;
+    if(change<=0) continue;
+    changes++;
+    // With the form stage the old track's bass lasts eight bars into the new
+    // one. Without it one score plays, and the old bass ends with its last bar.
+    if(o.stages.includes('form')) twoBass+=new Set(heard.filter(b=>b>=change && b<change+8)).size;
+  }
   for(let seed=0;seed<24;seed++) {
     const config=settings(name,seed,o.stages), {events,beats}=capture(config,bars);
     const byBar=Array.from({length:bars},()=>[]);
@@ -200,6 +267,15 @@ function notes(name,o) {
     const odd=lane.filter(e=>e.at%2).map(e=>e.lag), even=lane.filter(e=>e.at%2===0).map(e=>e.lag);
     if(odd.length && even.length) acc.swing.push(50+100*(median(odd)-median(even))/(2*15/config.bpm));
     if(hats.length) { const m=mean(hats.map(e=>e.level)); acc.hatSpread.push(100*Math.sqrt(mean(hats.map(e=>(e.level-m)**2)))/m); }
+    // The first drop: does a sung line's last word start on its downbeat?
+    const firstDrop=beats.findIndex(b=>b.section==='Drop')>>2;
+    if(firstDrop>0 && config.vocal==='Studio') {
+      acc.lands[1]++;
+      if(events.some(e=>e.bus===8 && e.take && !e.take.thin &&
+        Math.abs(e.at+e.lag*config.bpm/15+(marks[e.take.id]?.[0]??0)-firstDrop*16)<.75)) acc.lands[0]++;
+    }
+    // The hook's two-bar percussion phrase: which steps the hand drums play.
+    acc.phrases.add(events.filter(e=>e.bus===3 && e.at>=128 && e.at<160 && /Conga|Rim|Clave|Cowbell/.test(e.name)).map(e=>e.at-128).join());
   }
   const pct=([a,b])=>b?100*a/b:NaN, total=acc.bass.root+acc.bass.fifth+acc.bass.other;
   return {noteFirstDropBar:median(acc.firstDrop),longestNoKick:Math.max(...acc.kickless),
@@ -209,18 +285,52 @@ function notes(name,o) {
     leadCopiesOpening:pct(acc.copy),bassRootOrOctave:100*acc.bass.root/total,bassFifth:100*acc.bass.fifth/total,
     bassOther:100*acc.bass.other/total,pushedChanges:pct([acc.pushed,acc.changes]),flatStabs:pct([acc.flat,acc.stabs]),
     phraseEndsWithFill:pct([acc.filled,acc.ends]),distinctFills:acc.fills.size,
-    swingPercent:median(acc.swing),hatLevelSpread:median(acc.hatSpread),barsSung:100*mean(acc.sung)};
+    swingPercent:median(acc.swing),swingMoves:acc.swingMoves,hatLevelSpread:median(acc.hatSpread),
+    percussionPhrases:acc.phrases.size,barsSung:100*mean(acc.sung),vocalLands:pct(acc.lands),
+    mainBreak:median(mainBreak),secondDropNotes:fuller.length?median(fuller):undefined,blendTwoBass:changes?twoBass:undefined};
 }
 
 function measure(o,log=()=>{}) {
   const card={made:new Date().toISOString(),node:process.version,stages:o.stages,seeds:o.seeds,bars:o.bars,presets:{}};
+  // What the app pays at startup: the drum bank this set of stages needs.
+  const takes=o.stages.includes('groove'), timed=[];
+  for(let i=0;i<4;i++) { const t=process.hrtime.bigint(); core.makeDrums(rate,takes); timed.push(Number(process.hrtime.bigint()-t)/1e6); }
+  const bankMs=Math.min(...timed);
+  // The reverb on its own: a quarter second of noise in, then how alike the
+  // two sides of the tail are and how long the longest tail takes to fall
+  // 60 dB (from the first 20 dB of the summed decay).
+  const tail=step=>{
+    let seed=1, ll=0, rr=0, lr=0, e=0;
+    const env=[];
+    for(let i=0;i<rate*10;i++) {
+      seed^=seed<<13; seed^=seed>>>17; seed^=seed<<5;
+      const [l,r]=step(i<rate*.25?(seed|0)/2147483648*.3:0);
+      if(i>rate*.03) { ll+=l*l; rr+=r*r; lr+=l*r; }
+      e+=l*l+r*r;
+      if(i%480===479) { env.push(e); e=0; }
+    }
+    for(let i=env.length-2;i>=0;i--) env[i]+=env[i+1];
+    let k=26;
+    while(k<env.length-1 && 10*Math.log10(env[k]/env[26])>-20) k++;
+    return {match:lr/Math.sqrt(ll*rr),seconds:(k-26)*.03};
+  };
+  let reverb;
+  if(o.stages.includes('space')) {
+    const room=core.makeRoom(rate), plate=core.makePlate(rate);
+    room.decay(.6+1.1*.5);
+    reverb={reverbMatch:tail(x=>{ room.run(x); return room.out; }).match,longestTail:tail(x=>{ plate.run(x,.74); return plate.out; }).seconds};
+  } else {
+    const room=core.makeSpace(rate), plate=core.makeSpace(rate,true);
+    room.time(rate*15/124); plate.time(rate*15/124);
+    reverb={reverbMatch:tail(x=>{ room.run(0,x,0,.5,0); return room.out; }).match,longestTail:tail(x=>{ plate.run(0,x,0,1,0); return plate.out; }).seconds};
+  }
   for(const name of o.presets) {
     const runs=o.seeds.map(seed=>audio(name,seed,o)), row={};
     for(const key of Object.keys(runs.reduce((a,b)=>Object.assign(a,b),{}))) {
       const values=runs.map(r=>r[key]).filter(Number.isFinite);
-      row[key]=key==='truePeak'||key==='dropped'||key==='peakVoices'?Math.max(...values):median(values);
+      row[key]=key==='truePeak'||key==='dropped'||key==='peakVoices'||key==='limiterDeepest'?Math.max(...values):median(values);
     }
-    Object.assign(row,notes(name,o),o.stems?stems(name,o.seeds[0],o):{});
+    Object.assign(row,notes(name,o),o.stems?stems(name,o.seeds[0],o):{},{bankMs,...reverb});
     card.presets[name]=row;
     log(name);
   }
@@ -237,6 +347,8 @@ const lines=[
   ['dropCrest','Crest in the drop','dB'],
   ['range','Loudness range','LU'],
   ['monoChange','Level change in mono','dB','within 1'],
+  ['limiterDeepest','Limiter, deepest reduction','dB','about 3–5'],
+  ['glueMean','Glue compressor, mean reduction','dB','about 1'],
   ['Drop and build'],
   ['firstDropBar','First drop at bar',''],
   ['breakSeconds','Break and build length','s'],
@@ -284,10 +396,21 @@ const lines=[
   ['pushedChanges','Chord changes that arrive early','%','> 0'],
   ['flatStabs','Stabs with every note at one level','%','< 10'],
   ['swingPercent','Swing of the hat lane','%'],
+  ['swingMoves','Swing change from 112 to 132 BPM','points','0'],
   ['hatLevelSpread','Closed-hat level spread','% of mean'],
+  ['hatsBrightnessSpread','Hat brightness spread in the drop','dB','wider than today'],
+  ['percussionPhrases','Distinct percussion phrases in 24 seeds','','more than today'],
+  ['mainBreak','First breakdown, time without a kick','s','30–60'],
+  ['secondDropNotes','Second drop, notes more than the first','%','> 0 with form'],
+  ['blendTwoBass','Auto DJ change, bars with two basslines','bars','0'],
   ['barsSung','Bars with a vocal','%'],
+  ['vocalLands','First drops where a line\'s last word starts on the downbeat','%','≥ 50'],
+  ['vocalSpread','Sung phrases, loudest minus quietest','dB','< 3'],
   ['Cost'],
+  ['reverbMatch','Reverb left against right, correlation','','near 0'],
+  ['longestTail','Longest reverb tail to −60 dB','s','3–4'],
   ['msPerBlock','Time per 128-frame block','ms','< 0.25'],
+  ['bankMs','Time to build the drum bank','ms','no longer with the stage off'],
   ['peakVoices','Peak voices',''],
   ['dropped','Dropped voices','','0']
 ];

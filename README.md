@@ -119,14 +119,33 @@ For an audition, start with two contrasting 40-bar takes. Match their playback l
 
 ### Check a change
 
-Three tools support the staged music upgrade in [fable_plan.md](fable_plan.md). Each stage sits behind a switch in `stages` (see [presets.js](presets.js)) that stays off until it has been heard and accepted.
+The music upgrade in [fable_plan.md](fable_plan.md) was built in 13 parts. All of them were accepted on 14 December 2026 and are part of the engine: the app, its exports and the standalone file play every one, and there is no setting for them. A config can still mark a part false in `stages` (see [presets.js](presets.js)), which only these tools and the tests use, to measure a part on its own or to check the engine against the sound before the upgrade. In the tools every part starts off and `--stages` names the ones to render with.
 
-- `node tools/fingerprint.cjs` renders 29 fixed cases and compares a hash of every output sample with [tools/fingerprint.json](tools/fingerprint.json). Run it after an engine refactor, or after adding a stage with its switch off: the output must be identical. The hashes belong to one Node release. After a deliberate change in sound, record a new reference with `--write`.
-- `node tools/scorecard.cjs` measures the frozen panel (12 presets, seeds 21, 71 and 8123, 96 bars): loudness, the build and drop, spectrum, stem balance, writing habits and render cost. Add `--stages drop,master` to switch stages on and `--against tools/scorecard-baseline.json` to see the change from the sound before the upgrade. It needs FFmpeg and takes a few minutes.
+| Part | What it does |
+| --- | --- |
+| `drop` | Staged opening, a build that climbs into a gap, parts held back for the drop |
+| `master` | Drum bus, glue compressor, clipper and true-peak limiter at a loudness target |
+| `groove` | Swing as a share of the beat, stroke weights, extra drum takes, written percussion phrases |
+| `sound` | A bright layer and a filter on every pitched voice, chorus, partials on the bass |
+| `space` | New room and plate reverbs, a delay throw, a balance table per style. With `master`, short peaks are clipped on the chord bus and in the output chain, which leaves the limiter about 3 dB |
+| `harmony` | Chord books and voicings, pushed stabs, walking and ghosted bass, a hook built from a cell |
+| `vocals` | Levelled and de-essed clips, a hook line that lands its last word on the drop, stutters, doubles |
+| `form` | 16 or 24-bar main breakdown, a second pass with a bigger drop, Auto DJ blends with both tracks sounding |
+| `patches` | Unison saw, Rhodes, Reese, FM and M1 organ bass in place of older sounds, by style |
+| `vocalkey` | The song takes the key of its vocal, and keeps clear of the notes the singer holds |
+| `chops` | Syllables of the hook line played as a rhythm where the singer is silent |
+| `harmonies` | A third above and below the sung line at the peaks, with the vowels kept in place |
+| `vocoder` | The bar's chord speaks the answering lines |
+
+- `node tools/fingerprint.cjs` renders a fixed set of cases and compares a hash of every output sample with [tools/fingerprint.json](tools/fingerprint.json). Some cases are the engine as the app plays it and the rest are the sound before the upgrade, every part off. Run it after an engine refactor: the output must be identical. The hashes belong to one Node release. After a deliberate change in sound, record a new reference with `--write`.
+- `node tools/scorecard.cjs` measures the frozen panel (12 presets, seeds 21, 71 and 8123, 96 bars): loudness, the build and drop, spectrum, stem balance, writing habits and render cost. Add `--stages` with the parts to render with (all 13 for the engine as the app plays it) and `--against tools/scorecard-baseline.json` to see the change from the sound before the upgrade. It needs FFmpeg and takes a few minutes.
 - `node tools/panel.cjs --stages drop,master` writes blind, loudness-matched X and Y pairs of the same seeds to `dist/panel/`, with a key file to open after you have chosen.
+
+- `node tools/loudness.cjs --write` measures the gain into the output chain that brings each style to its loudness target and stores it in the table in [presets.js](presets.js). Run it after any change to what the mix sends to the chain. It measures the engine as the app plays it.
+- `node tools/annotate.cjs --write` measures every vocal clip and writes the results into [recordings.js](recordings.js): where the last word starts, the sung level, the sibilance, which notes are sung, where syllables start, and the sung pitch every 10 ms. The vocal parts of the engine read them. Run it after adding or changing a recording.
+
+`panel.cjs` takes `--base` to compare one part against the ones before it, for example `--base drop,master --stages drop,master,groove`. The packs in `dist/panel/` were made this way while the upgrade was built.
 
 The scorecard confirms that a change did what it meant to. Only the listen says whether the music improved.
 
-To hear a stage live, add it to the address: `index.html?stages=drop` (or `dist/Houser.html?stages=drop`). Without it the app plays exactly as before.
-
-To see what the engine costs on a phone or tablet, serve this folder on your network and open [tools/bench.html](tools/bench.html) on the device. It renders every preset offline and reports the time per audio block against the time available. Add `?stages=drop,master` to cost stages that are switched on.
+To see what the engine costs on a phone or tablet, serve this folder on your network and open [tools/bench.html](tools/bench.html) on the device. It renders every preset offline and reports the time per audio block against the time available. It costs the engine as the app plays it. Add `?stages=drop,master` to cost only those parts, or `?stages=` for the engine before the upgrade.

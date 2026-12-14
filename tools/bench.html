@@ -28,13 +28,15 @@
 <script src="../engine.js"></script>
 <script>
 'use strict';
-// Switch upgrade stages on with ?stages=drop,master to cost them.
-const on=(new URLSearchParams(location.search).get('stages')||'').split(',').filter(Boolean);
+// Costs what the app plays: every upgrade stage on. ?stages=drop,master costs
+// only those, and ?stages= none.
+const asked=new URLSearchParams(location.search).get('stages');
+const on=asked===null?stageNames:asked.split(',').filter(Boolean);
 const rate=48000, status=document.getElementById('status'), body=document.querySelector('tbody');
 const pause=()=>new Promise(done=>setTimeout(done,30));
 (async()=>{
   await pause();
-  const bank=makeBank(rate), names=Object.keys(presets);
+  const bank=makeBank(rate,undefined,on.includes('groove')), names=Object.keys(presets);
   let worst=0;
   document.getElementById('result').hidden=false;
   for(const name of names) {

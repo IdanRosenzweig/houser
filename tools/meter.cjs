@@ -6,7 +6,7 @@ const {spawnSync}=require('node:child_process');
 const core=require('./core.cjs');
 const rate=48000;
 let bank;
-const getBank=()=>bank??=core.makeBank(rate);
+const getBank=()=>bank??=core.makeBank(rate,undefined,true);
 
 const dB=power=>10*Math.log10(power+1e-20);
 const mean=xs=>xs.reduce((a,b)=>a+b,0)/xs.length;
@@ -26,9 +26,11 @@ function settings(name,seed,on=[]) {
 // with its section, and the time spent per 128-frame block.
 function render(config,bars,{mask,block=128}={}) {
   const barFrames=rate*240/config.bpm, frames=Math.round(bars*barFrames);
-  const info=[];
+  const info=[], chain={limiter:0,glue:0,beats:0};
   const engine=core.createHouser(rate,config,m=>{
     if(m.section && m.beat===0) info.push({section:m.section,phraseBar:m.bar,groove:m.groove});
+    // The "master" stage reports its gain reduction once a beat.
+    if(m.limiter!==undefined) { chain.limiter=Math.max(chain.limiter,m.limiter); chain.glue+=m.glue; chain.beats++; }
   },getBank());
   if(mask!==undefined) engine.control({mask});
   const L=new Float32Array(frames),R=new Float32Array(frames);
@@ -39,15 +41,16 @@ function render(config,bars,{mask,block=128}={}) {
   }
   const ms=Number(process.hrtime.bigint()-start)/1e6;
   return {config,L,R,frames,bars:info.slice(0,bars),at:bar=>Math.round(bar*barFrames),
-    stats:engine.stats(),msPerBlock:ms/(frames/128)};
+    stats:engine.stats(),msPerBlock:ms/(frames/128),
+    chain:chain.beats?{limiter:chain.limiter,glue:chain.glue/chain.beats}:null};
 }
 
 // The score's note events without audio.
 function capture(config,bars) {
   const events=[],beats=[];
   let at=0;
-  const score=core.makeScore(config,(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1)=>{
-    events.push({at,name,bus,level,pan,note,gate,lag,accent});
+  const score=core.makeScore(config,(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false,take)=>{
+    events.push(take?{at,name,bus,level,pan,note,gate,lag,accent,take}:{at,name,bus,level,pan,note,gate,lag,accent});
   },()=>{},beat=>beats.push(beat));
   for(;at<bars*16;at++) score.playStep();
   return {events,beats};

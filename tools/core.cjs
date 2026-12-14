@@ -2,4 +2,8 @@
 const fs=require('node:fs'), path=require('node:path');
 const src=['presets','dj','recordings','studio','vocals','takes','score','drums','synth','engine','samples','loop','midi'].map(file=>
   fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n');
-module.exports=Function(src+'\nreturn {djModes,djNames,planSet,setBars,djPreset,nextTrack,studioSets,studioSet,recordingMap,studioPlayer,studioBank,hookBook,voiceWords,vocalPlan,makeSinger,prepareTake,presets,stages,stageNames,configuration,withVocals,channels,makeScore,compositionBars,createHouser,makeBank,processorSource,makeWave,renderFile,renderLoop,makeMidi,prepareShot,drumPattern,choices};')();
+// The engine plays every part of the music upgrade. The tools and tests were
+// written part by part, so here a preset starts with all of them off and each
+// tool or test names the ones it wants. `stages(stageNames)` is the engine as
+// the app plays it.
+module.exports=Function(src+'\nstageDefault=[];\nreturn {djModes,djNames,planSet,setBars,djPreset,nextTrack,studioSets,studioSet,vocalKey,recordingMap,recordingMarks,recordingPitch,polishVoice,voiceHarmony,voiceHarmonist,studioPlayer,studioBank,hookBook,voiceWords,vocalPlan,makeSinger,prepareTake,presets,stages,stageNames,loudness,makeMaster,makeDrums,makeVoices,makeChorus,makeVocoder,makeRoom,makePlate,makeThrow,makeSpace,configuration,withVocals,channels,makeScore,compositionBars,createHouser,makeBank,processorSource,makeWave,renderFile,renderLoop,makeMidi,prepareShot,drumPattern,choices};')();

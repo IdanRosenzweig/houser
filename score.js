@@ -76,7 +76,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     return (value^(value>>>16))>>>0;
   }
   const loopBars=initial.loopBars||0;
-  let s=initial, seed=mixSeed(s.seed), grid, edited;
+  let s=vocalKey(initial), seed=mixSeed(s.seed), grid, edited;
   function updateGrid() {
     const original=drumPattern(s.profile);
     grid=s.grid || original;
@@ -88,8 +88,268 @@ function makeScore(initial, hit, apply, beat, preview=null) {
   // three gaps, and a fill at every phrase end. Its choices are hashed from the
   // seed, never drawn from the composition stream, so the tune is the same
   // with the stage on or off.
-  const D=!!initial.stages?.drop && !loopBars;
+  const D=initial.stages?.drop!==false && !loopBars;
   const choice=(salt,n)=>mixSeed(s.seed^Math.imul(salt,0x9e3779b1))%n;
+  // Stage 3: swing kept as a share of the beat, stroke levels from their
+  // place in the bar, fixed timing offsets in place of random ones, a
+  // percussion phrase written for each track, and drum strokes that carry a
+  // weight the synth turns into tone. All of it is hashed from the seed and
+  // the position, so a phrase sounds the same live, held, exported or drawn.
+  const G=initial.stages?.groove!==false;
+  const hash=(a,b)=>mixSeed(s.seed^Math.imul(a+1,0x9e3779b1)^Math.imul(b+7,0x85ebca6b));
+  const unit=(a,b)=>hash(a,b)/4294967296;
+  // Slow wander with equal weight in each octave from 4 to 128 steps, the
+  // kind of variation a player has. Returns about -1 to 1.
+  function wander(t,salt) {
+    let sum=0;
+    for(let k=0;k<6;k++) {
+      const x=t/(4<<k), i=Math.floor(x), f=x-i, e=f*f*(3-2*f);
+      sum+=(unit(salt+k,i)*(1-e)+unit(salt+k,i+1)*e)*2-1;
+    }
+    return sum/2.45;
+  }
+  // One two-bar percussion phrase per groove. Thirty-two candidates are
+  // scored for syncopation (a stroke followed by a rest on a stronger step)
+  // and the phrase is taken from the middle of that range: enough to move,
+  // not so much that the pulse is lost. The second bar moves one stroke.
+  let phraseKey='', phraseRows=null;
+  function percussion() {
+    const key=s.seed+':'+groove+':'+s.profile;
+    if(key===phraseKey) return phraseRows;
+    phraseKey=key;
+    const depth=i=>i%16===0?0:i%8===0?1:i%4===0?2:i%2===0?3:4;
+    const pushed=row=>{
+      let total=0;
+      for(let i=0;i<16;i++) if(row[i]) {
+        for(let j=1;j<16;j++) {
+          const q=(i+j)%16;
+          if(row[q]) break;
+          if(depth(q)<depth(i)) { total+=depth(i)-depth(q); break; }
+        }
+      }
+      return total;
+    };
+    const strokes=drumPattern(s.profile)[3].filter(Boolean).length, salt=900+groove*64;
+    const candidates=[];
+    for(let c=0;c<32;c++) {
+      const row=new Array(16).fill(0), want=Math.max(3,Math.min(7,strokes+hash(salt+c,1)%3-1));
+      for(let placed=0,tries=0;placed<want && tries<80;tries++) {
+        const q=hash(salt+c,10+tries)%16;
+        // Leave the kick and clap their steps, and never three in a row.
+        if(row[q] || q%4===0 || row[(q+15)%16] && row[(q+1)%16]) continue;
+        row[q]=[1,2,2,3][hash(salt+c,200+q)%4];
+        placed++;
+      }
+      candidates.push({row,score:pushed(row)});
+    }
+    candidates.sort((a,b)=>a.score-b.score);
+    const first=candidates[11+hash(salt,3)%11].row, second=first.slice();
+    const taken=second.map((v,i)=>v?i:-1).filter(i=>i>=0), from=taken[hash(salt,4)%taken.length];
+    for(let tries=0;tries<16;tries++) {
+      const to=(from+1+hash(salt,20+tries)%15)%16;
+      if(second[to] || to%4===0) continue;
+      second[to]=second[from]; second[from]=0;
+      break;
+    }
+    return phraseRows=[first,second];
+  }
+  // Stage 6 ("harmony"): chords written by root and quality instead of scale
+  // degree, with a book of progressions for each harmonic style; stabs that
+  // arrive early and are louder at the top; a bass that walks into the next
+  // root; and a hook that is first heard as a short cell and changed one
+  // thing at a time. Every choice is hashed, so the composition stream that
+  // picks grooves and patterns is read exactly as before.
+  const H=initial.stages?.harmony!==false;
+  // Stage 8 ("form"): the main breakdown lasts two or three phrases, each
+  // style has its own routine for it, every second pass through the form
+  // keeps the idea and plays a bigger drop, each phrase reports an energy
+  // level, and an Auto DJ change hands the old track to the engine to play
+  // out under the new one.
+  const F=initial.stages?.form!==false && !loopBars;
+  // Stage 9, "vocalkey": the song is in the key of its vocal, and while a
+  // line is sung the chords, lead and pad leave out any note a semitone away
+  // from the notes the singer holds.
+  const K=initial.stages?.vocalkey!==false;
+  // Stage 9, "chops": syllables cut from the session's hook line and played
+  // as a rhythm in the peaks.
+  const C=initial.stages?.chops!==false && !loopBars;
+  // Stage 9, "harmonies": which sung lines get a third above and below.
+  const A=initial.stages?.harmonies!==false;
+  let ticks=0, sungSpans=preview?.start.sung||[];
+  if(K) {
+    const send=hit;
+    hit=(name,bus,level,pan=0,note=0,...rest)=>{
+      if(bus>=5 && bus<=7 && note && sungSpans.some(span=>ticks>=span.from && ticks<span.to && span.avoid[note%12])) return;
+      send(name,bus,level,pan,note,...rest);
+    };
+  }
+  // arriving: this track is coming in under the one before it, whose tempo it
+  // starts from. For its first phrase only its drums play, without the kick.
+  let arriving=preview?.start.arriving||null, hush=false;
+  if(F) {
+    const send=hit;
+    hit=(name,bus,...rest)=>{ if(!(hush && (bus===0 || bus>=4))) send(name,bus,...rest); };
+  }
+  // Stage 7: how the studio vocal is used around the build and the drop.
+  const V=initial.stages?.vocals!==false;
+  const qualities={
+    m7:[0,3,7,10], m9:[0,3,7,10,14], m11:[0,3,7,10,14,17], madd9:[0,3,7,14],
+    maj7:[0,4,7,11], maj9:[0,4,7,11,14], six:[0,4,7,9,14], add9:[0,4,7,14],
+    dom:[0,4,7,10], dom9:[0,4,7,10,14], sus:[0,5,7,10,14]
+  };
+  // Each chord is [semitones above the tonic, quality]. The first list is for
+  // minor keys (Minor, Dorian, Phrygian), the second for major ones.
+  const books={
+    Soul:[[
+      [[0,'m9'],[0,'m9'],[5,'m9'],[5,'m9'],[8,'maj9'],[8,'maj9'],[5,'m9'],[7,'sus']],
+      [[0,'m9'],[0,'m9'],[8,'maj9'],[5,'m9']],
+      [[0,'m11'],[3,'maj9'],[8,'maj9'],[7,'sus']],
+      [[0,'m9'],[10,'dom9'],[8,'maj9'],[7,'dom']],
+      [[5,'m9'],[10,'dom9'],[3,'maj9'],[8,'maj9']]
+    ],[
+      [[0,'maj9'],[0,'maj9'],[5,'maj9'],[5,'maj9']],
+      [[0,'maj9'],[9,'m9'],[2,'m9'],[7,'sus']],
+      [[5,'maj9'],[4,'m7'],[2,'m9'],[7,'dom9']],
+      [[0,'six'],[4,'dom'],[9,'m9'],[5,'maj9']],
+      [[2,'m9'],[7,'sus'],[0,'maj9'],[9,'m7']]
+    ]],
+    Journey:[[
+      [[0,'m7'],[8,'maj7'],[3,'add9'],[10,'add9']],
+      [[8,'maj7'],[10,'add9'],[0,'m7'],[0,'m7']],
+      [[0,'m7'],[3,'add9'],[10,'add9'],[5,'m7']],
+      [[5,'m7'],[8,'maj7'],[0,'m7'],[10,'sus']],
+      [[0,'madd9'],[10,'add9'],[8,'maj7'],[7,'dom']]
+    ],[
+      [[0,'add9'],[7,'add9'],[9,'m7'],[5,'maj7']],
+      [[5,'maj7'],[7,'add9'],[9,'m7'],[0,'add9']],
+      [[9,'m7'],[5,'maj7'],[0,'add9'],[7,'sus']],
+      [[0,'add9'],[4,'m7'],[5,'maj7'],[7,'sus']],
+      [[5,'maj7'],[0,'add9'],[7,'add9'],[10,'add9']]
+    ]],
+    Vamp:[[
+      [[0,'m9'],[0,'m9'],[0,'m9'],[0,'m9']],
+      [[0,'m11'],[0,'m11'],[0,'m11'],[10,'sus']],
+      [[0,'m9'],[0,'m9'],[0,'m9'],[1,'maj7']],
+      [[0,'m7'],[0,'m7'],[0,'m7'],[0,'m7'],[0,'m7'],[0,'m7'],[0,'m7'],[5,'m9']]
+    ],[
+      [[0,'maj9'],[0,'maj9'],[0,'maj9'],[0,'maj9']],
+      [[0,'six'],[0,'six'],[0,'six'],[10,'add9']],
+      [[0,'dom9'],[0,'dom9'],[0,'dom9'],[5,'six']]
+    ]],
+    // One shape moved in parallel, the stab of a sampled chord.
+    Parallel:[[
+      [[0,'m9'],[0,'m9'],[5,'m9'],[3,'m9']],
+      [[0,'m7'],[2,'m7'],[0,'m7'],[10,'m7']],
+      [[0,'m9'],[5,'m9'],[0,'m9'],[5,'m9']],
+      [[0,'m7'],[0,'m7'],[10,'m7'],[10,'m7']],
+      [[0,'m9'],[0,'m9'],[0,'m9'],[3,'m9']]
+    ],[
+      [[0,'maj7'],[0,'maj7'],[5,'maj7'],[3,'maj7']],
+      [[0,'dom9'],[2,'dom9'],[0,'dom9'],[10,'dom9']],
+      [[0,'maj7'],[5,'maj7'],[0,'maj7'],[5,'maj7']],
+      [[0,'maj7'],[0,'maj7'],[0,'maj7'],[3,'maj7']]
+    ]],
+    // Chords change over a bass that stays on the tonic.
+    Pedal:[[
+      [[0,'m9'],[0,'m9'],[10,'add9'],[0,'m9']],
+      [[0,'m7'],[0,'m7'],[3,'add9'],[5,'m7']],
+      [[0,'m9'],[0,'m9'],[5,'m7'],[5,'m7']],
+      [[0,'m7'],[10,'add9'],[5,'m7'],[0,'m7']],
+      [[0,'m11'],[8,'maj7'],[10,'add9'],[0,'m11']]
+    ],[
+      [[0,'add9'],[0,'add9'],[5,'six'],[0,'add9']],
+      [[0,'maj9'],[10,'add9'],[5,'maj7'],[0,'maj9']],
+      [[0,'six'],[7,'sus'],[5,'maj7'],[0,'six']]
+    ]]
+  };
+  // Which four notes of a chord the hands take. Inversion and octave are then
+  // chosen for the smallest movement from the last chord.
+  const voicings={
+    rootless:q=>q.length>4?[q[1],q[2],q[3],q[4]]:[q[1],q[2],q[3],q[0]+12],
+    shell:q=>q.length>4?[q[0],q[1],q[3],q[4]]:q.slice(0,4),
+    quartal:q=>q[1]===3?[5,10,15,19]:q[1]===5?[0,5,10,14]:[4,9,14,19]
+  };
+  const hands={Deep:['rootless','quartal','rootless'],Piano:['shell','rootless'],Afro:['shell','quartal'],
+    Garage:['rootless','shell'],Tech:['shell','quartal'],Acid:['shell'],Coast:['rootless','shell']};
+  function harmonise(result,last,state) {
+    const major=['Major','Mixolydian'].includes(s.scale);
+    const book=(books[s.harmony]||books.Soul)[major?1:0];
+    let chosen=mixSeed(state^0x51ed27)%book.length;
+    if(last?.book===chosen && book.length>1) chosen=(chosen+1)%book.length;
+    const kind=hands[s.profile]||hands.Deep, voicing=voicings[kind[mixSeed(state^0x7a3)%kind.length]];
+    let prev, shape;
+    result.book=chosen;
+    result.bars=book[chosen].map(([semis,name])=>{
+      // The mode keeps its own colour: Dorian's major IV, Phrygian's flat II
+      // in place of a dominant, Mixolydian's flat VII.
+      if(s.scale==='Dorian' && semis===5 && name[0]==='m') name='dom9';
+      if(s.scale==='Phrygian' && semis===7) { semis=1; name='maj7'; }
+      if(s.scale==='Mixolydian') {
+        if(!semis && name.startsWith('maj')) name='dom9';
+        else if(semis===7) { semis=10; name='add9'; }
+      }
+      const root=s.tonic+semis, tones=voicing(qualities[name]);
+      let notes;
+      if(s.harmony==='Parallel' && shape) {
+        notes=shape.map(n=>n+semis-shape.semis);
+        while(notes[3]>78) notes=notes.map(n=>n-12);
+        while(notes[0]<50) notes=notes.map(n=>n+12);
+      } else {
+        const pcs=[...new Set(tones.map(t=>(root+t)%12))].sort((a,b)=>a-b);
+        let cost=Infinity;
+        for(let i=0;i<pcs.length;i++) for(const oct of [48,60]) {
+          const c=pcs.map((_,k)=>oct+pcs[(i+k)%pcs.length]+(i+k>=pcs.length?12:0));
+          if(c[0]<50 || c[c.length-1]>77) continue;
+          let score=Math.abs(c[0]-55)*0.65+Math.abs(c[c.length-1]-67)*0.45;
+          if(prev) for(let k=0;k<c.length;k++) score+=Math.abs(c[k]-prev[k]);
+          if(c[1]-c[0]<3) score+=3;
+          if(score<cost) { notes=c; cost=score; }
+        }
+      }
+      if(!shape) { shape=notes.slice(); shape.semis=semis; }
+      prev=notes;
+      // The nearest scale degree, for the parts that still think in degrees.
+      let degree=0;
+      for(let d=1;d<7;d++) if(Math.abs(scales[s.scale][d]-semis)<Math.abs(scales[s.scale][degree]-semis)) degree=d;
+      return {degree,notes,root:rootMidi(s.harmony==='Pedal'?s.tonic:root),semis,quality:name};
+    });
+    return result;
+  }
+  // The next pitch of the scale above (steps > 0) or below a note.
+  function scaleStep(midi,steps) {
+    const inScale=n=>scales[s.scale].includes(((n-s.tonic)%12+12)%12);
+    for(let left=Math.abs(steps);left>0;left--) {
+      do midi+=Math.sign(steps); while(!inScale(midi));
+    }
+    return midi;
+  }
+  // The hook as one two-bar unit of a phrase hears it. Before the drop only
+  // its opening cell is played. Units 2 and 4 of a phrase change one thing,
+  // and unit 4 a second thing: the last note moves, a note shifts a
+  // sixteenth, a note is left out, or the last note leaps.
+  let hookKey='', hookPlan=null;
+  function hook(unitIndex,whole) {
+    const key=groove+':'+unitIndex+':'+whole+':'+idea.rhythm.join()+':'+idea.motif.join();
+    if(key===hookKey) return hookPlan;
+    hookKey=key;
+    const rhythm=idea.rhythm.slice();
+    const degree=rhythm.map((_,h)=>s.melody==='Chants' && h%4<2 ? idea.motif[0] : idea.motif[h%idea.motif.length]);
+    if(!whole) { rhythm.length=Math.min(rhythm.length,3+hash(810+groove,0)%2); degree.length=rhythm.length; }
+    const change=(kind,salt)=>{
+      const n=rhythm.length;
+      if(kind===0) degree[n-1]+=hash(salt,1)%2?1:-1;
+      else if(kind===1) {
+        const j=1+hash(salt,2)%Math.max(1,n-2), to=rhythm[j]+(hash(salt,3)%2?1:-1);
+        if(j<n && to>rhythm[j-1] && to<(rhythm[j+1]??32)) rhythm[j]=to; else degree[n-1]+=1;
+      } else if(kind===2) {
+        if(n>3) { const j=1+hash(salt,4)%(n-2); rhythm.splice(j,1); degree.splice(j,1); } else degree[n-1]-=1;
+      } else degree[n-1]+=hash(salt,5)%2?2:-2;
+    };
+    const first=hash(820+groove,1)%4;
+    if(unitIndex===1 || unitIndex===3) change(first,830+groove);
+    if(unitIndex===3) change((first+1+hash(821+groove,2)%3)%4,840+groove);
+    return hookPlan={rhythm,degree};
+  }
   let touch=seed^0x1827ac1;
   function human() {
     touch=(Math.imul(touch,1664525)+1013904223)>>>0;
@@ -150,7 +410,8 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       return {degree,notes,root:rootMidi(pitch(s.harmony==='Pedal'?0:degree))};
     });
     const sequence=bassNotes(line,random);
-    return {prog,line,rhythm,motif,stab,lead,bars,sequence,turn:pick([2,4,6,7]),percussion:random()};
+    const result={prog,line,rhythm,motif,stab,lead,bars,sequence,turn:pick([2,4,6,7]),percussion:random()};
+    return H?harmonise(result,last,seed):result;
   }
   function bassNotes(line,draw) {
     const choose=values=>values[Math.floor(draw()*values.length)];
@@ -233,9 +494,11 @@ function makeScore(initial, hit, apply, beat, preview=null) {
   function capture(local) {
     if(!local) {
       // The note display replays this record, so it carries the stage with it.
-      const config=D?{...s,stages:initial.stages}:{...s};
+      const config=D||G||H||V||F||K||C||A?{...s,stages:initial.stages}:{...s};
       const start={config,idea,touch,section,hold,move,fill,vocalCue,transition,vocalState:{...vocalState}};
       if(D) { start.opened=opened || step>=128; start.early=early; }
+      if(arriving) start.arriving=arriving;
+      if(K) start.sung=sungSpans.map(span=>({avoid:span.avoid,from:span.from-ticks,to:span.to-ticks}));
       chart={id:++chartId,phrase,groove,config,start,edits:[]};
     } else if(edit) {
       // At most one change per sixteenth. Slider drags record only the last
@@ -267,9 +530,10 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     previous.push({idea:base,config:{...s,mix:{...s.mix}}});
     if(previous.length>32) previous.shift();
   }
-  function begin(old) {
+  function begin(old,develop=false) {
     groove++;
-    base=compose(old);
+    // With the form stage an even pass develops the idea it already has.
+    if(!(F && develop && groove%2===0)) base=compose(old);
     idea=remix(base);
     phrase=1;
     step=0;
@@ -280,6 +544,12 @@ function makeScore(initial, hit, apply, beat, preview=null) {
   function change() {
     const {config,id,restart,stored,automatic}=pending;
     pending=null;
+    // The form stage hands the engine the track that is ending, as a record
+    // it can keep playing from this bar: held in its section, or in its
+    // groove if it was in a breakdown.
+    const leaving=F && automatic ? {phrase,groove,step:step%128,edits:[],start:{config:{...s,stages:initial.stages},idea,touch,
+      section:section==='Break'||section==='Build'?'Groove':section,hold:true,move:false,fill:false,vocalCue:false,
+      transition:null,vocalState:{...vocalState},opened:true,early}} : null;
     const fresh=restart || ['profile','scale','tonic','seed','harmony','bassPattern','melody']
       .some(key=>s[key]!==config[key]);
     if(fresh && !stored) remember();
@@ -298,8 +568,9 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     s=config;
     updateGrid();
     revision=id;
-    apply(s,fresh);
+    apply(s,fresh,fresh?leaving:null);
     if(fresh) {
+      arriving=leaving?{bpm:leaving.start.config.bpm,name:leaving.start.config.base}:null;
       vocalState=freshVoice();
       memory=[];
       if(automatic) {
@@ -327,9 +598,26 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     const auto=s.energy>=72?'Drops':s.energy<46?'Drift':'Auto';
     const forms=sections[s.arrangement==='Auto'?auto:s.arrangement];
     const form=forms[(groove-1)%forms.length];
-    if(!early || groove>1) return form;
-    return [form[0],form[1],'Break','Drop',...form.slice(2).filter(name=>name!=='Break' && name!=='Drop')];
+    if(!F) {
+      if(!early || groove>1) return form;
+      return [form[0],form[1],'Break','Drop',...form.slice(2).filter(name=>name!=='Break' && name!=='Drop')];
+    }
+    const key=groove+':'+early+':'+s.energy+':'+s.arrangement+':'+s.profile;
+    if(key===orderKey) return orderNow;
+    orderKey=key;
+    // The second pass goes almost straight to its breakdown and bigger drop.
+    let order=groove%2===0 ? [form[0],'Hook','Break','Drop','Lift','Dub'] :
+      early && groove===1 ? [form[0],form[1],'Break','Drop',...form.slice(2).filter(name=>name!=='Break' && name!=='Drop')] : form;
+    // The main breakdown is 16 bars, or 24 in a slow style that has played
+    // three phrases first. The second pass keeps its short one.
+    const at=order.indexOf('Break');
+    const extra=groove%2===0 || early && groove===1 ? 0 : at>=3 && (s.energy<46 || ['Deep','Coast'].includes(s.profile)) ? 2 : 1;
+    if(at>=0 && extra) order=[...order.slice(0,at),...Array(extra).fill('Break'),...order.slice(at)];
+    return orderNow=order;
   }
+  let orderKey='', orderNow=null;
+  // True while a breakdown phrase is followed by another one.
+  const longBreak=()=>F && section==='Break' && sectionOrder()[phrase+1]==='Break';
   // Auto DJ mixes over a track's last four bars. A drop in the last phrase
   // would be cut in half, so when the track is that short the break follows
   // the hook directly and the drop gets all eight bars plus a phrase after it.
@@ -343,7 +631,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
   function nextSection() {
     if(jump) return jump;
     if(!hold && transition?.end===8 && section!=='Break') return 'Groove';
-    if(section==='Break') return 'Build';
+    if(section==='Break') return longBreak()?'Break':'Build';
     if(move) return 'Hook';
     if(section==='Build') return 'Drop';
     if(hold) return section==='Drop'?'Hook':null;
@@ -351,6 +639,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
   }
   function advance() {
     if(move) { remember(); begin(base); return; }
+    if(longBreak()) { phrase++; return; }
     if(section==='Break'||section==='Build') {
       section='Drop';
       phrase=sectionOrder().indexOf('Drop');
@@ -361,7 +650,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       return;
     }
     const order=sectionOrder();
-    if(++phrase>=order.length) { remember(); begin(base); return; }
+    if(++phrase>=order.length) { remember(); begin(base,true); return; }
     section=order[phrase];
   }
   let vocalEvents=[];
@@ -376,7 +665,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       mixRequested=false;
     }
     if(!preview && dj && !hold && step%16===0 && --barsLeft<=0) {
-      const config=nextTrack(s,dj);
+      const next=nextTrack(s,dj), config=K?vocalKey({...next,stages:initial.stages}):next;
       dj=planSet(config,dj);
       barsLeft=setBars(config.bpm,dj.interval);
       pending={config,id:revision,restart:true,automatic:true};
@@ -394,7 +683,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       if(vocalCue) (edit??={}).vocalCue=true;
       // Store the plan relative to this eight-bar phrase. A manual skip,
       // hold or cancellation updates only the as-yet-unplayed bars.
-      const end=dj && !hold && barsLeft+b<=11 ? barsLeft+b : 0;
+      const end=!F && dj && !hold && barsLeft+b<=11 ? barsLeft+b : 0;
       if((transition?.end||0)!==end || end && (transition?.name!==dj.queue[0] || transition.mode!==dj.mode)) {
         const name=dj?.queue[0];
         const target=end && djPreset(s,name,dj.mode);
@@ -408,13 +697,19 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     const mixBars=transition?transition.end-b:0;
     const mixing=mixBars>0 && mixBars<=4;
     const bar=idea.bars[b%idea.bars.length];
-    if(section==='Break' && b>=4) section='Build';
+    const long=longBreak();
+    const mixin=!!arriving && groove===1 && !phrase && step<128;
+    hush=mixin;
+    if(section==='Break' && b>=4 && !long) section='Build';
     const build=section==='Build', quiet=section==='Break'||build;
     const peak=section==='Drop'||section==='Lift';
     const dub=section==='Dub', answer=section==='Response';
     const E=Math.min(1,s.energy/100+(peak?0.12:0));
     const intensity=E+(b-3.5)*0.018;
-    const swing=p%2?s.swing/1000:0;
+    // The swing setting is in milliseconds at the style's own tempo. With the
+    // groove stage it keeps that share of the beat at any tempo.
+    const swing=p%2?s.swing/1000*(G?(presets[s.base]?.bpm||s.bpm)/s.bpm:1):0;
+    const clock=groove*4096+phrase*128+local;
     const full=section!=='Groove' || b>=4;
     const afro=s.profile==='Afro', acid=s.profile==='Acid', tech=s.profile==='Tech';
     const end=!loopBars && b===7 && (!hold || build);
@@ -422,6 +717,14 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     // a set that did not come out of a transition. gapAt: the step of the last
     // build bar where everything stops (beat 4, or beat 3 for a longer gap).
     const arrived=D && sectionOrder().indexOf('Drop')>=0 && phrase>=sectionOrder().indexOf('Drop');
+    // The second pass's drop and lift: the same idea with more on top.
+    const bigger=F && groove%2===0 && peak;
+    // What carries a long breakdown: the riff on the keys, the hand drums,
+    // the bass line under a closed filter, or pads and the hook's cell.
+    const routine=!long?'':{Piano:'keys',Garage:'keys',Afro:'drums',Coast:'drums',Tech:'bass',Acid:'bass'}[s.profile]||'pads';
+    // The harmony stage's own "has the drop happened": true in a loop and in
+    // a form that has no drop.
+    const landed=!!loopBars || sectionOrder().indexOf('Drop')<0 || phrase>=sectionOrder().indexOf('Drop');
     const opening=D && groove===1 && !phrase && section==='Groove' && !opened && step<128;
     const thin=opening && b<2;
     const gap=D?['breath','half','figure'][choice(11+groove,s.energy<46?2:3)]:'breath';
@@ -434,6 +737,39 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       }
       vocalState.since++;vocalState.clock++;
       vocalEvents=mixing && !vocalCue?[]:vocalPlan(s,section,b,bar,loopBars,vocalCue,vocalState,idea.bars);
+      if(V && s.vocal==='Studio' && !loopBars && !mixing && !vocalCue) {
+        const session=studioSet(s), map=recordingMap();
+        if(build && s.delivery!=='Sparse') {
+          // The hook line is timed backwards from the drop, so that its last
+          // word starts on the downbeat. Before it the line's first syllable
+          // is cut up, faster each bar, in a telephone band.
+          const id=session.call[vocalState.turn%session.call.length], clip=map[id];
+          const start=128-(recordingMarks()[id]?.[0]??0), landBar=Math.floor(start/16), at=Math.floor(start%16);
+          const take={id,shift:session.shift,bpm:clip.bpm};
+          const cut=(steps,gate)=>steps.map((q,k)=>[q,clip.words.split(' ')[0]+'…',.27+.015*k,0,gate,0,.04,{...take,thin:true}]);
+          if(b===landBar) vocalEvents=[[at,clip.words,.46,0,clip.steps,(start%16-at)*15/s.bpm,.3,{...take,double:true}]];
+          else if(b>=4 && b<landBar) {
+            const chops=s.delivery==='Chops';
+            vocalEvents=b===4?(chops?cut([0,8],3.4):[]):b===5?cut([0,4,8,12],1.8):cut(chops?[0,2,4,6,8,10,12,14]:[0,4,8,12],chops?.9:1.6);
+          } else if(b>landBar) vocalEvents=[];
+        } else {
+          // Hook lines are doubled where the track is full. The breakdown's
+          // phrase is the feature: a little louder, with a longer throw.
+          vocalEvents=vocalEvents.map(event=>{
+            const [, , level, , , , send, take]=event, next=event.slice();
+            if(!take) return event;
+            if(section==='Break') { next[2]=level*1.1; next[6]=Math.max(send,.85); }
+            else if(peak || section==='Hook') next[7]={...take,double:true};
+            return next;
+          });
+        }
+      }
+      // The harmonies stage: a line sung at a peak, or into the drop, is
+      // joined by a third above and a third below.
+      if(A && s.vocal==='Studio') vocalEvents=vocalEvents.map(event=>{
+        const take=event[7];
+        return take && !take.thin && (peak || build && event[4]>8) ? [...event.slice(0,7),{...take,harmony:true}] : event;
+      });
       if(vocalEvents.length) {
         const [at,,,,gate,lag]=vocalEvents.at(-1);
         // Reserve the entire performance plus half a beat of breath. Track
@@ -442,6 +778,22 @@ function makeScore(initial, hit, apply, beat, preview=null) {
         vocalState.since=0;
       }
       vocalState.wait-=240/s.bpm;
+      // The chops stage. In a bar the singer leaves free, syllables of the
+      // hook line play a two-bar rhythm: at the peaks, and in the hook and
+      // response of a style whose delivery is chops. A slice is read at the
+      // line's own pitch, or a fourth, fifth or octave away.
+      if(C && s.vocal==='Studio' && !mixing && !vocalCue && !vocalEvents.length &&
+         (peak || s.delivery==='Chops' && (section==='Hook' || answer))) {
+        const session=studioSet(s), id=session.call[0], clip=recordingMap()[id], starts=recordingMarks()[id]?.[4]||[];
+        const free=16+vocalState.wait*s.bpm/15;
+        if(starts.length>1 && free<12) {
+          const cells=[[0,3,6,10],[2,5,8,11,14],[0,3,8,11],[4,7,10,14],[0,6,8,14],[2,6,10,13]];
+          const cell=cells[choice(801+groove+(odd?3:0),cells.length)], tune=[0,0,0,12,7,0,-5,0];
+          const first=choice(811+groove,starts.length), late=s.swing/1000*(G?(presets[s.base]?.bpm||s.bpm)/s.bpm:1);
+          vocalEvents=cell.filter(q=>q>=free).map((q,k)=>[q,'chop',.2,0,Math.min(1.8,(cell[cell.indexOf(q)+1]??16)-q-.15),q%2?late:0,.22,
+            {id,shift:session.shift,bpm:clip.bpm,chop:[starts[(first+[0,1,0,2,1,0][(k+odd)%6])%starts.length],tune[choice(821+groove+k+(odd?5:0),tune.length)]]}]);
+        }
+      }
       vocalCue=false;
     }
     // One fill per phrase end, rotating through the style's vocabulary. Energy
@@ -462,15 +814,33 @@ function makeScore(initial, hit, apply, beat, preview=null) {
         configDirty=false;
       }
       const fraction=mixing?(17-4*mixBars+p/4)/16:0;
-      const bpm=mixing?s.bpm+(transition.bpm-s.bpm)*fraction*fraction*(3-2*fraction):s.bpm;
+      // Under the track before it, the new one moves from that tempo to its own.
+      const along=local/128;
+      const bpm=mixing?s.bpm+(transition.bpm-s.bpm)*fraction*fraction*(3-2*fraction):
+        mixin?arriving.bpm+(s.bpm-arriving.bpm)*along*along*(3-2*along):s.bpm;
       beat({revision,section,nextSection:nextSection(),loopIdea:idea,scoreState:chart,bar:b+1,beat:p/4,groove,move,hold,jump,fill,vocalCue,lead:idea.lead,
         dj:dj?{...dj,beatsLeft:barsLeft*4-(hold?0:p/4),mixing}:null,
         canBack:previous.length>0, restored:restore?s:null, bpm,scale:s.scale,tonic:s.tonic,
-        root:pitch(bar.degree)%12, bass:bar.root%12, notes:bar.notes, degree:bar.degree, harmony:s.harmony,
-        ...(D?{stage:{opening,gap:build?gapAt:0,wide:arrived && peak}}:null)});
+        root:(H?s.tonic+bar.semis:pitch(bar.degree))%12, bass:bar.root%12, notes:bar.notes, degree:bar.degree, harmony:s.harmony,
+        ...(D||F?{stage:{opening,gap:build?gapAt:0,wide:arrived && peak,
+          ...(F?{long,bigger,mixin,...(mixin?{from:arriving.name}:null),energy:mixin?.3:Math.min(1,({Groove:.35,Hook:.55,Response:.5,Dub:.42,Break:.2,Build:.2+.7*(b-4)/3,Drop:1,Lift:.9}[section]??.5)+(groove%2?0:.08))}:null)}}:null)});
       restore=false;
     }
     step++;
+    ticks++;
+    if(K && !p) {
+      // Which notes to keep clear of each line sung in this bar: those the
+      // singer barely touches that lie a semitone from one held for long.
+      sungSpans=sungSpans.filter(span=>span.to>ticks);
+      const marks=recordingMarks();
+      for(const [at,,,,gate,,,take] of vocalEvents) if(take && !take.thin && !take.chop) {
+        const notes=marks[take.id]?.[3];
+        if(!notes) continue;
+        const sung=pc=>+notes[((pc-take.shift)%12+12)%12];
+        const avoid=Array.from({length:12},(_,pc)=>sung(pc)<3 && (sung(pc+1)>=6 || sung(pc+11)>=6));
+        if(avoid.some(Boolean)) sungSpans.push({from:ticks+at,to:ticks+at+Math.ceil(gate)+1,avoid});
+      }
+    }
     for(const [at,word,level,note,gate,lag,send,take] of vocalEvents) {
       if(p===at) hit(word,8,level,0,note,gate,lag,send,false,take);
     }
@@ -513,31 +883,61 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     if(!build && b===7 && !p && (move || peak && !hold)) hit('Rise',3,0.095,0.14);
     if(build && end && p>=gapAt) { fill=false; return; }
     const vel=[0,0.51,0.92,1.07];
+    if(routine==='drums' && !edited[3]) {
+      const pat=(G?percussion()[odd]:grid[3])[p];
+      if(pat) {
+        const conga=afro||s.profile==='Coast', high=(p+odd)%3!==0;
+        hit(conga?(high?'HighConga':'LowConga'):'Rim',3,(conga?0.2:0.14)*[0,0.51,0.92,1.07][pat],high?0.36:-0.32,G?[0,0.51,0.92,1.07][pat]/.92:0,0,swing+.002,1+(high?0.015:-0.02));
+      }
+      if(p%2 && b>=2) hit('Shaker',2,(p%4===3?0.13:0.085),-0.46,G?.8:0,0,swing*.9+0.003);
+    }
+    if(routine==='bass' && b>=4 && p%4===2 && !edited[2]) hit('Closed',2,0.2*(.8+.28*E),-0.30,G?.85:0,0,swing);
     if(!quiet) {
       if(grid[0][p] && !(end && (roll || kind==='kickout') && p===12 && !edited[0])) {
         hit(s.kit+'Kick',0,(drop && !local?0.75:0.70)*vel[grid[0][p]]);
+        if(G) hit('Knock',0,(.1+.07*E)*vel[grid[0][p]]*({Soft:.7,Hard:1.15}[s.kit]||1),0,1);
       }
+      // Stroke weight by place in the beat, a lift in bars 4 and 8, and a
+      // slow wander of a few percent. Timing offsets are fixed for the track.
+      const lift=b%4===3?1.04:1;
+      const place=G?[.9,.78,1,.84][p%4]*lift*(1+.03*wander(clock,40)):1;
+      const late=G?[0,.0025*unit(31,0),.0015*unit(32,0),.0025*unit(33,0)][p%4]+
+        (initial.hatDrift?.002+.002*wander(clock,60):0):0;
       if(grid[1][p] && !(thin && !edited[1])) {
-        hit(s.kit+'Clap',1,0.555*vel[grid[1][p]]*variation(),-0.045,0,0,0.005+human()*0.006+swing);
+        if(G) hit(s.kit+'Clap',1,0.555*vel[grid[1][p]]*lift*.97,-0.045,vel[grid[1][p]]/.92*lift,0,.0015+.0025*unit(30,0)+swing);
+        else hit(s.kit+'Clap',1,0.555*vel[grid[1][p]]*variation(),-0.045,0,0,0.005+human()*0.006+swing);
         if(peak && !bare && !edited[1]) hit('Tambourine',1,0.131,0.35,0,0,0.014+swing);
       }
       const hat=grid[2][p], open=p%4===2;
       if(hat && !(kind==='hats' && p>=12 && !edited[2]) &&
          !(opening && b<4 && open && !edited[2]) &&
          (edited[2] || (bare?open:hat>1 || intensity>0.31 || odd))) {
-        hit(open?'Open':'Closed',2,(open?0.317:0.265)*vel[hat]*variation()*(0.8+0.28*E),
+        // The open hat's decay follows the arrangement: tight in a quiet
+        // groove, longer at a peak and toward the end of a phrase.
+        const ride=Math.min(1,Math.max(0,.2+.55*E+(peak?.2:0)+(b===7?.15:0)-(opening?.3:0)));
+        if(G) hit(open?'Open':'Closed',2,(open?0.317:0.265)*vel[hat]*place*(0.8+0.28*E),
+          open?0.39:-0.30,vel[hat]/.92*place,open?.45+2.4*ride:0,swing+late,1+(odd?0.013:-0.012));
+        else hit(open?'Open':'Closed',2,(open?0.317:0.265)*vel[hat]*variation()*(0.8+0.28*E),
           open?0.39:-0.30,0,0,swing+human()*0.003,1+(odd?0.013:-0.012));
       }
-      if(!edited[2] && (peak || (E>0.84 && full)) && p%4===0 && (b>=2 || D && drop)) hit('Ride',2,0.14*variation(),-0.39);
-      if(!bare && !(opening && b<4) && !edited[2] && p%2 && (afro || (intensity>0.52 && (full || p%4===3)))) {
-        hit('Shaker',2,(p%4===3?0.158:0.100)*variation(),-0.46,0,0,swing*0.82+0.004);
+      if(!edited[2] && (peak || (E>0.84 && full)) && p%4===0 && (b>=2 || D && drop)) hit('Ride',2,0.14*(G?lift*.98:variation()),-0.39);
+      // The bigger drop rides the off-beats too and adds a tambourine sixteenth.
+      if(bigger && !edited[2] && !stripped) {
+        if(p%4===2) hit('Ride',2,0.085,-0.39);
+        if(p%4===3 && b>=4) hit('Tambourine',1,0.07,0.42,0,0,swing+.004);
       }
-      const pat=grid[3][p];
+      if(!bare && !(opening && b<4) && !edited[2] && p%2 && (afro || (intensity>0.52 && (full || p%4===3)))) {
+        if(G) hit('Shaker',2,(p%4===3?0.158:0.100)*lift*(1+.04*wander(clock,50)),-0.46,p%4===3?1:.8,0,swing*(afro?1.3:.95)+0.003);
+        else hit('Shaker',2,(p%4===3?0.158:0.100)*variation(),-0.46,0,0,swing*0.82+0.004);
+      }
+      const pat=G && !edited[3]?percussion()[odd][p]:grid[3][p];
       if(pat && !(thin && !edited[3]) && (!bare || edited[3] || p>=10)) {
         const conga=afro||s.profile==='Coast';
         const high=(p+odd)%3!==0;
         const drum=conga?(high?'HighConga':'LowConga') : acid?'Cowbell':(tech&&high?'Clave':'Rim');
-        hit(drum,3,(conga?0.245:acid?0.115:0.17)*vel[pat]*variation(),high?0.36:-0.32,
+        if(G) hit(drum,3,(conga?0.245:acid?0.115:0.17)*vel[pat]*[1,.84,.95,.88][p%4]*lift,high?0.36:-0.32,
+          vel[pat]/.92,0,swing*(afro?1.3:1.05)+.001+.002*unit(34,p%4),1+(high?0.015:-0.02));
+        else hit(drum,3,(conga?0.245:acid?0.115:0.17)*vel[pat]*variation(),high?0.36:-0.32,
           0,0,swing+human()*0.008,1+(high?0.015:-0.02));
       }
       if(!edited[3] && !thin && odd && (afro || b%4===3) && (p===5||p===(idea.percussion>0.5?11:15))) {
@@ -623,26 +1023,64 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     // the bass swells. Give it one full beat before resuming the bass riff.
     if(drop && !local) {
       hit(s.low,4,.46+.046*E,0,bar.root,flavour===1?2.63:3.48,.032,1.06);
-    } else if(i>=0 && !quiet && !(stripped && p<4) && !(end && p>12 && roll) && !(opening && b<4)) {
+    } else if(i>=0 && (!quiet || routine==='bass') && !(stripped && p<4) && !(end && p>12 && roll) && !(opening && b<4)) {
       const note=idea.sequence[odd][i];
       // The octave and fifth lifts are part of what the drop brings. An acid
       // line is its intervals, so it keeps them and only stays darker.
-      const interval=D && !arrived && s.bassPattern!=='Sequence' ? 0 : note.interval;
+      let interval=D && !arrived && s.bassPattern!=='Sequence' ? 0 : note.interval;
+      const walks=H && s.bassPattern!=='Sequence';
+      const nextRoot=idea.bars[loopBars===b+1 ? 0 : (b+1)%idea.bars.length].root;
+      // A ghost: a short, soft note that leans on the one right after it.
+      const ghost=walks && i>0 && pattern[i+1]===p+1 && !note.accent;
+      let approach=false;
+      if(walks && i>0 && (landed || !D)) {
+        const spot=unit(720+groove,odd*16+p);
+        if(tech) {
+          // Tech house plays a riff, not a root: the same intervals every
+          // two bars, whatever the pattern's rhythm.
+          const riff=[[0,0,-2,0,3,0,-2,0],[0,12,0,10,0,0,7,0],[0,0,0,3,0,-2,0,0],[0,-5,0,0,-2,0,0,3]][hash(722+groove,0)%4];
+          interval=riff[(odd*pattern.length+i)%8];
+        } else if(!note.accent && !ghost && spot<.34) {
+          // A weak note takes the chord's third or seventh.
+          const tones=bar.notes.map(n=>((n-bar.root)%12+12)%12).filter(d=>d!==0 && d!==7 && d!==2);
+          if(tones.length) interval=tones[hash(723+groove,p)%tones.length];
+        }
+      }
       let midi=bar.root + interval;
       if(midi<28) midi+=12;
-      if(s.harmony!=='Parallel' && interval===7 && pitch(bar.degree+4)-pitch(bar.degree)===6) midi--;
+      if(!H && s.harmony!=='Parallel' && interval===7 && pitch(bar.degree+4)-pitch(bar.degree)===6) midi--;
       if((b===3 || b===7) && p>=14 && !note.slide && s.bassPattern!=='Sequence')
-        midi=idea.bars[loopBars===b+1 ? 0 : (b+1)%idea.bars.length].root+(b===7?12:0);
+        midi=nextRoot+(b===7?12:0);
+      else if(walks && i>0 && i===pattern.length-1 && p>=12 && nextRoot!==bar.root && unit(721+groove,b)<.75) {
+        // Walk into the next root: from a semitone below, a scale step
+        // above, or its own fifth.
+        const way=hash(724+groove,b)%3;
+        midi=way===0?nextRoot-1:way===1?scaleStep(nextRoot,1):nextRoot-5;
+        if(midi<28) midi+=12;
+        approach=true;
+      }
       const space=(pattern[i+1]??16)-p;
       const gate=({Flowing:6,Roll:0.95,Sequence:1.48,Driving:1.55,Shuffle:1.66,Tresillo:2.55})[s.bassPattern]|| (i%2?1.45:2.63);
       const glide=i>0 && idea.sequence[odd][i-1].slide;
-      const len=note.slide && s.low==='Acid'?space+0.52:Math.min(gate,space-0.08);
+      let len=note.slide && s.low==='Acid'?space+0.52:Math.min(gate,space-0.08);
+      // Length by place: ghosts and off-sixteenths are short, a note before
+      // a rest is held into it.
+      if(walks && !['Flowing','Roll'].includes(s.bassPattern)) {
+        len=ghost?.42:p%2 && !approach?Math.min(len,.78):space>=4?Math.max(len,Math.min(space-.3,3)):len;
+      }
       const bright=0.30+0.34*E+0.17*Math.sin(2*Math.PI*(local+phrase*29)/128)+(note.accent?0.23:0)+(drop && b<2?0.18:0)+
-        (!D?0:arrived?(peak?.08:0):-.11);
+        (!D?0:arrived?(peak?.08:0):-.11)-(routine==='bass'?.24-.02*b:0);
       // The opening's bass comes in under the drums and reaches its level
       // as the hook starts.
-      const entry=opening?.62+.1*(b-4):1;
-      hit(s.low,4,(0.404+0.062*E)*(note.accent?1:0.83)*entry,0,midi,len,swing*(afro?0.67:1),bright,glide);
+      const entry=opening?.62+.1*(b-4):routine==='bass'?.72:1;
+      hit(s.low,4,(0.404+0.062*E)*(note.accent?1:0.83)*entry*(ghost?.5:1),0,midi,len,swing*(afro?0.67:1),bright-(ghost?.15:0),glide);
+    }
+    else if(H && i<0 && landed && !quiet && !stripped && !(end && p>12 && roll) && !opening && p<15 &&
+      !['Sequence','Flowing','Roll'].includes(s.bassPattern) && pattern.includes(p+1) &&
+      !pattern.some(q=>q<p && q>p-3) && unit(725+groove,odd*16+p)<.3) {
+      // A ghost note: a short, soft pick-up a sixteenth before a written
+      // note, the octave above it now and then.
+      hit(s.low,4,(0.404+0.062*E)*.42,0,bar.root+(unit(726+groove,p)<.3?12:0),.42,swing*(afro?0.67:1),.2+.2*E,false);
     }
     if(mixing && mixBars===3) return;
     // A sustained bed alternates with the stabs. Breaks expose the upper voices.
@@ -664,46 +1102,85 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     // out. After the downbeat, bring chords, lead and pad back in stages.
     const tightening=build && b>=6;
     const unison=build && gap==='figure' && b===7;
-    const at=unison ? [0,3,6,8,11].includes(p) :
+    let at=unison ? [0,3,6,8,11].includes(p) :
       tightening ? (flavour===0 ? (b===6?[0,6,10,14]:[0,4,8,10]).includes(p) :
         flavour===1 ? (b===6 ? p===0 || p===10 : D && (p===0 || p===6)) : !p) :
-      quiet ? (p===0 || (p===10 && odd)) :
+      quiet ? (routine==='keys' ? idea.stab.includes(p) : routine==='bass' ? false : p===0 || (p===10 && odd)) :
       thin ? false : opening && b<4 ? p===idea.stab[0] : idea.stab.includes(p);
+    // A pushed change: about four times in ten the next chord arrives on the
+    // last off-beat of the bar instead of the downbeat, and that downbeat is
+    // then left to ring.
+    const plain=H && !quiet && !tightening && !thin && !(opening && b<4);
+    const after=idea.bars[loopBars===b+1 ? 0 : (b+1)%idea.bars.length], before=idea.bars[(b+idea.bars.length-1)%idea.bars.length];
+    const pushed=plain && after.notes.join()!==bar.notes.join() && unit(700+groove,b)<.42;
+    const pushedIn=plain && before.notes.join()!==bar.notes.join() && unit(700+groove,(b+7)%8)<.42 && (b>0 || phrase>0);
+    if(pushed && p===14 && !idea.stab.some(q=>q>=12)) at=true;
+    if(pushedIn && p===0) at=false;
+    const chord=pushed && p>=12?after:bar;
     if(at && !stripped && !(dub && (odd || p>9)) && !(end && p>11 && roll) &&
       !((acid||tech) && !quiet && (b===1||b===4||b===5)) && !(odd && p>=13 && b%4===1)) {
       const sustain=s.keysound==='Strings';
-      const length=tightening?(b===6?1.98:0.85):quiet?6.5:sustain?4.65:(p%4===3?1.25:2.18+(1-E)*1.5);
+      const length=tightening?(b===6?1.98:0.85):routine==='keys'?2.6:quiet?6.5:sustain?4.65:(p%4===3?1.25:2.18+(1-E)*1.5);
       // The build's chops grow with the roll. The drop adds the lowest voice
       // again an octave up, on top of the chord.
       const level=(s.keysound==='Piano'?0.153:tech?0.143:0.115)*(p%4===3?0.79:1)*stabTouch*
         (D && tightening?1+.6*(local-64)/59:1);
+      if(H) {
+        // Inside the chord the top note leads and the inner ones sit back.
+        // Over two bars the top voice moves by step and the hands split:
+        // some stabs are the right hand alone, a few only the left.
+        const ordinal=odd*idea.stab.length+Math.max(0,idea.stab.indexOf(p)), figure=hash(710+groove,0);
+        const top=plain && !sustain && ordinal%idea.stab.length && !(pushed && p>=12)?[[0,0,1,0,0,0,-1,0],[0,1,0,0,0,2,1,0],[0,0,0,1,1,0,0,-1],[0,-1,0,0,0,1,0,0]][figure%4][ordinal%8]:0;
+        const hand=plain && !sustain && ordinal%idea.stab.length && !(pushed && p>=12)?
+          ['both','right','both','left','right','both','right','both'][(ordinal+(figure>>>4))%8]:'both';
+        for(let k=tightening && !unison?2:0;k<4;k++) {
+          if(hand==='right' && k===0 || hand==='left' && k>1) continue;
+          let key=chord.notes[k];
+          if(k===3 && top) {
+            const moved=scaleStep(key,top);
+            if(!chord.notes.some(n=>[1,11].includes(((moved-n)%12+12)%12)) && moved<=79) key=moved;
+          }
+          hit(s.keysound,5,level*[.99,.84,.93,1.2][k],(k-1.5)*0.27,key,length,
+            swing+0.002+k*(s.keysound==='Piano'?0.004:0.002),0.48+0.41*intensity+(k===3?.06:0));
+        }
+      } else
       for(let k=tightening && !unison?2:0;k<4;k++) {
         hit(s.keysound,5,level,(k-1.5)*0.27,bar.notes[k],length,
           swing+0.002+k*(s.keysound==='Piano'?0.004:0.002),0.48+0.41*intensity);
+      }
+      if(bigger) for(const k of [1,2]) if(bar.notes[k]+12<=84) {
+        hit(s.keysound,5,level*.42,k===1?-.36:.4,bar.notes[k]+12,length,swing+0.002+(4+k)*0.002,0.48+0.41*intensity);
       }
       if(arrived && peak && bar.notes[0]+12<=86) {
         hit(s.keysound,5,level*.62,.31,bar.notes[0]+12,length,swing+0.002+4*(s.keysound==='Piano'?0.004:0.002),0.48+0.41*intensity);
       }
     }
     if(mixing) return;
-    const pos=odd*16+p, h=idea.rhythm.indexOf(pos);
+    const riff=H?hook(b>>1,landed):null, rhythm=H?riff.rhythm:idea.rhythm;
+    const pos=odd*16+p, h=rhythm.indexOf(pos);
     const sparse=!loopBars && (acid || tech) && b%4<2;
     // With the stage on, the breakdown states the riff once and then leaves
     // room, and the opening keeps the lead back until the bass has entered.
     const allow= !dub && !sparse && !tightening && !(drop && b<2) && !(end && roll && p>=10) &&
-      !(D && quiet && b>=2) && !opening &&
+      !(D && quiet && (long ? b%4>=2 || routine==='bass' : b>=2)) && !opening &&
       (full ? b!==5 || h<4 : (b<2 && (h<3 || s.melody==='Lyrical')) || b===3);
     if(h>=0 && allow) {
       const motif=idea.motif;
       let d=s.melody==='Chants' && h%4<2 ? motif[0] : motif[h];
       if(answer && h>1) d=motif[(h+2)%motif.length];
+      if(H) {
+        d=riff.degree[answer && h>1?(h+2)%riff.degree.length:h];
+        if(b===7 && h===rhythm.length-1) d=0;
+      } else
       if((b===3 || b===7) && h===idea.rhythm.length-1) d=b===7?0:idea.turn;
       let key=pitch(d)+60;
+      // The lift takes the whole line up an octave when there is room.
+      if(H && section==='Lift' && key<=72) key+=12;
       // Keep a repeated hook. Resolve exposed attacks, parallel shapes and
       // half-step collisions to the nearest sounding chord member.
-      const pc=key%12, root=pitch(bar.degree)%12;
+      const pc=key%12, root=(H?s.tonic+bar.semis:pitch(bar.degree))%12;
       const clash=bar.notes.some(n=>[1,11].includes((pc-n%12+12)%12));
-      if(clash || h===0 || s.harmony==='Parallel' || (odd && h===idea.rhythm.length-1)) {
+      if(clash || h===0 || s.harmony==='Parallel' || (odd && h===rhythm.length-1)) {
         let dist=99, best=key;
         for(const n of [...bar.notes,root]) {
           const cand=n+12*Math.round((key-n)/12);
@@ -711,14 +1188,20 @@ function makeScore(initial, hit, apply, beat, preview=null) {
         }
         key=best;
       }
-      const space=(idea.rhythm[h+1]??32)-pos;
+      const space=(rhythm[h+1]??32)-pos;
       const gate=Math.min(space-0.04,s.melody==='Lyrical'?4.6:s.melody==='Chants'?1.17:h%3===2?3.35:1.84);
       hit(idea.lead,6,(acid?0.124:0.184)*leadTouch*(h===0?1.08:1),-0.065,
           key,gate,swing+0.006,0.38+0.49*E);
       // The reveal: once a groove has dropped, its peaks double the riff an
       // octave up. The drop itself saves that for its second half, and the
       // doubling voice changes from one groove to the next.
-      if(arrived && peak && (b>=4 || !drop) && key<=79) {
+      if(bigger && gate>=1.8) {
+        // A third above the long notes, moved off any clash with the chord.
+        let third=scaleStep(key,2);
+        if(bar.notes.some(n=>[1,11].includes(((third-n)%12+12)%12))) third=scaleStep(key,3);
+        if(third<=84) hit(idea.lead,6,(acid?0.124:0.184)*leadTouch*.3,-.3,third,gate,swing+0.009,0.3+0.4*E);
+      }
+      if((arrived && peak && (b>=4 || !drop) || bigger) && key<=79) {
         hit([idea.lead,'Glass','Pluck'][(groove-1)%3],6,(acid?0.124:0.184)*leadTouch*.4,.24,
           key+12,gate,swing+0.011,0.38+0.49*E);
       }
@@ -731,7 +1214,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     if('vocalCue' in m) vocalCue=m.vocalCue;
     if(m.change?.restart || 'hold' in m || m.move || m.fill || m.jump) edit??={};
     if(m.change) {
-      pending=m.change;
+      pending=K?{...m.change,config:vocalKey({...m.change.config,stages:initial.stages})}:m.change;
       if(pending.restart) { hold=move=fill=false; jump=null; }
     }
     if(m.live) {

@@ -53,8 +53,33 @@ const presets = {
 // off until it has been heard and accepted. Then its default changes here and
 // the path it replaces is deleted. The score and engine read the switches of
 // the config they start with, so a whole session uses one setting.
-const stageNames=['drop','master','groove','sound','space','harmony','vocals','form'];
-function stages(on=[]) {
+// The "master" stage: each style's loudness target in LUFS, and the gain in
+// dB into the output chain that reaches it. tools/loudness.cjs measures the
+// gains and writes this table; edit only the targets by hand.
+const loudness={
+  'Deep House':[-10,5.4],
+  'Piano House':[-10,4.7],
+  'Afro House':[-10,5.1],
+  'Garage':[-10,5.1],
+  'Acid House':[-10,4.6],
+  'Tech House':[-10,5.6],
+  'Relaxing Beach':[-12,2.5],
+  'Beach':[-12,2.3],
+  'Hard Beach':[-10,4.5],
+  'Relaxing Party':[-12,2.4],
+  'Party':[-10,5],
+  'Hard Party':[-10,4.6]
+};
+// The parts of the music upgrade in fable_plan.md. All of them are part of
+// the engine, which plays every one unless a config marks it false in
+// `stages`. The names remain so that a tool or a test can render with some
+// left out and check each part on its own.
+const stageNames=['drop','master','groove','sound','space','harmony','vocals','form',
+  'patches','vocalkey','chops','harmonies','vocoder'];
+// What a new config starts with. The tools and tests set this to none and
+// name the parts they want.
+let stageDefault=stageNames;
+function stages(on=stageDefault) {
   return Object.fromEntries(stageNames.map(name=>[name,on.includes(name)]));
 }
 function configuration(name='Deep House') {

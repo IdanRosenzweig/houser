@@ -6,9 +6,12 @@ function renderLoop({rate,bars,config,mask,filter,recordings,samples,take},progr
   if(![1,2,4,8].includes(bars)) throw new RangeError('Loop length must be 1, 2, 4 or 8 bars');
   const frames=Math.round(bars*rate*240/config.bpm);
   const passes=Math.ceil(4/bars)+1;
-  const engine=createHouser(rate,{...config,loopBars:bars},()=>{},{...makeBank(rate,recordings),samples,take});
+  const engine=createHouser(rate,{...config,loopBars:bars},()=>{},{...makeBank(rate,recordings,config.stages?.groove!==false),samples,take});
   engine.control({mask,filter});
   const left=new Float32Array(frames),right=new Float32Array(frames);
+  // The limiter of the "master" stage delays the audio by a few milliseconds.
+  // Run that long first so each pass starts on its own downbeat.
+  if(engine.latency) engine.render(new Float32Array(engine.latency),new Float32Array(engine.latency));
   let reported=-1;
   function pass(index) {
     for(let i=0;i<frames;i+=8192) {

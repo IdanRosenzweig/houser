@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {presets,stages,stageNames,configuration,djPreset,nextTrack,planSet,processorSource}=require('../tools/core.cjs');
 
-test('every config carries the upgrade switches, all off until a stage is accepted',()=>{
+test('in the tools and tests a config starts with every part of the upgrade off, to be named one by one',()=>{
   const off=Object.fromEntries(stageNames.map(name=>[name,false]));
   assert.deepEqual(stages(),off);
   assert.deepEqual(stages(['drop','space']),{...off,drop:true,space:true});
@@ -19,6 +19,47 @@ test('every config carries the upgrade switches, all off until a stage is accept
   assert.deepEqual(nextTrack(opening,planSet(opening,{interval:72,mode:'Journey'})).stages,off);
 });
 
+test('the engine plays every part of the upgrade unless a config marks one off',()=>{
+  // The app's own scripts, without the switch-off that tools/core.cjs adds.
+  const fs=require('node:fs'), path=require('node:path');
+  const source=['presets','dj'].map(file=>fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n');
+  const app=Function(source+'\nreturn {configuration,djPreset,nextTrack,planSet,stages,djSource};')();
+  const all=Object.fromEntries(stageNames.map(name=>[name,true]));
+  for(const name in presets) {
+    assert.deepEqual(app.configuration(name).stages,all,name);
+    assert.deepEqual(app.djPreset({seed:3},name,'Journey').stages,all,name+' in Auto DJ');
+  }
+  assert.deepEqual(app.stages(),all);
+  // The worklet and the export worker are built from this text.
+  assert(app.djSource().includes('stageDefault='+JSON.stringify(stageNames)));
+  // A config that says nothing about the parts plays them all, and a part
+  // is left out only where it is marked false.
+  const {createHouser,makeBank,makeScore,vocalKey}=require('../tools/core.cjs');
+  const rate=16000, bank=makeBank(rate);
+  const take=config=>{
+    const engine=createHouser(rate,config,()=>{},bank), frames=Math.round(6*rate*240/config.bpm);
+    const L=new Float32Array(frames), R=new Float32Array(frames);
+    engine.render(L,R);
+    return L;
+  };
+  const {stages:_,...bare}={...configuration('Piano House'),seed:21};
+  const full=take({...bare,stages:stages(stageNames)});
+  assert.deepEqual(take(bare),full);
+  assert.deepEqual(take({...bare,stages:{}}),full);
+  assert.notDeepEqual(take({...bare,stages:{space:false}}),full);
+  assert.notDeepEqual(take({...bare,stages:stages([])}),full);
+  // The same rule in the score and in the vocal's key.
+  const hits=config=>{ const out=[]; const score=makeScore(config,(...hit)=>out.push(hit.slice(0,5).join()),()=>{},()=>{}); for(let i=0;i<32*16;i++) score.playStep(); return out; };
+  assert.deepEqual(hits(bare),hits({...bare,stages:stages(stageNames)}));
+  assert.notDeepEqual(hits(bare),hits({...bare,stages:stages([])}));
+  // Some key in which the chosen recording would have to be shifted.
+  const sung=[...Array(12).keys()].map(tonic=>({...bare,vocal:'Studio',tonic})).find(c=>vocalKey(c).tonic!==c.tonic);
+  assert(sung,'no key moves the song');
+  const named=vocalKey({...sung,stages:stages(stageNames)});
+  assert.deepEqual([vocalKey(sung).tonic,vocalKey(sung).sessionId],[named.tonic,named.sessionId]);
+  assert.equal(vocalKey({...sung,stages:{vocalkey:false}}).tonic,sung.tonic);
+});
+
 test('the worklet source can build a config with its switches',()=>{
   let Processor;
   class AudioWorkletProcessor { port={postMessage() {}}; }
@@ -27,6 +68,30 @@ test('the worklet source can build a config with its switches',()=>{
   assert(Processor);
   assert.deepEqual(Object.keys(scope.configuration('Garage').stages),stageNames);
   assert.deepEqual(scope.stageNames,stageNames);
+});
+
+test('the worklet source alone plays an Auto DJ set with every switch on',()=>{
+  // Nothing but the worklet's own text is in scope here, as in the browser:
+  // a function left out of the list fails this test and nothing else.
+  let Processor;
+  const posts=[];
+  class AudioWorkletProcessor { port={postMessage(data) { posts.push(data); }}; }
+  const rate=16000;
+  Function('sampleRate','registerProcessor','AudioWorkletProcessor',processorSource())(rate,(_,ctor)=>{Processor=ctor;},AudioWorkletProcessor);
+  const core=require('../tools/core.cjs');
+  for(const name of ['Deep House','Tech House']) {
+    const config={...configuration(name),seed:71,stages:stages(stageNames)};
+    const node=new Processor({processorOptions:{config,bank:core.makeBank(rate,core.studioBank(),true)}});
+    node.port.onmessage({data:{dj:planSet(config,{},{interval:72,mode:'Journey'})}});
+    const L=new Float32Array(128), R=new Float32Array(128), frames=Math.round(66*rate*240/config.bpm);
+    let changed=false, sound=0;
+    for(let at=0;at<frames;at+=128) {
+      node.process([],[[L,R]]);
+      for(let i=0;i<128;i++) { assert(Number.isFinite(L[i]) && Number.isFinite(R[i]),name+' at '+(at+i)); sound+=L[i]*L[i]; }
+      while(posts.length) { const data=posts.shift(); if(data.restored) changed=true; node.port.onmessage({data:{ack:true}}); }
+    }
+    assert(sound>0 && changed,name+(changed?' is silent':' never changed track'));
+  }
 });
 
 // ---- Stage 1, "drop": everything below runs with that one switch on.
@@ -167,3 +232,1000 @@ test('drop stage: the audio opens under the drop and the build climbs to it',()=
     assert(peak<0.91,name+' peak '+peak);
   }
 });
+
+// ---- Stage 2, "master": the output chain.
+const {makeMaster,renderFile,renderLoop,loudness}=require('../tools/core.cjs');
+const masterOn=(name,seed,extra=[])=>({...configuration(name),seed,stages:stages(['master',...extra])});
+const ceiling=10**(-1.2/20);
+
+test('master stage: every style has a loudness target and a measured gain',()=>{
+  assert.deepEqual(Object.keys(loudness),Object.keys(presets));
+  for(const [name,[target,gain]] of Object.entries(loudness)) {
+    assert(target===-10 || target===-12,name);
+    assert(Number.isFinite(gain) && gain>-6 && gain<12,name+' gain '+gain);
+  }
+});
+
+test('master stage: the limiter holds its ceiling on hostile input and passes quiet audio untouched',()=>{
+  const rate=48000, n=rate*2;
+  let seed=7;
+  const noise=()=>((seed=Math.imul(seed,1664525)+1013904223|0)/2147483648);
+  for(const drive of [1,4]) {
+    const chain=makeMaster(rate), L=new Float32Array(n), R=new Float32Array(n);
+    chain.start(drive);
+    for(let i=0;i<n;i++) {
+      const burst=(i%9000)<700?1:.05;
+      L[i]=burst*(1.6*Math.sin(2*Math.PI*52*i/rate)+.5*noise())+(i%12345===0?3:0);
+      R[i]=burst*1.3*Math.sin(2*Math.PI*11000*i/rate+1)-(i%7777===0?2.5:0);
+    }
+    // Uneven calls must not matter.
+    for(let at=0;at<n;) { const to=Math.min(n,at+1+(at*7)%301); chain.run(L,R,at,to,drive); at=to; }
+    let peak=0, between=0;
+    for(let i=3;i<n;i++) {
+      peak=Math.max(peak,Math.abs(L[i]),Math.abs(R[i]));
+      between=Math.max(between,Math.abs(9*(L[i-1]+L[i-2])-L[i]-L[i-3])/16,Math.abs(9*(R[i-1]+R[i-2])-R[i]-R[i-3])/16);
+    }
+    assert(peak<=ceiling*1.0001,'sample peak '+peak+' at drive '+drive);
+    assert(between<=ceiling*1.02,'peak between samples '+between+' at drive '+drive);
+    assert(chain.reduction().limiter>6);
+  }
+  const chain=makeMaster(rate), L=new Float32Array(4800), R=new Float32Array(4800);
+  const tone=i=>.02*Math.sin(2*Math.PI*440*i/rate);
+  for(let i=0;i<L.length;i++) { L[i]=tone(i); R[i]=-tone(i); }
+  chain.run(L,R,0,L.length,1);
+  assert(chain.latency>=Math.round(rate*.003) && chain.latency<Math.round(rate*.004));
+  for(let i=chain.latency;i<L.length;i++) {
+    assert(Math.abs(L[i]-tone(i-chain.latency))<2e-6 && Math.abs(R[i]+tone(i-chain.latency))<2e-6,'quiet audio changed at '+i);
+  }
+  assert.equal(chain.reduction().limiter,0);
+});
+
+test('master stage: louder and denser under the ceiling, bass in the middle, same result at any block size',()=>{
+  const rate=16000, bank=makeBank(rate);
+  function take(config,bars,sizes=[128]) {
+    const engine=createHouser(rate,config,()=>{},bank);
+    const frames=Math.round(bars*rate*240/config.bpm), L=new Float32Array(frames), R=new Float32Array(frames);
+    for(let at=0,k=0;at<frames;k++) {
+      const to=Math.min(frames,at+sizes[k%sizes.length]);
+      engine.render(L.subarray(at,to),R.subarray(at,to));
+      at=to;
+    }
+    return {L,R,frames,engine};
+  }
+  for(const name of ['Deep House','Hard Party','Relaxing Beach']) {
+    const bars=12, on=take(masterOn(name,21),bars), off=take({...configuration(name),seed:21},bars);
+    assert.deepEqual(take(masterOn(name,21),bars,[1,7,128,333,64]).L,on.L,name+' depends on the block size');
+    let peak=0, powerOn=0, powerOff=0, fourthOn=0, fourthOff=0;
+    // Side against middle below about 50 Hz, by four one-pole low-passes each.
+    const pole=1-Math.exp(-2*Math.PI*50/rate), low=()=>{
+      const z=[0,0,0,0];
+      return x=>{ for(let k=0;k<4;k++) x=z[k]+=pole*(x-z[k]); return x*x; };
+    };
+    const [sideOn,middleOn,sideOff,middleOff]=[low(),low(),low(),low()];
+    let side=0,middle=0,sideWas=0,middleWas=0;
+    for(let i=0;i<on.frames;i++) {
+      peak=Math.max(peak,Math.abs(on.L[i]),Math.abs(on.R[i]));
+      powerOn+=on.L[i]**2+on.R[i]**2; powerOff+=off.L[i]**2+off.R[i]**2;
+      fourthOn+=on.L[i]**4+on.R[i]**4; fourthOff+=off.L[i]**4+off.R[i]**4;
+      side+=sideOn(on.L[i]-on.R[i]); middle+=middleOn(on.L[i]+on.R[i]);
+      sideWas+=sideOff(off.L[i]-off.R[i]); middleWas+=middleOff(off.L[i]+off.R[i]);
+    }
+    assert(peak<=ceiling*1.0001,name+' peak '+peak);
+    if(loudness[name][0]===-10) assert(powerOn>1.25*powerOff,name+' is no louder: '+(10*Math.log10(powerOn/powerOff)).toFixed(2)+' dB');
+    // Kurtosis falls when the tallest peaks are brought toward the body.
+    assert(fourthOn/powerOn**2<fourthOff/powerOff**2,name+' is no denser');
+    // The bass was already centred; the chain must keep it there.
+    assert(side<1e-4*middle && sideWas<1e-4*middleWas,name+' has bass at the sides: '+(10*Math.log10(side/middle)).toFixed(1)+
+      ' dB, was '+(10*Math.log10(sideWas/middleWas)).toFixed(1));
+    assert(on.engine.latency>0 && off.engine.latency===0);
+  }
+});
+
+test('master stage: exports and loops stay on the grid despite the limiter delay',async()=>{
+  const rate=16000;
+  const samples=async blob=>{
+    const data=Buffer.from(await blob.arrayBuffer()).subarray(44), out=new Float64Array(data.length/6);
+    for(let i=0;i<out.length;i++) out[i]=data.readIntLE(i*6,3)/8388608;
+    return out;
+  };
+  // The kick alone: its first frame above the noise marks the downbeat.
+  const onset=x=>x.findIndex(v=>Math.abs(v)>.01);
+  for(const name of ['Tech House','Piano House']) {
+    const plain={...configuration(name),seed:5}, staged=masterOn(name,5);
+    const file=config=>samples(renderFile({config,rate,bars:2,mask:1,filter:0}));
+    const loop=config=>samples(renderLoop({config,rate,bars:1,mask:1,filter:0}));
+    const [a,b,c,d]=[await file(plain),await file(staged),await loop(plain),await loop(staged)];
+    assert.equal(b.length,a.length,name+' export length');
+    assert(Math.abs(onset(b)-onset(a))<=2,name+' export starts '+(onset(b)-onset(a))+' frames late');
+    assert.equal(d.length,c.length,name+' loop length');
+    assert(Math.abs(onset(d)-onset(c))<=2,name+' loop starts '+(onset(d)-onset(c))+' frames late');
+  }
+});
+
+// ---- Stage 3, "groove".
+const {makeDrums}=require('../tools/core.cjs');
+const grooveOn=(name,seed,extra=[])=>({...configuration(name),seed,stages:stages(['groove',...extra])});
+
+test('groove stage: extra drum takes are built only on request and differ from the first',()=>{
+  const rate=16000, plain=makeDrums(rate), full=makeDrums(rate,true);
+  assert(!Object.keys(plain).some(name=>name.includes('~')));
+  assert(plain.Knock.length>0);
+  for(const name of ['Closed','Open','Shaker','SoftClap','ClassicClap','HardClap','JackClap','LowConga','HighConga']) {
+    assert.deepEqual(full[name],plain[name],name+' changed when takes were added');
+    for(let take=1;take<4;take++) {
+      const other=full[name+'~'+take];
+      assert.equal(other.length,plain[name].length,name);
+      assert.notDeepEqual(other,plain[name],name+' take '+take+' is a copy');
+    }
+  }
+});
+
+test('groove stage: swing keeps its share of the beat at any tempo, and strokes are weighted by place',()=>{
+  for(const name of ['Deep House','Garage','Afro House']) {
+    const share=(config,bpm)=>{
+      const lags=[[],[]];
+      let step=0;
+      const score=makeScore({...config,bpm},(sound,bus,level,pan,note,gate,lag=0)=>{
+        if(sound==='Closed') lags[step%2].push(lag);
+      },()=>{},()=>{});
+      for(;step<32*16;step++) score.playStep();
+      const mid=list=>list.sort((a,b)=>a-b)[list.length>>1];
+      return 100*(mid(lags[1])-(lags[0].length?mid(lags[0]):0))/(30/bpm);
+    };
+    const on=grooveOn(name,21), off={...configuration(name),seed:21};
+    assert(Math.abs(share(on,112)-share(on,132))<.35,name+' swing moves with tempo: '+share(on,112)+' and '+share(on,132));
+    assert(Math.abs(share(off,112)-share(off,132))>.5,name);
+    // Drum strokes carry a weight in the note slot; kicks and effects do not.
+    const weights=new Set();
+    let step=0;
+    const score=makeScore(on,(sound,bus,level,pan=0,note=0)=>{
+      if(sound==='Closed' || sound==='Open') weights.add(Math.round(note*20)/20);
+      if(sound.endsWith('Kick')) assert.equal(note,0);
+    },()=>{},()=>{});
+    for(;step<16*16;step++) score.playStep();
+    assert(weights.size>=3 && !weights.has(0),name+' hat weights '+[...weights]);
+  }
+});
+
+test('groove stage: every track writes its own percussion phrase, clear of the kick and clap',()=>{
+  for(const name in presets) {
+    const phrases=new Set();
+    for(let seed=0;seed<24;seed++) {
+      const bars=play(grooveOn(name,seed),12), strokes=[];
+      for(const b of [8,9]) for(const h of bars[b].hits) {
+        if(h.bus===3 && /Conga|Rim|Clave|Cowbell/.test(h.sound) && h.note>0) strokes.push((b-8)*16+h.at);
+      }
+      assert(strokes.length>=3,name+' seed '+seed+' has '+strokes.length+' strokes');
+      phrases.add(strokes.join());
+    }
+    assert(phrases.size>=16,name+' has '+phrases.size+' phrases in 24 seeds');
+  }
+});
+
+test('groove stage: the note display matches, claps are stereo, and renders do not depend on block size',()=>{
+  for(const name of ['Deep House','Afro House','Tech House']) {
+    const config=grooveOn(name,23,['drop']), events=[], beats=[];
+    let step=0;
+    const score=makeScore(config,(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false)=>{
+      events.push({bar:step>>4,step:step%16,name,bus,level,note,gate,lag,slide,pan,accent});
+    },()=>{},info=>beats.push(structuredClone(info)));
+    for(;step<6*128;step++) score.playStep();
+    for(let i=0;i<6;i++) {
+      const plan=compositionBars(configuration(),beats[i*32+19]);
+      const played=Array.from({length:8},(_,b)=>events.filter(e=>e.bar===i*8+b).map(({bar,...e})=>e));
+      assert.deepEqual(plan.map(b=>b.events),played,name+' phrase '+(i+1));
+    }
+  }
+  const rate=16000, bank=makeBank(rate,undefined,true);
+  const take=(config,mask,sizes)=>{
+    const engine=createHouser(rate,config,()=>{},bank);
+    engine.control({mask});
+    const frames=Math.round(6*rate*240/config.bpm), L=new Float32Array(frames), R=new Float32Array(frames);
+    for(let at=0,k=0;at<frames;k++) { const to=Math.min(frames,at+sizes[k%sizes.length]); engine.render(L.subarray(at,to),R.subarray(at,to)); at=to; }
+    return {L,R};
+  };
+  const match=({L,R})=>{
+    let lr=0,ll=0,rr=0;
+    for(let i=0;i<L.length;i++) { lr+=L[i]*R[i]; ll+=L[i]*L[i]; rr+=R[i]*R[i]; }
+    return lr/Math.sqrt(ll*rr);
+  };
+  const on=take(grooveOn('Piano House',21),2,[128]), off=take({...configuration('Piano House'),seed:21},2,[128]);
+  assert(match(off)>.98 && match(on)<.9,'clap left/right match '+match(on).toFixed(3)+', was '+match(off).toFixed(3));
+  assert.deepEqual(take(grooveOn('Piano House',21),511,[5,128,77,1024]).L,take(grooveOn('Piano House',21),511,[128]).L);
+});
+
+// ---- Stage 4, "sound".
+const {makeVoices,makeChorus}=require('../tools/core.cjs');
+{
+  const rate=48000, bank=makeBank(rate), step=rate*60/124/4;
+  // Second-order high-pass, for "how much of this is above 6 kHz".
+  const above=hz=>{
+    const w=2*Math.PI*hz/rate, a=Math.sin(w)/1.414, c=Math.cos(w), b0=(1+c)/2/(1+a), b1=-(1+c)/(1+a), a1=-2*c/(1+a), a2=(1-a)/(1+a);
+    let x1=0,x2=0,y1=0,y2=0;
+    return x=>{ const y=b0*x+b1*x1+b0*x2-a1*y1-a2*y2; x2=x1; x1=x; y2=y1; y1=y; return y; };
+  };
+  const note=(name,bus,on,accent,key,steps=4,cut=6000)=>{
+    const voices=makeVoices(rate,bank,on), top=above(cut), out=new Float64Array(Math.round(step*steps));
+    voices.hit(name,bus,.5,0,key,steps-1,0,accent,false,step);
+    let all=0, high=0;
+    for(let i=0;i<out.length;i++) { voices.run(.5); const x=out[i]=voices.busL[bus], y=top(x); all+=x*x; high+=y*y; }
+    return {out,share:high/all,level:all};
+  };
+
+  test('sound stage: off leaves every patch as it was; on, a harder note is brighter',()=>{
+    for(const name of ['Tines','Piano','Stab','Saw','Pluck','Strings']) {
+      assert.deepEqual(note(name,5,false,.8,62).out,(()=>{
+        const voices=makeVoices(rate,bank), out=new Float64Array(Math.round(step*4));
+        voices.hit(name,5,.5,0,62,3,0,.8,false,step);
+        for(let i=0;i<out.length;i++) { voices.run(.5); out[i]=voices.busL[5]; }
+        return out;
+      })());
+      const soft=note(name,5,true,.45,62), hard=note(name,5,true,.9,62), before=note(name,5,false,.9,62);
+      assert(hard.share>1.6*soft.share,name+' hard '+hard.share+' soft '+soft.share);
+      assert(hard.share>1.5*before.share,name+' is no brighter than before');
+      // The patch keeps its weight: within 2 dB of the old level.
+      assert(Math.abs(10*Math.log10(hard.level/before.level))<2,name+' level moved');
+    }
+    for(const name of ['Stab','Saw']) assert(note(name,5,true,.9,62).share>.02,name+' has little above 6 kHz');
+  });
+
+  test('sound stage: bass notes gain harmonics a small speaker can play, at the same pitch and weight',()=>{
+    let most=0;
+    for(const name of ['Velvet','Sub','Rubber','Pick']) {
+      const off=note(name,4,false,.6,31,4,110), on=note(name,4,true,.6,31,4,110);
+      assert(on.share>1.25*off.share,name+' above 110 Hz: '+on.share+' was '+off.share);
+      assert(Math.abs(10*Math.log10(on.level/off.level))<1.5,name+' level moved');
+      most=Math.max(most,on.share);
+    }
+    // 'Organ' on the bass bus plays the BassOrgan patch, which was already
+    // the richest bass: it gains the same layer, and stays the richest.
+    const off=note('Organ',4,false,.6,31,4,110), on=note('Organ',4,true,.6,31,4,110);
+    assert(on.share>1.04*off.share && on.share>most,'Organ above 110 Hz: '+on.share+' was '+off.share);
+    assert(Math.abs(10*Math.log10(on.level/off.level))<1.5,'Organ level moved');
+  });
+
+  test('sound stage: on the acid line an accent closes faster and a run of accents climbs',()=>{
+    const line=(on,accents)=>{
+      const voices=makeVoices(rate,bank,on), shares=[];
+      for(const accent of accents) {
+        const top=above(1500);
+        voices.hit('Acid',4,.5,0,38,1,0,accent,false,step);
+        let all=0, high=0, late=0;
+        for(let i=0;i<step*2;i++) { voices.run(.6); const x=voices.busL[4], y=top(x); all+=x*x; high+=y*y; if(i>step) late+=y*y; }
+        shares.push({share:high/all,late:late/high});
+      }
+      return shares;
+    };
+    const on=line(true,[.5,.5,.8,.8,.8,.5]), off=line(false,[.5,.5,.8,.8,.8,.5]);
+    assert(on[3].share>on[2].share*1.05 && on[4].share>on[3].share*1.03,'accents do not climb: '+on.map(x=>x.share.toFixed(3)));
+    assert(Math.abs(off[3].share/off[2].share-1)<.03,'the old line already climbed');
+    assert(on[2].late<off[2].late,'the accent does not close sooner');
+    assert(Math.abs(on[5].share/off[5].share-1)<.25,'a plain note after the run changed');
+  });
+
+  test('sound stage: the chorus widens chords, keeps mono level, and voices are not added',()=>{
+    const chorus=makeChorus(rate);
+    let dry=0, mono=0, lr=0, ll=0, rr=0;
+    for(let i=0;i<rate*4;i++) {
+      const x=Math.sin(2*Math.PI*220*i/rate)+.5*Math.sin(2*Math.PI*554.4*i/rate)+.3*Math.sin(2*Math.PI*1318*i/rate);
+      chorus.run(x);
+      const l=.84*x+.5*chorus.out[0], r=.84*x+.5*chorus.out[1];
+      dry+=x*x; mono+=(l+r)*(l+r)/4; lr+=l*r; ll+=l*l; rr+=r*r;
+    }
+    assert(Math.abs(10*Math.log10(mono/dry))<1.5,'mono level moved '+10*Math.log10(mono/dry));
+    assert(lr/Math.sqrt(ll*rr)<.97,'the sides are still alike');
+    const small=16000, smallBank=makeBank(small);
+    const play=(config,sizes)=>{
+      const engine=createHouser(small,config,()=>{},smallBank);
+      const frames=Math.round(10*small*240/config.bpm), L=new Float32Array(frames), R=new Float32Array(frames);
+      for(let at=0,k=0;at<frames;k++) { const to=Math.min(frames,at+sizes[k%sizes.length]); engine.render(L.subarray(at,to),R.subarray(at,to)); at=to; }
+      return {L,stats:engine.stats()};
+    };
+    const on={...configuration('Garage'),seed:21,stages:stages(['sound'])}, off={...configuration('Garage'),seed:21};
+    const a=play(on,[128]), b=play(off,[128]);
+    assert.deepEqual(a.stats,b.stats);
+    assert.notDeepEqual(a.L,b.L);
+    assert.deepEqual(play(on,[7,128,301,1024]).L,a.L);
+  });
+}
+
+// ---- Stage 5, "space".
+const {makeRoom,makePlate,makeThrow}=require('../tools/core.cjs');
+test('space stage: the room and the plate have unrelated sides, and the plate can ring for over three seconds',()=>{
+  const rate=32000;
+  const tail=(step,seconds)=>{
+    let seed=1, ll=0, rr=0, lr=0, e=0;
+    const env=[];
+    for(let i=0;i<rate*seconds;i++) {
+      seed^=seed<<13; seed^=seed>>>17; seed^=seed<<5;
+      const [l,r]=step(i<rate*.25?(seed|0)/2147483648*.3:0);
+      assert(Number.isFinite(l) && Number.isFinite(r));
+      if(i>rate*.03) { ll+=l*l; rr+=r*r; lr+=l*r; }
+      e+=l*l+r*r;
+      if(i%320===319) { env.push(e); e=0; }
+    }
+    for(let i=env.length-2;i>=0;i--) env[i]+=env[i+1];
+    let k=26;
+    while(k<env.length-1 && 10*Math.log10(env[k]/env[26])>-20) k++;
+    return {match:lr/Math.sqrt(ll*rr),seconds:(k-26)*.03,left:env[env.length-1]/env[26]};
+  };
+  const room=makeRoom(rate), plate=makePlate(rate), short=makePlate(rate);
+  room.decay(1.15);
+  const a=tail(x=>{ room.run(x); return room.out; },5), b=tail(x=>{ plate.run(x,.74); return plate.out; },10);
+  const c=tail(x=>{ short.run(x,.52); return short.out; },10);
+  assert(Math.abs(a.match)<.15 && Math.abs(b.match)<.15,'sides match: '+a.match+' '+b.match);
+  assert(a.seconds>.6 && a.seconds<1.6,'room '+a.seconds);
+  assert(b.seconds>3 && b.seconds<4.6,'long plate '+b.seconds);
+  assert(c.seconds>1.2 && c.seconds<2.4,'short plate '+c.seconds);
+  assert(a.left<1e-6 && b.left<1e-3,'a tail does not die away');
+});
+
+test('space stage: the throw delay answers a quarter note later, then on the other side',()=>{
+  const rate=32000, step=rate*15/120, delay=makeThrow(rate);
+  delay.time(step);
+  const peaks=[[0,0],[0,0]];
+  for(let i=0;i<step*9;i++) {
+    delay.run(i<64?Math.sin(i*.4):0);
+    for(const side of [0,1]) if(Math.abs(delay.out[side])>peaks[side][0]) peaks[side]=[Math.abs(delay.out[side]),i];
+  }
+  assert(Math.abs(peaks[0][1]-step*4)<120,'left answers at '+peaks[0][1]/step);
+  assert(Math.abs(peaks[1][1]-step*8)<240,'right answers at '+peaks[1][1]/step);
+});
+
+test('space stage: kick and bass come down, narrow styles widen, and renders do not depend on block size',()=>{
+  const rate=16000, bank=makeBank(rate);
+  const play=(config,mask,sizes,bars=10)=>{
+    const engine=createHouser(rate,config,()=>{},bank);
+    engine.control({mask});
+    const frames=Math.round(bars*rate*240/config.bpm), L=new Float32Array(frames), R=new Float32Array(frames);
+    for(let at=0,k=0;at<frames;k++) { const to=Math.min(frames,at+sizes[k%sizes.length]); engine.render(L.subarray(at,to),R.subarray(at,to)); at=to; }
+    let mid=0, side=0;
+    for(let i=0;i<frames;i++) { assert(Number.isFinite(L[i])); mid+=(L[i]+R[i])**2; side+=(L[i]-R[i])**2; }
+    return {L,R,mid,side,stats:engine.stats()};
+  };
+  for(const name of ['Tech House','Acid House','Deep House']) {
+    const off={...configuration(name),seed:21}, on={...off,stages:stages(['space'])};
+    const kick=10*Math.log10(play(on,1,[128],4).mid/play(off,1,[128],4).mid);
+    assert(kick<-1.5 && kick>-4,name+' kick moved '+kick.toFixed(2)+' dB');
+    const a=play(on,511,[128]), b=play(off,511,[128]);
+    assert.deepEqual(a.stats,b.stats);
+    if(name!=='Deep House') assert(a.side/a.mid>1.5*b.side/b.mid,name+' is no wider: '+a.side/a.mid+' was '+b.side/b.mid);
+    assert.deepEqual(play(on,511,[9,128,333,2048]).L,a.L);
+  }
+});
+
+test('space stage: the output chain clips short peaks, so the limiter takes a few dB instead of ducking the mix',()=>{
+  const rate=48000, n=rate*2;
+  const hostile=()=>{
+    let seed=7;
+    const noise=()=>((seed=Math.imul(seed,1664525)+1013904223|0)/2147483648);
+    const L=new Float32Array(n), R=new Float32Array(n);
+    for(let i=0;i<n;i++) {
+      const burst=(i%9000)<700?1:.05;
+      L[i]=burst*(1.6*Math.sin(2*Math.PI*52*i/rate)+.5*noise())+(i%12345===0?3:0);
+      R[i]=burst*1.3*Math.sin(2*Math.PI*11000*i/rate+1)-(i%7777===0?2.5:0);
+    }
+    return [L,R];
+  };
+  for(const drive of [1,4]) {
+    const chain=makeMaster(rate,true), [L,R]=hostile();
+    chain.start(drive);
+    // Uneven calls must not matter.
+    for(let at=0;at<n;) { const to=Math.min(n,at+1+(at*7)%301); chain.run(L,R,at,to,drive); at=to; }
+    let peak=0, between=0;
+    for(let i=3;i<n;i++) {
+      peak=Math.max(peak,Math.abs(L[i]),Math.abs(R[i]));
+      between=Math.max(between,Math.abs(9*(L[i-1]+L[i-2])-L[i]-L[i-3])/16,Math.abs(9*(R[i-1]+R[i-2])-R[i]-R[i-3])/16);
+    }
+    assert(peak<=ceiling*1.0001,'sample peak '+peak+' at drive '+drive);
+    assert(between<=ceiling*1.02,'peak between samples '+between+' at drive '+drive);
+    // The clipper's top is 3 dB over the ceiling. A clipped 11 kHz tone peaks
+    // higher between its samples, which is still the limiter's to hold. The
+    // chain without the knee takes 10 and 20 dB off this input.
+    const depth=chain.reduction().limiter;
+    assert(depth>2 && depth<(drive===1?4:6),'limiter took '+depth+' dB at drive '+drive);
+    const whole=makeMaster(rate,true), [L2,R2]=hostile();
+    whole.start(drive);
+    whole.run(L2,R2,0,n,drive);
+    assert.deepEqual(L2,L);
+    assert.deepEqual(R2,R);
+  }
+  // Below the knee, 3 dB under the ceiling, a sample leaves as it came. The
+  // tone is also under the glue compressor's threshold.
+  const chain=makeMaster(rate,true), L=new Float32Array(4800), R=new Float32Array(4800);
+  const tone=i=>.15*Math.sin(2*Math.PI*440*i/rate);
+  for(let i=0;i<L.length;i++) { L[i]=tone(i); R[i]=-tone(i); }
+  chain.run(L,R,0,L.length,1);
+  for(let i=chain.latency;i<L.length;i++) {
+    assert(Math.abs(L[i]-tone(i-chain.latency))<2e-6 && Math.abs(R[i]+tone(i-chain.latency))<2e-6,'audio under the knee changed at '+i);
+  }
+  assert.equal(chain.reduction().limiter,0);
+});
+
+test('space stage: with the output chain on, chord peaks are clipped on their own bus and the limiter stays near 3 dB',()=>{
+  const rate=16000, bank=makeBank(rate);
+  const deepest=(config,mask,bars=12)=>{
+    let most=0;
+    const engine=createHouser(rate,config,info=>{ if(info.limiter>most) most=info.limiter; },bank);
+    engine.control({mask});
+    const L=new Float32Array(128), R=new Float32Array(128);
+    for(let at=0,frames=Math.round(bars*rate*240/config.bpm);at<frames;at+=128) engine.render(L,R);
+    return most;
+  };
+  // A fixed gain into the chain, so the test does not move with the
+  // loudness table.
+  for(const name of ['Piano House','Tech House','Deep House']) {
+    const before={...configuration(name),seed:21,vocal:'Off',drive:6.5,stages:stages(['master','sound'])};
+    const after={...before,stages:stages(['master','sound','space'])};
+    const was=deepest(before,511), now=deepest(after,511);
+    assert(was>4,name+' asked only '+was.toFixed(1)+' dB of the limiter before');
+    assert(now>1 && now<3.4,name+' full mix: limiter '+now.toFixed(1)+' dB');
+  }
+  // The piano's chords alone asked almost 6 dB on every hard hit.
+  const piano={...configuration('Piano House'),seed:21,vocal:'Off',drive:6.5,stages:stages(['master','sound'])};
+  assert(deepest(piano,32)>4.5);
+  assert(deepest({...piano,stages:stages(['master','sound','space'])},32)<3);
+});
+
+// ---- Stage 6, "harmony".
+{
+  const on=(name,seed,extra=[])=>({...configuration(name),seed,stages:stages(['harmony',...extra])});
+  const record=(config,bars)=>{
+    const events=[], beats=[];
+    let step=0;
+    const score=makeScore(config,(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false)=>{
+      events.push({at:step,bar:step>>4,step:step%16,name,bus,level,note,gate,lag,slide,pan,accent});
+    },()=>{},info=>beats.push(structuredClone(info)));
+    for(;step<bars*16;step++) score.playStep();
+    return {events,beats};
+  };
+
+  test('harmony stage: chords come from the style\'s book, four notes in range, moving by small steps',()=>{
+    for(const name in presets) for(const seed of [1,21,77]) {
+      const {beats}=record(on(name,seed),64);
+      const chords=beats.filter((_,i)=>i%4===0).map(b=>b.notes);
+      const kinds=new Set();
+      let total=0, count=0;
+      chords.forEach((notes,i)=>{
+        assert.equal(notes.length,4,name);
+        assert(notes.every((n,k)=>n>=48 && n<=80 && (!k || n>notes[k-1])),name+' '+notes);
+        kinds.add(notes.map(n=>n%12).join());
+        if(i && presets[name].harmony!=='Parallel') {
+          const moved=notes.reduce((sum,n,k)=>sum+Math.abs(n-chords[i-1][k]),0);
+          assert(moved<=30,name+' seed '+seed+' jumps '+moved+' semitones between chords');
+          if(moved) { total+=moved; count++; }
+        }
+      });
+      // Under three semitones a voice on an average change.
+      assert(!count || total/count<12,name+' seed '+seed+' moves '+total/count+' semitones a change');
+    }
+    // Chromatic writing is really there: over many seeds some chord has a
+    // note outside the scale.
+    const outside=name=>{
+      const config=configuration(name), scale={Minor:[0,2,3,5,7,8,10],Major:[0,2,4,5,7,9,11],Dorian:[0,2,3,5,7,9,10],Mixolydian:[0,2,4,5,7,9,10],Phrygian:[0,1,3,5,7,8,10]}[config.scale];
+      let count=0;
+      for(let seed=0;seed<12;seed++) for(const b of record(on(name,seed),32).beats) {
+        if(b.notes.some(n=>!scale.includes(((n-config.tonic)%12+12)%12))) { count++; break; }
+      }
+      return count;
+    };
+    assert(outside('Deep House')+outside('Garage')+outside('Relaxing Party')>0);
+  });
+
+  test('harmony stage: stabs are shaped, some chords arrive early, and the bass walks',()=>{
+    let pushed=0, changes=0, shaped=0, stabs=0, other=0, bassNotes=0, ghosts=0;
+    for(const name of ['Deep House','Piano House','Garage','Party','Beach']) for(const seed of [3,21,50]) {
+      const {events,beats}=record(on(name,seed,['drop']),96);
+      const byStep=new Map();
+      for(const e of events) if(e.bus===5) (byStep.get(e.at)??byStep.set(e.at,[]).get(e.at)).push(e);
+      for(const [at,list] of byStep) if(list.length>2 && beats[at>>2].section!=='Build') {
+        stabs++;
+        const levels=list.map(e=>e.level);
+        if(Math.max(...levels)>1.1*Math.min(...levels)) shaped++;
+        // The loudest note is never the lowest one.
+        const low=list.reduce((a,e)=>e.note<a.note?e:a);
+        if(list.length>3) assert(low.level<Math.max(...levels),name);
+      }
+      for(let b=0;b<95;b++) {
+        const here=beats[b*4].notes.map(n=>n%12).sort().join(), next=beats[b*4+4].notes.map(n=>n%12).sort().join();
+        if(here===next) continue;
+        changes++;
+        if([...byStep].some(([at,list])=>at>>4===b && at%16>=12 && list.length>2 && list.map(e=>e.note%12).sort().join()===next)) pushed++;
+      }
+      for(const e of events) if(e.bus===4) {
+        bassNotes++;
+        const d=((e.note-beats[e.at>>2].bass)%12+12)%12;
+        if(d!==0 && d!==7) other++;
+        if(e.gate<.5) ghosts++;
+      }
+    }
+    assert(shaped/stabs>.9,'shaped '+shaped+' of '+stabs);
+    assert(pushed/changes>.08 && pushed/changes<.5,'pushed '+pushed+' of '+changes);
+    assert(other/bassNotes>.1 && other/bassNotes<.4,'bass off the root and fifth: '+other/bassNotes);
+    assert(ghosts>0,'no ghost notes');
+  });
+
+  test('harmony stage: the hook starts as a cell, grows at the drop, and repeats with one change',()=>{
+    for(const name of ['Deep House','Piano House','Beach','Party']) for(const seed of [5,21]) {
+      const {events,beats}=record(on(name,seed,['drop']),96);
+      const drop=beats.findIndex(b=>b.section==='Drop')/4, hookAt=beats.findIndex(b=>b.section==='Hook')/4;
+      assert(drop>0 && hookAt>=0,name);
+      const unit=b=>events.filter(e=>e.bus===6 && e.bar>=b && e.bar<b+2 && e.pan===-0.065).map(e=>(e.at-b*16)+':'+e.note);
+      const before=unit(hookAt), after=unit(drop+2);
+      assert(before.length>=2 && before.length<=4,name+' cell has '+before.length+' notes');
+      assert(after.length>before.length,name+' drop hook '+after.length+' against '+before.length);
+      // Second unit of the hook phrase: nearly the first, not exactly it.
+      const second=unit(hookAt+2), shared=second.filter(n=>before.includes(n)).length;
+      assert(shared>=1 && (shared<before.length || second.length!==before.length),name+' seed '+seed+': '+before+' / '+second);
+    }
+  });
+
+  test('harmony stage: the note display still matches what is played',()=>{
+    for(const name of ['Deep House','Tech House','Garage']) {
+      const config=on(name,23,['drop','groove']), {events,beats}=record(config,48);
+      for(let i=0;i<6;i++) {
+        const plan=compositionBars(configuration(),beats[i*32+19]);
+        const played=Array.from({length:8},(_,b)=>events.filter(e=>e.bar===i*8+b).map(({bar,at,...e})=>e));
+        assert.equal(JSON.stringify(plan.map(b=>b.events)),JSON.stringify(played),name+' phrase '+(i+1));
+      }
+    }
+    // The harmony stage alone also travels with the record.
+    const alone=on('Piano House',9), {events,beats}=record(alone,16);
+    const plan=compositionBars(configuration(),beats[19]);
+    assert.equal(JSON.stringify(plan.map(b=>b.events)),JSON.stringify(Array.from({length:8},(_,b)=>events.filter(e=>e.bar===b).map(({bar,at,...e})=>e))));
+  });
+}
+
+// ---- Stage 7, "vocals".
+{
+  const {polishVoice,recordingMarks,recordingMap,studioBank,studioSet}=require('../tools/core.cjs');
+  const on=(name,seed,extra=[],more={})=>({...configuration(name),seed,...more,stages:stages(['vocals',...extra])});
+  const record=(config,bars)=>{
+    const events=[], beats=[];
+    let step=0;
+    const score=makeScore(config,(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false,take)=>{
+      events.push({at:step,bar:step>>4,step:step%16,name,bus,level,note,gate,lag,slide,pan,accent,...(take?{take}:null)});
+    },()=>{},info=>beats.push(structuredClone(info)));
+    for(;step<bars*16;step++) score.playStep();
+    return {events,beats};
+  };
+  // Sung level as tools/annotate.cjs measures it.
+  const sungLevel=x=>{
+    const frame=220, n=Math.floor(x.length/frame), energy=[];
+    for(let i=0;i<n;i++) { let e=0; for(let j=i*frame;j<(i+1)*frame;j++) e+=x[j]*x[j]; energy.push(e/frame); }
+    const smooth=energy.map((_,i)=>{ let e=0, c=0; for(let j=Math.max(0,i-2);j<=Math.min(n-1,i+2);j++) { e+=energy[j]; c++; } return e/c; });
+    const peak=Math.max(...smooth);
+    let sum=0, count=0;
+    for(let i=0;i<n;i++) if(smooth[i]>peak*1e-3) { sum+=energy[i]; count++; }
+    return 10*Math.log10(sum/count);
+  };
+
+  test('vocals stage: every clip has marks, and polishing brings the clips to one level',()=>{
+    const marks=recordingMarks(), map=recordingMap(), bank=studioBank();
+    assert.deepEqual(Object.keys(marks).sort(),Object.keys(map).sort());
+    const before=[], after=[];
+    let i=0;
+    for(const id in map) {
+      const [last,level,ess]=marks[id];
+      assert(last>=0 && last<map[id].steps && level<-5 && level>-30 && ess>=0,id);
+      if(i++%6) continue;
+      const clip=bank[id].left, done=polishVoice(clip,level);
+      assert.equal(done.length,clip.length);
+      let peak=0;
+      for(const v of done) { assert(Number.isFinite(v)); peak=Math.max(peak,Math.abs(v)); }
+      assert(peak<=.981,id+' peaks at '+peak);
+      before.push(sungLevel(clip)); after.push(sungLevel(done));
+    }
+    const spread=list=>Math.max(...list)-Math.min(...list);
+    assert(spread(before)>3.5,'the clips were already level: '+spread(before));
+    assert(spread(after)<2.5,'after polishing the clips are '+spread(after)+' dB apart');
+    // A vowel followed by a burst of hiss: the hiss comes down at least 2 dB
+    // more than the vowel does.
+    const voice=new Float32Array(44100);
+    let seed=7;
+    for(let i=0;i<voice.length;i++) {
+      seed^=seed<<13; seed^=seed>>>17; seed^=seed<<5;
+      const vowel=i<22050, n=(seed|0)/2147483648;
+      voice[i]=vowel?.2*Math.sin(2*Math.PI*220*i/44100)+.1*Math.sin(2*Math.PI*880*i/44100):(i<33075?.25*(n-(voice[i-1]||0)*.9):0);
+    }
+    const done=polishVoice(voice,-17), power=(x,a,b)=>{ let p=0; for(let i=a;i<b;i++) p+=x[i]*x[i]; return 10*Math.log10(p/(b-a)); };
+    const vowel=power(done,4410,17640)-power(voice,4410,17640), hiss=power(done,24255,30870)-power(voice,24255,30870);
+    assert(hiss<vowel-2,'hiss '+hiss.toFixed(1)+' dB, vowel '+vowel.toFixed(1)+' dB');
+  });
+
+  test('vocals stage: the hook line is timed to land its last word on the first drop',()=>{
+    const marks=recordingMarks();
+    for(const delivery of ['Hook','Chops','Sparse']) {
+      let landed=0, drops=0, thin=0, doubled=0;
+      for(const name of ['Deep House','Piano House','Garage','Tech House','Beach','Party']) for(const seed of [2,21,60]) {
+        const config=on(name,seed,['drop'],{delivery}), {events,beats}=record(config,64);
+        const drop=beats.findIndex(b=>b.section==='Drop')>>2;
+        if(drop<=0) continue;
+        drops++;
+        const sung=events.filter(e=>e.bus===8 && e.take);
+        if(sung.some(e=>!e.take.thin && Math.abs(e.at+e.lag*config.bpm/15+marks[e.take.id][0]-drop*16)<.01)) landed++;
+        // Stutters come before the landing line, in the build, and are short.
+        for(const e of sung) if(e.take.thin) {
+          thin++;
+          assert(beats[e.at>>2].section==='Build' && e.gate<4,name+' stutter at bar '+(e.bar+1));
+        }
+        doubled+=sung.filter(e=>e.take.double).length;
+        assert(sung.every(e=>!e.take.double || ['Hook','Drop','Lift','Build'].includes(beats[e.at>>2].section)),name);
+      }
+      if(delivery==='Sparse') assert(!landed && !thin,'a sparse delivery was edited');
+      else {
+        assert(landed>=drops/2,delivery+': '+landed+' of '+drops+' first drops');
+        assert(thin>0 && doubled>0,delivery);
+      }
+    }
+    // Off, nothing is doubled or cut.
+    const plain=record({...configuration('Deep House'),seed:21},64).events.filter(e=>e.bus===8 && e.take);
+    assert(plain.length && plain.every(e=>!e.take.double && !e.take.thin));
+  });
+
+  test('vocals stage: the note display matches, and the voice renders the same at any block size',()=>{
+    const config=on('Deep House',21,['drop']), {events,beats}=record(config,48);
+    for(let i=0;i<6;i++) {
+      const plan=compositionBars(configuration(),beats[i*32+19]);
+      const played=Array.from({length:8},(_,b)=>events.filter(e=>e.bar===i*8+b).map(({bar,at,take,...e})=>e));
+      assert.equal(JSON.stringify(plan.map(b=>b.events)),JSON.stringify(played),'phrase '+(i+1));
+    }
+    const rate=16000, bank={...makeBank(rate,studioBank(config))};
+    const play=(sizes,mask)=>{
+      const engine=createHouser(rate,config,()=>{},bank);
+      engine.control({mask});
+      const frames=Math.round(24*rate*240/config.bpm), L=new Float32Array(frames), R=new Float32Array(frames);
+      for(let at=0,k=0;at<frames;k++) { const to=Math.min(frames,at+sizes[k%sizes.length]); engine.render(L.subarray(at,to),R.subarray(at,to)); at=to; }
+      return {L,R};
+    };
+    const a=play([128],256), b=play([11,128,517,4096],256);
+    let energy=0, apart=0, same=true;
+    for(let i=0;i<a.L.length;i++) { assert(Number.isFinite(a.L[i])); energy+=a.L[i]**2; apart+=(a.L[i]-a.R[i])**2; if(a.L[i]!==b.L[i]) same=false; }
+    assert(energy>0,'no voice');
+    assert(apart>0,'the doubled lines are not wider than the centre');
+    assert(same,'block size changes the voice');
+  });
+}
+
+// ---- Stage 8, "form".
+{
+  const {planSet,studioBank}=require('../tools/core.cjs');
+  const on=(name,seed,extra=[],more={})=>({...configuration(name),seed,...more,stages:stages(['form',...extra])});
+  const record=(config,bars,plan)=>{
+    const events=[], beats=[];
+    let step=0;
+    const score=makeScore(config,(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false)=>{
+      events.push({at:step,bar:step>>4,step:step%16,name,bus,level,note,gate,lag,slide,pan,accent});
+    },()=>{},info=>beats.push(structuredClone(info)));
+    if(plan) score.control({dj:planSet(config,{},plan)});
+    for(;step<bars*16;step++) score.playStep();
+    return {events,beats,bar:b=>beats[b*4]};
+  };
+
+  test('form stage: the main breakdown lasts 16 or 24 bars and the second pass plays a bigger drop',()=>{
+    for(const name of Object.keys(presets)) for(const seed of [3,21]) {
+      const config=on(name,seed,['drop','groove','harmony']), {events,beats,bar}=record(config,144);
+      const kick=new Set(events.filter(e=>e.bus===0 && e.name.endsWith('Kick')).map(e=>e.bar));
+      // Kickless stretches that hold a breakdown, in bars.
+      const runs=[];
+      for(let b=0,from=-1;b<=144;b++) {
+        const quiet=b<144 && !kick.has(b);
+        if(quiet && from<0) from=b;
+        if(!quiet && from>=0) { if(bar(from).section==='Break') runs.push({from,bars:b-from,groove:bar(from).groove}); from=-1; }
+      }
+      const main=runs.find(r=>r.groove===1), second=runs.find(r=>r.groove===2);
+      assert(main && [16,24].includes(main.bars),name+' '+seed+': main breakdown of '+main?.bars+' bars');
+      const seconds=main.bars*240/config.bpm;
+      assert(seconds>=28 && seconds<=60,name+': '+seconds.toFixed(0)+' s without a kick');
+      assert(second && second.bars===8,name+': second breakdown of '+second?.bars+' bars');
+      const quiet=beats.filter(b=>!b.beat && ['Break','Build'].includes(b.section)).length;
+      assert(quiet/144<.34,name+': '+quiet+' of 144 bars are breakdown');
+      // Every long breakdown bar is marked, so the engine does not climb early.
+      for(let b=main.from;b<main.from+main.bars-8;b++) assert(bar(b).stage.long && bar(b).section==='Break',name+' bar '+(b+1));
+      // The second drop keeps the first one's chords and adds to it.
+      const drops=beats.filter(b=>!b.beat && b.bar===1 && b.section==='Drop').map(b=>beats.indexOf(b)>>2);
+      assert(drops.length>=2,name+' has '+drops.length+' drops');
+      const [first,again]=drops, count=(from,bus)=>events.filter(e=>e.bar>=from && e.bar<from+8 && e.bus===bus).length;
+      assert(!bar(first).stage.bigger && bar(again).stage.bigger,name);
+      assert.equal(bar(again).groove,2);
+      assert.deepEqual(Array.from({length:8},(_,k)=>bar(again+k).degree),Array.from({length:8},(_,k)=>bar(first+k).degree),name+' changed its chords');
+      for(const bus of [2,5]) assert(count(again,bus)>count(first,bus),name+' bus '+bus+': '+count(again,bus)+' against '+count(first,bus));
+      assert(bar(again).stage.energy>=bar(first).stage.energy && bar(first).stage.energy>bar(first-1).stage.energy,name);
+    }
+  });
+
+  test('form stage: the note display matches through long breakdowns and the second pass',()=>{
+    for(const name of ['Deep House','Tech House','Afro House','Piano House']) {
+      const config=on(name,21,['drop','groove','harmony','vocals']), bars=128;
+      const events=[], beats=[];
+      let step=0;
+      const score=makeScore(config,(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false)=>{
+        events.push({bar:step>>4,step:step%16,name,bus,level,note,gate,lag,slide,pan,accent});
+      },()=>{},info=>beats.push(structuredClone(info)));
+      for(;step<bars*16;step++) score.playStep();
+      for(let i=0;i<bars/8;i++) {
+        const plan=compositionBars(configuration(),beats[i*32+19]);
+        const played=Array.from({length:8},(_,b)=>events.filter(e=>e.bar===i*8+b).map(({bar,...e})=>e));
+        assert.equal(JSON.stringify(plan.map(b=>b.events)),JSON.stringify(played),name+' phrase '+(i+1));
+      }
+    }
+  });
+
+  test('form stage: an Auto DJ change brings the new track in under the old one',()=>{
+    const plan={interval:72,mode:'Journey'};
+    for(const name of ['Deep House','Tech House','Beach']) {
+      const config=on(name,71,['drop']), {events,beats,bar}=record(config,120,plan);
+      const change=beats.findIndex(b=>b.restored)>>2;
+      assert(change>=40 && change%8===0,name+' changed at bar '+change);
+      const before=bar(change-1), after=bar(change+8);
+      // No old-style mix-out: the old track plays whole to its last bar.
+      assert(!beats.slice(0,change*4).some(b=>b.dj?.mixing),name);
+      assert(events.some(e=>e.bar===change-1 && e.bus===0) && events.some(e=>e.bar===change-1 && e.bus===4),name+' thinned out early');
+      // For eight bars the new track is drums without a kick.
+      const first=events.filter(e=>e.bar>=change && e.bar<change+8);
+      assert(first.length>40 && first.every(e=>e.bus>=1 && e.bus<=3),name+': '+[...new Set(first.map(e=>e.bus))]);
+      for(let b=change;b<change+8;b++) assert(bar(b).stage.mixin && bar(b).section==='Groove',name+' bar '+(b+1));
+      // The page is told which track is leaving, and only while it leaves.
+      assert.equal(bar(change).stage.from,before.scoreState.config.base);
+      assert.notEqual(bar(change).scoreState.config.base,before.scoreState.config.base);
+      assert(!('from' in after.stage) && !('from' in before.stage));
+      assert(!after.stage.mixin && events.some(e=>e.bar===change+8 && e.bus===0) && events.some(e=>e.bar===change+8 && e.bus===4),name+' kick and bass at bar nine');
+      // The tempo moves from the old track's to the new one's over those bars.
+      assert.equal(bar(change).bpm,before.bpm);
+      assert.equal(after.bpm,after.scoreState.config.bpm);
+      const tempos=beats.slice(change*4,change*4+33).map(b=>b.bpm), up=after.bpm>=before.bpm;
+      for(let i=1;i<tempos.length;i++) assert(up?tempos[i]>=tempos[i-1]:tempos[i]<=tempos[i-1],name+' tempo');
+      // The note display shows the same thinned phrase.
+      const shown=compositionBars(configuration(),bar(change+2));
+      const played=Array.from({length:8},(_,b)=>events.filter(e=>e.bar===change+b).map(({bar,at,...e})=>e));
+      assert.equal(JSON.stringify(shown.map(b=>b.events)),JSON.stringify(played),name);
+    }
+  });
+
+  test('form stage: the old track sounds on under the new one, the same at any block size',()=>{
+    const config=on('Deep House',71,['drop','master']), rate=11025, bank={...makeBank(rate,studioBank(config))};
+    const play=(sizes,mask,form=true)=>{
+      const s=form?config:{...config,stages:stages(['drop','master'])};
+      let change=-1, bars=0;
+      const engine=createHouser(rate,s,info=>{ if(!info.beat) { if(info.restored && change<0) change=bars; bars++; } },bank);
+      engine.control({dj:planSet(s,{},{interval:72,mode:'Journey'}),mask});
+      const L=[], R=[], marks=[];
+      for(let k=0;change<0 || bars<change+18;k++) {
+        const n=sizes[k%sizes.length], l=new Float32Array(n), r=new Float32Array(n), had=bars;
+        engine.render(l,r); L.push(l); R.push(r);
+        if(k>40000) assert.fail('no change');
+      }
+      const all=new Float32Array(L.reduce((a,b)=>a+b.length,0));
+      let at=0; for(const l of L) { all.set(l,at); at+=l.length; }
+      return {all,change};
+    };
+    const power=(x,from,to)=>{ let p=0; for(let i=Math.round(from);i<Math.round(to);i++) p+=x[i]*x[i]; return p/(to-from); };
+    // The new track writes no kick and no bass for eight bars; what is heard
+    // there is the old one. The kick never stops across the change.
+    for(const mask of [1,16]) {
+      const {all,change}=play([512],mask), bar=rate*240/config.bpm, start=change*bar;
+      for(const v of all) assert(Number.isFinite(v));
+      const old=power(all,start-4*bar,start);
+      for(let b=0;b<7;b+=2) assert(power(all,start+b*bar,start+(b+2)*bar)>.2*old,'bus mask '+mask+' fell silent in blend bar '+(b+1));
+    }
+    const a=play([128],511).all, b=play([37,128,1024,333],511).all;
+    let same=true;
+    for(let i=0;i<Math.min(a.length,b.length);i++) if(a[i]!==b[i]) { same=false; break; }
+    assert(same,'block size changes a blend');
+  });
+}
+
+// ---- Stage 9, each part on its own switch.
+{
+  const core=require('../tools/core.cjs');
+  const {makeVoices,studioBank}=core;
+  const engineTake=(config,bars,sizes=[128],mask=511,rate=16000)=>{
+    const bank={...makeBank(rate,studioBank(config),!!config.stages.groove)};
+    const engine=createHouser(rate,config,()=>{},bank);
+    if(mask!==511) engine.control({mask});
+    const frames=Math.round(bars*rate*240/config.bpm), L=new Float32Array(frames), R=new Float32Array(frames);
+    for(let at=0,k=0;at<frames;k++) { const to=Math.min(frames,at+sizes[k%sizes.length]); engine.render(L.subarray(at,to),R.subarray(at,to)); at=to; }
+    return {L,R};
+  };
+  const same=(a,b)=>{ for(let i=0;i<a.length;i++) if(a[i]!==b[i]) return false; return true; };
+  const finite=x=>{ for(const v of x) if(!Number.isFinite(v)) return false; return true; };
+
+  test('patches stage: five new sounds, each close in level to the one it stands in for',()=>{
+    const rate=44100, bank=makeBank(rate), step=rate*60/124/4;
+    const note=(name,bus,key,accent,seconds=.5)=>{
+      const v=makeVoices(rate,bank,false);
+      v.hit(name,bus,.5,0,key,seconds*rate/step,0,accent,false,step);
+      const out=new Float32Array(Math.round(seconds*rate));
+      for(let i=0;i<out.length;i++) { v.run(.5); out[i]=v.busL[bus]; }
+      assert(finite(out),name);
+      return out;
+    };
+    const level=(x,from=0,to=x.length)=>{ let p=0; for(let i=from;i<to;i++) p+=x[i]*x[i]; return 10*Math.log10(p/(to-from)); };
+    const top=(x,hz,from=0,to=x.length)=>{ const pole=Math.exp(-2*Math.PI*hz/rate); let low=0, p=0, all=0; for(let i=from;i<to;i++) { low=pole*low+(1-pole)*x[i]; p+=(x[i]-low)**2; all+=x[i]*x[i]; } return p/all; };
+    for(const [old,fresh,bus,key] of [['Saw','Unison',5,62],['Tines','Rhodes',5,62],['Sub','Reese',4,36],['Rubber','FM',4,36],['Organ','M1',4,38]]) {
+      const apart=level(note(fresh,bus,key,.8))-level(note(old,bus,key,.8));
+      assert(Math.abs(apart)<2.5,fresh+' is '+apart.toFixed(1)+' dB from '+old);
+    }
+    // The tine's pickup barks: a hard note is brighter than a soft one.
+    assert(top(note('Rhodes',5,62,1),3000)>1.15*top(note('Rhodes',5,62,.45),3000),'Rhodes');
+    // The FM bass has a bright attack that is gone a fifth of a second later.
+    const fm=note('FM',4,36,.9,.4);
+    assert(top(fm,300,0,rate*.04)>2*top(fm,300,rate*.25,rate*.35),'FM');
+    // The Reese beats: its level moves by more than 2 dB over two seconds.
+    const reese=note('Reese',4,33,.8,2.4), frames=[];
+    for(let i=rate*.2;i+rate*.1<=reese.length;i+=rate*.1) frames.push(level(reese,Math.round(i),Math.round(i+rate*.1)));
+    assert(Math.max(...frames)-Math.min(...frames)>2,'Reese moves '+(Math.max(...frames)-Math.min(...frames)).toFixed(1)+' dB');
+    // Three saws hold their level where the old saw patch fades.
+    const hold=x=>level(x,rate*.8,rate*.9)-level(x,rate*.1,rate*.2);
+    assert(hold(note('Unison',5,62,.8,1))>hold(note('Saw',5,62,.8,1)),'Unison');
+  });
+
+  test('patches stage: only the styles with a new sound change, at any block size',()=>{
+    const with_=(name,on)=>({...configuration(name),seed:21,vocal:'Off',stages:stages(on?['sound','patches']:['sound'])});
+    for(const name of ['Tech House','Deep House','Piano House','Garage']) {
+      const a=engineTake(with_(name,true),8), b=engineTake(with_(name,false),8);
+      assert(finite(a.L) && !same(a.L,b.L),name+' did not change');
+    }
+    assert(same(engineTake(with_('Afro House',true),8).L,engineTake(with_('Afro House',false),8).L),'Afro House has no new sound');
+    const a=engineTake(with_('Tech House',true),8), b=engineTake(with_('Tech House',true),8,[61,512,2048]);
+    assert(same(a.L,b.L) && same(a.R,b.R),'block size');
+  });
+
+  const trace=(config,bars)=>{
+    const events=[], beats=[];
+    let step=0;
+    const score=makeScore(config,(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false,take)=>{
+      events.push({at:step,bar:step>>4,step:step%16,name,bus,level,note,gate,lag,slide,pan,accent,...(take?{take}:null)});
+    },()=>{},info=>beats.push(structuredClone(info)));
+    for(;step<bars*16;step++) score.playStep();
+    return {events,beats};
+  };
+  const shown=(config,beats,events,phrases)=>{
+    for(let i=0;i<phrases;i++) {
+      const plan=compositionBars(configuration(),beats[i*32+19]);
+      const played=Array.from({length:8},(_,b)=>events.filter(e=>e.bar===i*8+b).map(({bar,at,take,...e})=>e));
+      assert.equal(JSON.stringify(plan.map(b=>b.events)),JSON.stringify(played),config.base+' phrase '+(i+1));
+    }
+  };
+
+  test('vocalkey stage: the song takes its vocal\'s key and keeps clear of the sung notes',()=>{
+    const marks=core.recordingMarks();
+    let moved=0, avoided=0;
+    for(const name of Object.keys(presets)) for(const seed of [21,71]) {
+      const plain={...configuration(name),seed,stages:stages(['drop','harmony','vocals'])};
+      const config={...plain,stages:stages(['drop','harmony','vocals','vocalkey'])};
+      const set=core.studioSet(plain), led=core.vocalKey(config);
+      assert.equal(core.vocalKey(plain),plain);
+      assert.equal(led.tonic,((plain.tonic-set.shift)%12+12)%12,name);
+      assert.equal(core.studioSet(led).id,set.id);
+      assert.equal(core.studioSet(led).shift,0);
+      assert.equal(core.vocalKey(led),led,'not settled');
+      if(led.tonic!==plain.tonic) moved++;
+      const count=(config)=>{
+        const {events,beats}=trace(config,64);
+        assert(beats.every(b=>b.tonic===core.vocalKey(config).tonic),name+' reports another key');
+        let clashes=0;
+        for(const line of events.filter(e=>e.bus===8 && e.take && !e.take.thin)) {
+          if(config.stages.vocalkey) assert.equal(line.take.shift,0,name+' still shifts its vocal');
+          const notes=marks[line.take.id][3], sung=pc=>+notes[((pc-line.take.shift)%12+12)%12];
+          for(const e of events) if(e.bus>=5 && e.bus<=7 && e.note && e.at>=line.at && e.at<line.at+Math.ceil(line.gate)+1) {
+            const pc=e.note%12;
+            if(sung(pc)<3 && (sung(pc+1)>=6 || sung(pc+11)>=6)) clashes++;
+          }
+        }
+        if(config.stages.vocalkey) shown(config,beats,events,8);
+        return clashes;
+      };
+      avoided+=count(plain);
+      assert.equal(count(config),0,name+' '+seed+' plays a note a semitone from the singer');
+    }
+    assert(moved>=6,'only '+moved+' of 24 songs changed key');
+    assert(avoided>0,'there was nothing to avoid');
+  });
+
+  test('chops stage: syllables of the hook play a rhythm where the singer is silent',()=>{
+    const marks=core.recordingMarks();
+    for(const name of ['Tech House','Deep House','Garage','Piano House']) {
+      const config={...configuration(name),seed:21,stages:stages(['drop','vocals','chops'])}, {events,beats}=trace(config,64);
+      const chops=events.filter(e=>e.take?.chop), lines=events.filter(e=>e.bus===8 && !e.take?.chop);
+      assert(chops.length>12,name+' has '+chops.length+' chops');
+      const id=core.studioSet(config).call[0];
+      for(const e of chops) {
+        const section=beats[e.at>>2].section;
+        assert(['Drop','Lift'].includes(section) || config.delivery==='Chops' && ['Hook','Response'].includes(section),name+' chops in '+section);
+        assert.equal(e.take.id,id);
+        assert(marks[id][4].includes(e.take.chop[0]) && [0,12,7,-5].includes(e.take.chop[1]),name);
+        assert(e.gate>0 && e.gate<=1.8);
+        // No chop starts while a line is still being sung.
+        assert(!lines.some(l=>e.at>=l.at && e.at<l.at+l.gate-1),name+' chops over a line at bar '+(e.bar+1));
+      }
+      assert.equal(trace({...config,stages:stages(['drop','vocals'])},64).events.filter(e=>e.take?.chop).length,0);
+      shown(config,beats,events,8);
+    }
+    // In the engine: the voice stem gains sound in a bar that has only chops,
+    // stays finite, and is the same at any block size.
+    const config={...configuration('Tech House'),seed:21,stages:stages(['drop','vocals','chops'])}, {events}=trace(config,24);
+    const only=[...new Set(events.filter(e=>e.take?.chop).map(e=>e.bar))].find(b=>!events.some(e=>e.bus===8 && !e.take?.chop && e.at+e.gate>b*16 && e.at<b*16+16));
+    assert(only!==undefined,'no bar with chops alone');
+    const a=engineTake(config,24,[128],256), b=engineTake(config,24,[53,128,999],256), off=engineTake({...config,stages:stages(['drop','vocals'])},24,[128],256);
+    const bar=16000*240/config.bpm, power=x=>{ let p=0; for(let i=Math.round(only*bar);i<Math.round((only+1)*bar);i++) p+=x[i]*x[i]; return p; };
+    assert(finite(a.L) && finite(a.R));
+    assert(power(a.L)>100*power(off.L)+1e-6,'the chops are not heard');
+    assert(same(a.L,b.L) && same(a.R,b.R),'block size');
+  });
+
+  test('harmonies stage: a third above and below at the singer\'s vowels, made a piece at a time',()=>{
+    const pitch=core.recordingPitch(), map=core.recordingMap(), bank=studioBank();
+    assert.deepEqual(Object.keys(pitch).sort(),Object.keys(map).sort());
+    const id='e_125-4', x=bank[id].left, root=4;
+    assert(Math.abs((pitch[id].length>>1)*441-x.length)<4410,'the pitch track does not span the clip');
+    const up=core.voiceHarmony(x,pitch[id],root,2), down=core.voiceHarmony(x,pitch[id],root,-2);
+    assert(finite(up) && finite(down) && up.length===x.length);
+    // Pitch by autocorrelation over 40 ms at the middle of each voiced stretch.
+    const hz=(y,at)=>{
+      let best=0, lag=0;
+      for(let l=60;l<600;l++) { let xy=0, a=0, b=0; for(let j=0;j<1764;j++) { xy+=y[at+j]*y[at+j+l]; a+=y[at+j]**2; b+=y[at+j+l]**2; } const r=xy/Math.sqrt(a*b+1e-12); if(r>best+.02) { best=r; lag=l; } }
+      return best>.7?44100/lag:0;
+    };
+    let thirds=0, tried=0;
+    for(let k=20;k+30<pitch[id].length>>1;k+=10) {
+      if(!parseInt(pitch[id].substr(2*k,2),16) || !parseInt(pitch[id].substr(2*k+8,2),16)) continue;
+      const at=k*441, a=hz(x,at), b=hz(up,at), c=hz(down,at);
+      if(!a || !b || !c) continue;
+      tried++;
+      const above=12*Math.log2(b/a), below=12*Math.log2(a/c);
+      if(above>2.4 && above<4.6 && below>2.4 && below<4.6) thirds++;
+    }
+    assert(tried>=5 && thirds>=.8*tried,thirds+' of '+tried+' places are a third apart');
+    // The vowels stay: the share of energy from 1 to 4 kHz moves by under a quarter.
+    const share=y=>{ const a=Math.exp(-2*Math.PI*1000/44100), b=Math.exp(-2*Math.PI*4000/44100); let l1=0, l2=0, mid=0, all=0; for(const v of y) { l1=a*l1+(1-a)*v; l2=b*l2+(1-b)*v; mid+=(l2-l1)**2; all+=v*v; } return mid/all; };
+    for(const y of [up,down]) assert(Math.abs(share(y)/share(x)-1)<.25,'vowels moved: '+share(y)/share(x));
+    // Made in pieces it is the same, and each piece is finished when given.
+    const voice=core.voiceHarmonist(x,pitch[id],root,2);
+    for(let from=0;from<x.length;) { const to=voice.advance(from?700:8192); for(let i=from;i<to;i++) assert.equal(voice.out[i],up[i]); from=to; }
+    // In the score only lines at a peak, or the one into the drop, are joined.
+    const config={...configuration('Deep House'),seed:21,stages:stages(['drop','vocals','harmonies'])}, {events,beats}=trace(config,64);
+    const joined=events.filter(e=>e.take?.harmony);
+    assert(joined.length>0);
+    for(const e of joined) assert(['Drop','Lift','Build'].includes(beats[e.at>>2].section) && !e.take.thin);
+    // In the engine the voice is wider and louder there, finite, and the same at any block size.
+    const a=engineTake(config,32,[128],256), b=engineTake(config,32,[41,128,777],256), off=engineTake({...config,stages:stages(['drop','vocals'])},32,[128],256);
+    const first=joined[0], bar=16000*240/config.bpm, from=Math.round(first.at/16*bar), to=Math.round(from+Math.min(first.gate,16)/16*bar);
+    const power=x=>{ let p=0; for(let i=from;i<to;i++) p+=x[i]*x[i]; return p; };
+    assert(finite(a.L) && finite(a.R));
+    assert(power(a.L)>1.02*power(off.L) && power(a.R)>1.02*power(off.R),'no harmony heard');
+    assert(same(a.L,b.L) && same(a.R,b.R),'block size');
+  });
+
+  test('vocoder stage: the chord speaks the answering lines',()=>{
+    const rate=44100, waves=makeBank(rate).waves, clip=studioBank()['gm-0'].left;
+    const vocoder=core.makeVocoder(rate,waves);
+    vocoder.chord([57,60,64]);
+    const out=new Float32Array(clip.length+rate/2);
+    for(let i=0;i<out.length;i++) out[i]=vocoder.run(clip[i]||0);
+    assert(finite(out));
+    const level=(x,from,to)=>{ let p=0; for(let i=from;i<to;i++) p+=x[i]*x[i]; return 10*Math.log10(p/(to-from)+1e-20); };
+    assert(Math.abs(level(out,0,clip.length)-level(clip,0,clip.length))<3,'vocoded level is '+(level(out,0,clip.length)-level(clip,0,clip.length)).toFixed(1)+' dB off');
+    // With no voice the chord is silent, a quarter of a second after the last word.
+    assert(level(out,clip.length+rate/4,out.length)<-70,'the chord sounds on its own');
+    // The chord's pitch is in the result: strong at 220 Hz, the lowest note.
+    const tone=(x,hz)=>{ let a=0, b=0; for(let i=0;i<rate;i++) { a+=x[i+rate/2]*Math.sin(2*Math.PI*hz*i/rate); b+=x[i+rate/2]*Math.cos(2*Math.PI*hz*i/rate); } return a*a+b*b; };
+    assert(tone(out,220)>20*tone(out,233),'no chord in the voice');
+    // In the engine only Response and Dub change, at any block size.
+    const config={...configuration('Deep House'),seed:21,stages:stages(['drop','vocoder'])}, plain={...config,stages:stages(['drop'])};
+    const sections=trace(plain,48).beats.filter(b=>!b.beat).map(b=>b.section);
+    const a=engineTake(config,48,[128],256), b=engineTake(config,48,[47,128,1500],256), off=engineTake(plain,48,[128],256);
+    const bar=16000*240/config.bpm;
+    let changed=0, kept=0;
+    for(let k=0;k<47;k++) {
+      // Leave out a bar whose neighbour is the other kind: tails and the fade.
+      const robot=s=>s==='Response' || s==='Dub';
+      if(robot(sections[k])!==robot(sections[k+1]) || k && robot(sections[k])!==robot(sections[k-1])) continue;
+      let differs=false, sound=false;
+      for(let i=Math.round(k*bar);i<Math.round((k+1)*bar);i++) { if(off.L[i]) sound=true; if(a.L[i]!==off.L[i]) { differs=true; break; } }
+      if(robot(sections[k])) { if(differs) changed++; } else { assert(!differs,'bar '+(k+1)+' ('+sections[k]+') changed'); if(sound) kept++; }
+    }
+    assert(changed>0 && kept>0,changed+' changed, '+kept+' kept');
+    assert(finite(a.L) && same(a.L,b.L) && same(a.R,b.R),'block size');
+  });
+}

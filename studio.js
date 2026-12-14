@@ -66,6 +66,15 @@ function studioSet(s) {
   return near[hash%near.length]||sets[0];
 }
 
+// The "vocalkey" stage: the song takes the key of its vocal, so the recording
+// plays at the pitch it was sung at. The session is fixed with it, because a
+// different key would choose a different one.
+function vocalKey(s) {
+  if(s.stages?.vocalkey===false || s.vocal!=='Studio') return s;
+  const set=studioSet(s);
+  return set.shift || s.sessionId!==set.id ? {...s,tonic:((s.tonic-set.shift)%12+12)%12,sessionId:set.id} : s;
+}
+
 // Decoding and allocation stay off the audio thread. No network request is
 // necessary, even in the standalone file. A bounce needs just the chosen set.
 function studioBank(s) {

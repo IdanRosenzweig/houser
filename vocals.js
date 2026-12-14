@@ -249,7 +249,137 @@ function vocalPlan(s,section,b,bar,loopBars,cue=false,state={turn:0,clock:0},bar
 // Original additive singing voice. Formants describe the vowel independently
 // of the fundamental. Interpolate spectral envelopes at control rate and
 // synthesize only partials below Nyquist. Noise has its own moving passband.
-function makeSinger(rate,bank) {
+// Stage 7 ("vocals"): what an engineer does to a vocal before it reaches the
+// mix, done once per clip. Rumble is removed, harsh S sounds are held down,
+// a slow rider evens the level inside the phrase, and the clip is brought to
+// the level every other clip has. level is the clip's own sung level in dBFS
+// from recordingMarks(). Clips are 44.1 kHz.
+function polishVoice(samples,level=-14.5) {
+  const rate=44100, n=samples.length, out=new Float32Array(n);
+  const section=(hz,q,high)=>{
+    const w=2*Math.PI*hz/rate, a=Math.sin(w)/(2*q), c=Math.cos(w), norm=1/(1+a);
+    return high?[(1+c)/2*norm,-(1+c)*norm,(1+c)/2*norm,-2*c*norm,(1-a)*norm]:[(1-c)/2*norm,(1-c)*norm,(1-c)/2*norm,-2*c*norm,(1-a)*norm];
+  };
+  const run=([b0,b1,b2,a1,a2],x,y)=>{
+    let x1=0,x2=0,y1=0,y2=0;
+    for(let i=0;i<n;i++) { const v=b0*x[i]+b1*x1+b2*x2-a1*y1-a2*y2; x2=x1; x1=x[i]; y2=y1; y1=v; y[i]=v; }
+    return y;
+  };
+  // 1. High-pass at 100 Hz.
+  run(section(100,.707,true),samples,out);
+  // 2. De-esser. When the band above 5.5 kHz carries more than its share of
+  // the signal, that band alone is turned down, by 9 dB at most.
+  const hiss=run(section(5500,.707,true),out,new Float32Array(n));
+  const fast=1-Math.exp(-1/(rate*.001)), slow=1-Math.exp(-1/(rate*.045));
+  let top=0, all=0, held=1;
+  const hissing=new Uint8Array(n);
+  for(let i=0;i<n;i++) {
+    const h=Math.abs(hiss[i]), a=Math.abs(out[i]);
+    top+=(h>top?fast:slow)*(h-top);
+    all+=(a>all?fast:slow)*(a-all);
+    const share=top/(all+1e-6), want=share>.42?Math.max(.35,(.42/share)**1.5):1;
+    held+=(want<held?.02:.002)*(want-held);
+    out[i]-=hiss[i]*(1-held);
+    if(held<.8) hissing[i]=1;
+  }
+  // 3. Rider. A 300 ms level follows the phrase; where it leaves the clip's
+  // own average, 60% of the difference is taken back, within 4.5 dB.
+  const window=Math.round(rate*.3), power=new Float64Array(n+1);
+  for(let i=0;i<n;i++) power[i+1]=power[i]+out[i]*out[i];
+  let sum=0, count=0;
+  const local=i=>{ const a=Math.max(0,i-window/2|0), b=Math.min(n,i+window/2|0); return (power[b]-power[a])/(b-a); };
+  let loudest=0;
+  for(let i=0;i<n;i+=441) loudest=Math.max(loudest,local(i));
+  for(let i=0;i<n;i+=441) { const v=local(i); if(v>loudest*1e-3) { sum+=v; count++; } }
+  const average=sum/Math.max(1,count), ease=1-Math.exp(-1/(rate*.08));
+  // 4. The clip's level. Every clip lands on the same sung level.
+  const match=Math.min(2,Math.max(.5,10**((-14.5-level)/20)));
+  let ride=1, peak=0;
+  for(let i=0;i<n;i++) {
+    if((i&63)===0) {
+      const v=local(i);
+      // The rider follows the sung level. It holds still through an S.
+      const want=hissing[i]?ride:v>loudest*1e-3?Math.min(1.68,Math.max(.6,(average/v)**.3)):1;
+      ride+=64*ease*(want-ride);
+    }
+    out[i]*=ride*match;
+    if(Math.abs(out[i])>peak) peak=Math.abs(out[i]);
+  }
+  if(peak>.98) for(let i=0;i<n;i++) out[i]*=.98/peak;
+  return out;
+}
+
+// The "harmonies" stage. A copy of a clip a third higher or lower in its own
+// key, with the vowels left where they were: two-period grains taken at the
+// singer's pitch marks are laid down again at a new spacing (TD-PSOLA).
+// pitch is the clip's entry in recordingPitch(), root the pitch class of the
+// natural minor scale the clip is sung in, steps the interval in scale
+// degrees. Frames with no pitch are copied as they are. The copy is made a
+// piece at a time, advance(count) at each call, so that a line can start
+// singing before all of its harmony exists.
+function voiceHarmony(samples,pitch,root,steps) {
+  const voice=voiceHarmonist(samples,pitch,root,steps);
+  voice.advance(samples.length);
+  return voice.out;
+}
+function voiceHarmonist(samples,pitch,root,steps) {
+  const n=samples.length, frames=pitch.length>>1, out=new Float32Array(n);
+  const scale=[0,2,3,5,7,8,10], period=new Float32Array(frames), semis=new Int8Array(frames);
+  for(let k=0;k<frames;k++) {
+    const v=parseInt(pitch.substr(2*k,2),16);
+    if(!v) continue;
+    const midi=30+v/4, d=((Math.round(midi)-root)%12+12)%12;
+    period[k]=44100/(440*2**((midi-69)/12));
+    let i=0;
+    for(let j=1;j<7;j++) if(Math.abs(scale[j]-d)<Math.abs(scale[i]-d)) i=j;
+    const j=i+steps;
+    semis[k]=scale[(j%7+7)%7]+12*Math.floor(j/7)-scale[i];
+  }
+  // The interval at a frame is the commonest one of the five around it, so a
+  // wavering note does not flip between a major and a minor third.
+  const ratio=new Float32Array(frames).fill(1);
+  for(let k=0;k<frames;k++) {
+    if(!period[k]) continue;
+    const near=[];
+    for(let j=Math.max(0,k-2);j<=Math.min(frames-1,k+2);j++) if(period[j]) near.push(semis[j]);
+    near.sort((a,b)=>a-b);
+    ratio[k]=2**(near[near.length>>1]/12);
+  }
+  const frameAt=t=>Math.min(frames-1,Math.max(0,Math.round((t-727)/441)));
+  // Pitch marks: one a period, each moved to the tallest sample nearby.
+  const marks=[];
+  let t=0, u=0, i=0, reached=0;
+  function mark() {
+    const P=period[frameAt(t)];
+    let at=t;
+    if(P) {
+      let best=-Infinity;
+      for(let i=Math.max(0,Math.round(t-P/3)),to=Math.min(n-1,Math.round(t+P/3));i<=to;i++) if(samples[i]>best) { best=samples[i]; at=i; }
+    }
+    marks.push(at);
+    t=at+(P||220);
+  }
+  // Everything before the returned position is finished: no later grain
+  // reaches back further than the longest period, 14 ms.
+  function advance(count) {
+    reached=Math.min(n,reached+count);
+    while(u<n && u<reached+640) {
+      while(t<n && t<u+1300) mark();
+      while(i+1<marks.length && Math.abs(marks[i+1]-u)<Math.abs(marks[i]-u)) i++;
+      const k=frameAt(marks[i]), P=period[k]||220, r=period[k]?ratio[k]:1, centre=marks[i], gain=1/r;
+      for(let at=Math.max(0,Math.ceil(u-P)),to=Math.min(n-1,Math.floor(u+P));at<=to;at++) {
+        const x=at-u, src=centre+x, j=Math.floor(src);
+        if(j<0 || j+1>=n) continue;
+        out[at]+=(samples[j]+(src-j)*(samples[j+1]-samples[j]))*(.5+.5*Math.cos(Math.PI*x/P))*gain;
+      }
+      u+=P/r;
+    }
+    return reached;
+  }
+  return {out,advance};
+}
+
+function makeSinger(rate,bank,polish=false) {
   const phones={
     // F1, F2, F3, F2/F1, F3/F1, voicing, duration (ms), frication, centre
     ah:[810,1220,2660,.53,.21,1],ae:[740,1810,2660,.55,.22,.99],
@@ -313,9 +443,93 @@ function makeSinger(rate,bank) {
     out.left=out.right=out.send=0;out.active=false;
   }
   const studio=studioPlayer(rate);
+  // The harmonies stage: two more players for the line a third above and a
+  // third below, made the first time a clip is asked for them.
+  const above=studioPlayer(rate), below=studioPlayer(rate);
+  let pitches=null, stacked=false, parts=null;
   let recorded=false,throwGain=0;
+  // The vocals stage: polished clips, then a peak compressor, a presence
+  // lift, and on hook lines two delayed, slowly drifting copies to the sides.
+  const marks=polish?recordingMarks():null;
+  if(polish) for(const id in bank.recordings) bank.recordings[id].polished??=polishVoice(bank.recordings[id].left,marks[id]?.[1]);
+  const live=new Float64Array(12), copies=new Float32Array(4096);
+  let doubled=false, thin=false, head=0;
+  const lift=(()=>{
+    // Peaking filter: +3 dB around 3.4 kHz.
+    const A=10**(3/40), w=2*Math.PI*3400/rate, a=Math.sin(w)/(2*.9), c=Math.cos(w), norm=1/(1+a/A);
+    return [(1+a*A)*norm,-2*c*norm,(1-a*A)*norm,-2*c*norm,(1-a/A)*norm];
+  })();
+  const up=1-Math.exp(-1/(rate*.0012)), down=1-Math.exp(-1/(rate*.09));
+  const thinLow=1-Math.exp(-2*Math.PI*520/rate), thinTop=1-Math.exp(-2*Math.PI*3400/rate);
+  function produce() {
+    let x=out.left;
+    if(thin) {
+      // A stutter is cut to a telephone band so it reads as an edit.
+      live[8]+=thinLow*(x-live[8]);
+      live[9]+=thinTop*(x-live[8]-live[9]);
+      x=1.5*live[9];
+    }
+    // Peak compressor: 3:1 above -15 dBFS, 3 dB of make-up.
+    const peak=Math.abs(x);
+    live[0]+=(peak>live[0]?up:down)*(peak-live[0]);
+    if((head&7)===0) live[1]=live[0]>.178?1.41*(.178/live[0])**.667:1.41;
+    live[2]+=.01*(live[1]-live[2]);
+    x*=live[2];
+    const y=lift[0]*x+lift[1]*live[3]+lift[2]*live[4]-lift[3]*live[5]-lift[4]*live[6];
+    live[4]=live[3]; live[3]=x; live[6]=live[5]; live[5]=y;
+    copies[head&4095]=y;
+    let left=y, right=y;
+    if(doubled) {
+      // 17 and 26 ms behind, each drifting by under half a millisecond.
+      live[7]+=1/rate;
+      const a=head-rate*(.017+.0004*Math.sin(2*Math.PI*.31*live[7])), b=head-rate*(.026+.0004*Math.sin(2*Math.PI*.43*live[7]+1));
+      const i=Math.floor(a), j=Math.floor(b);
+      left+=.33*(copies[i&4095]+(a-i)*(copies[(i+1)&4095]-copies[i&4095]));
+      right+=.33*(copies[j&4095]+(b-j)*(copies[(j+1)&4095]-copies[j&4095]));
+    }
+    head++;
+    out.left=left; out.right=right;
+  }
+  // The chops stage: up to four slices of a clip at once, each read from a
+  // syllable's start at its own speed, beside whatever the singer is doing.
+  const cuts=Array.from({length:4},()=>({data:null,pos:0,speed:1,t:0,length:0,level:0,l:1,r:1,send:0}));
+  let cutting=false, turn=0;
+  function chop() {
+    let l=0, r=0, send=0;
+    cutting=false;
+    for(const c of cuts) {
+      if(!c.data) continue;
+      const t=c.t++;
+      cutting=true;
+      if(t<0) continue;
+      const i=Math.floor(c.pos);
+      if(t>=c.length || i+1>=c.data.length) { c.data=null; continue; }
+      const edge=Math.min(1,t/(rate*.003),(c.length-t-1)/(rate*.02));
+      const x=(c.data[i]+(c.pos-i)*(c.data[i+1]-c.data[i]))*c.level*edge*edge*(3-2*edge);
+      c.pos+=c.speed;
+      l+=x*c.l; r+=x*c.r;
+      if(c.send>send) send=c.send;
+    }
+    out.left+=l; out.right+=r;
+    if(!out.active) out.send=send;
+  }
   function hit(word,gain,key,gate,lag,send,frames,s,take) {
+    if(take?.chop) {
+      const clip=bank.recordings[take.id];
+      if(!clip) return;
+      const c=cuts[turn++&3], pan=turn%2?-.3:.3;
+      c.data=clip.polished||clip.left;
+      c.pos=take.chop[0]*441;
+      c.speed=44100/rate*2**((take.shift+take.chop[1])/12);
+      c.t=-Math.round(rate*lag);
+      c.length=Math.max(1,Math.round(gate*frames));
+      c.level=gain; c.send=send;
+      c.l=Math.sqrt(1-pan); c.r=Math.sqrt(1+pan);
+      cutting=true;
+      return;
+    }
     interrupt();
+    doubled=thin=stacked=false;
     wait=Math.round(rate*lag);
     length=Math.max(1,Math.round(gate*frames));
     t=-wait;level=gain;out.send=send;
@@ -323,8 +537,18 @@ function makeSinger(rate,bank) {
     if(recorded) {
       const clip=bank.recordings[take.id];
       if(!clip) {clear();return;}
-      studio.start(clip.left,take.shift,take.bpm,s.bpm);
+      studio.start(polish?clip.polished:clip.left,take.shift,take.bpm,s.bpm);
       throwGain=send;
+      doubled=polish && !!take.double; thin=polish && !!take.thin;
+      const sung=take.harmony && (pitches??=recordingPitch())[take.id];
+      stacked=!!sung;
+      if(stacked) {
+        const root=((s.tonic+(['Major','Mixolydian'].includes(s.scale)?9:0)-take.shift)%12+12)%12;
+        parts=(clip.harmony??={})[root]??=[2,-2].map(steps=>voiceHarmonist(clip.polished||clip.left,sung,root,steps));
+        for(const part of parts) part.advance(8192);
+        above.start(parts[0].out,take.shift,take.bpm,s.bpm);
+        below.start(parts[1].out,take.shift,take.bpm,s.bpm);
+      }
       return;
     }
     source=key?null:bank.take;
@@ -401,6 +625,10 @@ function makeSinger(rate,bank) {
     return data[i]+(pos-i)*(data[i+1]-data[i]);
   }
   function run() {
+    sing();
+    if(cutting) chop();
+  }
+  function sing() {
     if(t<0 || t>=length) {
       t++;lastEnd++;
       const amount=fade ? fade--/ramp : 0;
@@ -416,6 +644,14 @@ function makeSinger(rate,bank) {
       const tail=Math.min(1,(length-t)/Math.min(rate*.92,length*.8));
       out.send=throwGain*(1-.80*tail*tail*(3-2*tail));
       out.left=out.right=studio.run()*envelope;
+      if(polish) produce();
+      if(stacked) {
+        // The parts are written eight times faster than they are read.
+        if((t&63)===0) for(const part of parts) part.advance(Math.ceil(512*44100/rate));
+        // 9 dB under the line, the upper part to the left and the lower to the right.
+        const a=above.run()*envelope*.35, b=below.run()*envelope*.35;
+        out.left+=.9*a+.3*b; out.right+=.3*a+.9*b;
+      }
     } else if(source) {
       const position=from+t*speed;
       out.left=read(source.left,position)*envelope;

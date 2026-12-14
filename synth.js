@@ -18,8 +18,28 @@ function makeWaves() {
     velvet:[0.91,0.29,0.14,0.043,0.032,0.014],
     square:Array.from({length:63},(_,i)=>i%2?0:0.83/(i+1)),
     saw:Array.from({length:96},(_,i)=>0.64/(i+1)),
-    silk:Array.from({length:41},(_,i)=>0.67*(0.95**i)/(i+1)**1.16)
+    silk:Array.from({length:41},(_,i)=>0.67*(0.95**i)/(i+1)**1.16),
+    // The "sound" stage: harmonics 2 to 5 with no fundamental. Added to a
+    // bass note they let a small speaker imply the pitch it cannot play.
+    upper:[0,0.25,0.18,0.125,0.06],
+    // Only the top of a buzz: nothing below the third harmonic, then
+    // harmonics that fall away slowly. Laid over a patch it adds air without
+    // touching the body, and it is always played through a voice filter.
+    bright:Array.from({length:96},(_,i)=>i<2?0:0.3/(i+1)**0.6*Math.min(1,(i-1)/5)),
+    // The "patches" stage. pickup: what a tine's pickup adds when the key is
+    // hit hard, mostly the second to fifth harmonics.
+    pickup:[0,0.62,0.34,0.26,0.15,0.1,0.06,0.04]
   };
+  // Two-operator FM at one to one, sin(x+I*sin(x)): harmonic n has the level
+  // J(n-1)+(-1)^n*J(n+1) of the index I. A low index for the body of an FM
+  // bass and a high one for its attack.
+  const fm=index=>Array.from({length:14},(_,h)=>{
+    let sum=0;
+    for(let j=0;j<2048;j++) { const x=j*Math.PI/1024; sum+=Math.sin(x+index*Math.sin(x))*Math.sin((h+1)*x); }
+    return Math.abs(sum/1024)<.004?0:.8*sum/1024;
+  });
+  shapes.fmBody=fm(.9);
+  shapes.fmBite=fm(3.4);
   const bank={};
   for(const [name,weights] of Object.entries(shapes)) {
     const sum=new Float64Array(2049), levels=[];
@@ -40,8 +60,35 @@ function makeWaves() {
   return bank;
 }
 
-function makeVoices(rate, bank) {
+function makeVoices(rate, bank, sound=false) {
   const {drums,waves}=bank;
+  // Stage 4 ("sound"). Each pitched patch gains a fourth, brighter layer and
+  // a resonant low-pass that the note's accent opens and then lets fall, so a
+  // hard note is brighter at its start and settles to about today's tone.
+  // layer, its level against the body, its detune, resting cutoff in Hz at
+  // the middle Tone setting, sweep in Hz for a hard note, sweep decay / s,
+  // damping (lower rings more), level trim that keeps the patch as loud as
+  // it was.
+  const shapes=!sound?{}:{
+    Tines: ['bright',.7,1.0016,4500,8000,14,1.35,1],
+    Piano: ['bright',1.7,1.0012,6000,9000,10,1.4,1],
+    Glass: ['bright',.8,1.002,5500,8000,12,1.3,1],
+    Organ: ['bright',1.1,1.0015,6500,3500,18,1.4,1],
+    Strings:['bright',.8,1.0046,7000,3000,2,1.3,1],
+    Pad:   ['bright',.6,1.0052,5000,3000,1.5,1.25,1],
+    Stab:  ['bright',1.6,1.0043,7000,9000,8,1,1],
+    Saw:   ['bright',1.4,1.0048,7000,9000,6,1,1],
+    Brass: ['bright',1.3,1.004,5000,7000,7,1.15,1],
+    Wood:  ['bright',.4,1.001,4500,7000,22,1.4,1],
+    Pluck: ['bright',1.6,1.003,5000,11000,14,1.1,1]
+  };
+  const bassPartials={Velvet:.6,Pick:.5,Rubber:.5,Sub:.85,BassOrgan:.3,Acid:.22,FM:.3,M1:.3};
+  // The "patches" stage's sounds carry their own shapes, with or without the
+  // "sound" stage. The Reese is a bass with a filter: closed low, and opened
+  // a little by a hard note.
+  const added={Unison:['bright',1.3,1.0034,6500,9000,6,1,1], Rhodes:['bright',.7,1.0016,4500,9000,12,1.3,1],
+    Reese:['upper',.35,1,380,520,3,1.15,1], FM:null, M1:null};
+  let drift=0x1f123bb5, acidRun=0, acidMean=.6;
   const patches={
     // body, second, attack, second ratio, attack ratio, layer levels,
     // attack ms, release ms, main decay / s, transient decay / s, noise
@@ -62,7 +109,17 @@ function makeVoices(rate, bank) {
     Rubber:['velvet','square','saw',1,1,0.74,0.22,0.53,2.8,22,2.65,16,0],
     Sub:   ['sine','brass','saw',1,1,0.39,0.56,0.34,4,18,1.6,16,0],
     BassOrgan:['velvet','pipe','sine',2,3,0.66,0.46,0.28,2.5,23,2.53,22,0.012],
-    Acid:  ['saw','sine','square',1,1,0.85,0.32,0.22,2,20,0.96,12,0]
+    Acid:  ['saw','sine','square',1,1,0.85,0.32,0.22,2,20,0.96,12,0],
+    // The "patches" stage. Unison: three saws 12 cents apart that hold their
+    // level. Rhodes: a tine whose pickup barks on a hard note. Reese: two
+    // soft saws 20 cents apart over a sine, beating slowly. FM: a mellow
+    // body under a bright attack that is gone in a tenth of a second.
+    // M1: a hollow organ bass with a key click.
+    Unison:['saw','saw','saw',1.0071,0.9937,0.5,0.46,0.5,5,120,1.3,0.9,0.02],
+    Rhodes:['tine','sine','pickup',1.0018,1,0.84,0.24,0.62,3,190,1.45,6,0.02],
+    Reese: ['silk','silk','sine',1.0117,1,0.5,0.5,0.3,8,45,0.35,0.5,0],
+    FM:    ['fmBody','sine','fmBite',1,1,1.14,0.26,0.95,2,24,2.4,21,0],
+    M1:    ['sine','pipe','square',2,1,0.7,0.44,0.26,1.5,28,1.7,30,0.045]
   };
   // Allocate complete voices up front. Keeping one object layout avoids
   // changing the audio thread's hot loop as each new instrument comes in.
@@ -71,7 +128,8 @@ function makeVoices(rate, bank) {
     sample:null,sampleR:null,x:0,speed:1,end:0,release:0,a:null,b:null,c:null,
     y:0,z:0,dy:0,dz:0,p:0,target:0,nextHz:0,when:0,nextAccent:0,attack:0,
     amplitude:0,second:0,colour:0,grit:0,lastNoise:0,decay:0,brightDecay:0,
-    bend:0,bendDecay:0,vibrato:0,vib:0,vibstep:0,acid:false,env:0,s1:0,s2:0,envDecay:0
+    bend:0,bendDecay:0,vibrato:0,vib:0,vibstep:0,acid:false,env:0,s1:0,s2:0,envDecay:0,dull:0,fade:1,lp:0,lp2:0,amp:1,
+    d:null,w:0,dw:1,shine:0,cut:0,sweep:0,fenv:0,ffall:1,k:1,g:0
   }));
   const active=[];
   let count=0, serial=0, dropped=0, noise=654321, peakVoices=0;
@@ -94,10 +152,32 @@ function makeVoices(rate, bank) {
       v.cutDuration=duration;
     }
   }
+  // The "groove" stage marks a drum stroke by putting its weight in the note
+  // slot, 1 for a normal stroke. A weighted stroke rotates through the bank's
+  // extra takes, is duller and shorter when light, and a clap becomes two
+  // takes side by side. Unweighted strokes play as they always have.
+  let robin=0x2545f491, twin=false;
+  const lastTake={};
   function hit(name,bus,level,pan,note,gate,lag,accent,slide,stepFrames) {
+    const weight=bus<4 && note>0 ? note : 0;
+    let take=name;
+    if(weight && drums[name+'~1'] && !(bus<3 && bank.samples?.[name.endsWith('Clap')?'Clap':name])) {
+      if(bus===1 && !twin) {
+        twin=true;
+        hit(name,bus,level*.74,pan-.55,note,gate,lag,accent,slide,stepFrames);
+        hit(name,bus,level*.74,pan+.55,note,gate,lag+.0009,accent,slide,stepFrames);
+        twin=false;
+        return;
+      }
+      robin^=robin<<13; robin^=robin>>>17; robin^=robin<<5;
+      const pick=((lastTake[name]|0)+1+(robin>>>0)%3)%4;
+      lastTake[name]=pick;
+      if(pick) take=name+'~'+pick;
+      if(bus===2) pan+=((robin>>>9)%1000/1000-.5)*.14;
+    }
     const wait=Math.round(rate*lag);
     let legato=null;
-    if(bus===4 || name==='Open'||name==='Closed'||bus===0) {
+    if(bus===4 || name==='Open'||name==='Closed'||(bus===0 && name!=='Knock')) {
       for(let j=0;j<count;j++) {
         const old=active[j];
         if((bus===4 && old.bus===4) || (bus===0 && old.bus===0) || (bus===2 && old.name==='Open')) {
@@ -127,17 +207,31 @@ function makeVoices(rate, bank) {
     v.l=Math.sqrt(1-pan);
     v.r=Math.sqrt(1+pan);
     const shot=bus<3 && bank.samples?.[bus===0?'Kick':name.endsWith('Clap')?'Clap':name];
-    v.sample=shot?.left || drums[name];
+    v.sample=shot?.left || drums[take];
     v.sampleR=shot?.right || null;
     v.x=0;
+    v.dull=0;
+    v.fade=1;
     if(v.sample) {
       v.speed=name==='Riser'?v.sample.length/(64*stepFrames):
         (name==='Rise' || name==='Sweep')?v.sample.length/((gate===32?32:16)*stepFrames):accent;
       v.end=Math.floor((v.sample.length-1)/v.speed);
       v.release=1;
+      if(weight && !shot) {
+        // A light stroke loses its top and rings a little shorter. An open
+        // hat's gate, when given, is its decay in sixteenths.
+        if(weight<.97) {
+          v.dull=1-Math.exp(-2*Math.PI*Math.min(16000,Math.max(2200,16000*weight**3))/rate);
+          v.fade=Math.exp(-(1-weight)*2.2/v.end);
+        }
+        if(name==='Open' && gate>0) v.fade*=Math.exp(-1/(gate*stepFrames));
+        v.lp=v.lp2=0;
+        v.amp=1;
+      }
       return;
     }
-    const [a,b,c,r1,r2,l0,l1,l2,attack,release,decay,transient,hiss]=patches[bus===4 && name==='Organ'?'BassOrgan':name];
+    const patch=bus===4 && name==='Organ'?'BassOrgan':name;
+    const [a,b,c,r1,r2,l0,l1,l2,attack,release,decay,transient,hiss]=patches[patch];
     // Slides share a table, so guard up to the highest possible bass target.
     const limit=name==='Acid'?Math.max(1,250/freq):1.035;
     v.a=wave(a,freq*limit);
@@ -165,6 +259,39 @@ function makeVoices(rate, bank) {
     v.acid=name==='Acid';
     v.env=accent; v.s1=v.s2=0;
     v.envDecay=Math.exp(-12/rate);
+    v.d=null; v.cut=0;
+    if(!sound && !(name in added)) return;
+    const shape=added[name] || bus>4 && shapes[name], upper=!shape && bus===4 && bassPartials[patch];
+    if(shape) {
+      const [layer,level,detune,rest,sweep,fall,damping,trim]=shape;
+      v.level*=trim;
+      // No two notes are tuned exactly alike: up to 3 cents either way.
+      drift^=drift<<13; drift^=drift>>>17; drift^=drift<<5;
+      v.p*=1+(drift/2147483648)*.0018;
+      v.target=v.p;
+      v.d=wave(layer,freq*detune*limit);
+      v.dw=detune; v.w=(serial*811)%2048; v.shine=level;
+      // A hard note opens the filter further and leaves it more open.
+      const force=Math.min(1.15,Math.max(.12,(accent-.3)/.6));
+      v.cut=Math.max(rest,freq*4)*(.62+.42*force);
+      v.sweep=sweep*force;
+      v.fenv=1; v.ffall=Math.exp(-16*fall/rate);
+      v.k=damping; v.g=0;
+    } else if(upper) {
+      v.d=wave('upper',freq*5*limit/4.6);
+      v.dw=1; v.w=0; v.shine=upper;
+      if(v.acid) {
+        // An accent snaps shut faster, and each accent in a row opens the
+        // filter further than the one before.
+        const hot=accent>acidMean+.1;
+        acidRun=hot?acidRun+1:0;
+        acidMean+=.12*(accent-acidMean);
+        if(hot) {
+          v.env=accent*(1+.1*Math.min(acidRun,4));
+          v.envDecay=Math.exp(-19/rate);
+        }
+      }
+    }
   }
   const sin=waves.sine[0].data;
   const busL=new Float64Array(8), busR=new Float64Array(8);
@@ -179,6 +306,8 @@ function makeVoices(rate, bank) {
         signal=read(v.sample,v.x);
         if(v.sampleR) right=read(v.sampleR,v.x);
         v.x+=v.speed;
+        if(v.dull) { v.lp+=v.dull*(signal-v.lp); signal=v.lp2+=v.dull*(v.lp-v.lp2); }
+        if(v.fade!==1) { signal*=v.amp; v.amp*=v.fade; }
       } else {
         if(v.nextHz && t>=v.when) {
           v.target=v.nextHz*2048/rate;
@@ -196,6 +325,11 @@ function makeVoices(rate, bank) {
         const fundamental=read(v.a,v.x);
         signal=fundamental*v.amplitude+read(v.b,v.y)*v.second+
           read(v.c,v.z)*v.colour*(0.41+tone*1.04);
+        if(v.d) {
+          signal+=read(v.d,v.w)*v.amplitude*v.shine;
+          v.w+=inc*v.dw;
+          if(v.w>=2048) v.w-=2048;
+        }
         v.x+=inc; v.y+=inc*v.dy; v.z+=inc*v.dz;
         if(v.x>=2048) v.x-=2048;
         if(v.y>=2048) v.y-=2048;
@@ -218,6 +352,17 @@ function makeVoices(rate, bank) {
           v.s2=2*low-v.s2;
           signal=Math.tanh(1.12*low)*0.91+fundamental*0.19;
           v.env*=v.envDecay;
+        }
+        if(v.cut) {
+          if((t&15)===0) {
+            v.g=Math.min(.9,Math.PI/rate*(v.cut*(.45+1.1*tone)+v.sweep*v.fenv));
+            v.fenv*=v.ffall;
+          }
+          const band=(v.s1+v.g*(signal-v.s2))/(1+v.g*(v.g+v.k));
+          const low=v.s2+v.g*band;
+          v.s1=2*band-v.s1;
+          v.s2=2*low-v.s2;
+          signal=low;
         }
         signal*=Math.min(1,t/v.attack);
         v.amplitude*=v.decay;

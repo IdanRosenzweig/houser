@@ -370,7 +370,7 @@ function showSet(current) {
   const live=session && last?.dj;
   const synced=live && live.mode===dj.mode && live.base===dj.base && live.interval===dj.interval;
   drawSet({...dj,enabled:djEnabled,bpm:current.bpm,playing:!!session,hold:holding,
-    busy:busy||pending,mixing:skipPending || synced && live.mixing,
+    busy:busy||pending,mixing:skipPending || synced && (live.mixing || !!last.stage?.mixin),
     beatsLeft:skipPending?16:synced?live.beatsLeft:4*setBars(settings.bpm,dj.interval)});
 }
 function update() {
@@ -420,6 +420,7 @@ function update() {
   $('message').textContent=problem || (waiting?'Change on next bar':jump?jump+' on next bar':
     queued?'New groove in '+(32-elapsed)+' beats':holding?(quiet?'Hold after drop':'Holding groove'):
     djEnabled && last?.dj?.mixing?'Mixing into '+last.dj.queue[0]:
+    last?.stage?.mixin?'Mixing out of '+(last.stage.from||'the last track'):
     last?.section==='Build'?'Drop in '+(32-elapsed)+(elapsed===31?' beat':' beats'):'');
 }
 function refresh() {
@@ -575,13 +576,15 @@ $('resetSamples').onclick=()=>{
 };
 $('editSamples').onclick=()=>$('samples').showModal();
 
-// Upgrade stages under review are switched on from the address bar, for
-// example ?stages=drop. Without it the app plays exactly as before.
-const upgrades=(new URLSearchParams(location.search).get('stages')||'').split(',').filter(name=>stageNames.includes(name));
-const staged=config=>upgrades.length?{...config,stages:stages(upgrades)}:config;
+// Below a style's target the limiter lets go, so loudness falls a little
+// slower than the gain: about 0.85 LU per dB over this range.
+function atLevel(config,target) {
+  const [style,gain]=loudness[config.base]||[];
+  return target && config.stages?.master!==false && style!==undefined && Number(target)<style ?
+    {...config,drive:gain+(Number(target)-style)/.85} : config;
+}
 let cached;
 async function audioSource(ctx,config,update) {
-  config=staged(config);
   if(cached?.rate!==ctx.sampleRate) cached={rate:ctx.sampleRate,bank:makeBank(ctx.sampleRate)};
   const bank={...cached.bank,samples:await library.bank(ctx.sampleRate),take:await vocals.bank(ctx.sampleRate)};
   if(ctx.audioWorklet) {
@@ -617,7 +620,7 @@ async function start() {
       if(queued&&!data.move&&data.groove>(last?.groove||1)) queued=false;
       if(data.revision===revision) pending=false;
       if(jump===data.section) jump='';
-      session.clockStart??=ctx.currentTime-data.elapsed;
+      session.clockStart??=ctx.currentTime-data.elapsed+(data.latency||0);
       last=data;
       if(data.dj?.mixing || data.restored) skipPending=false;
       if(data.restored && data.revision===revision) {
@@ -674,7 +677,8 @@ function fields(s) {
 function openSettings(focus) {
   if(busy) return;
   fields(settings);
-  $('hint').textContent=settings.base+(session?' · Changes land on the next bar.':' · Build a custom sound.');
+  $('hint').textContent=settings.base+(session?' · Changes land on the next bar.':' · Build a custom sound.')+
+    (settings.vocal==='Studio'?' With a recorded singer, the song plays in the key the line was sung in.':'');
   $('currentSeed').textContent=session?'Session seed '+session.seed:'A blank seed starts a fresh set.';
   $('useSeed').hidden=!session;
   $('config').showModal();
@@ -751,7 +755,7 @@ function endRender() {
 }
 $('export').onclose=()=>{endRender();resetDownload();};
 function renderWorker() {
-  const code=djSource()+[recordingMap,studioSets,studioSet,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,makeScore,makeVoices,makeSpace,createHouser,makeWave,renderFile,renderLoop]
+  const code=djSource()+[recordingMap,recordingMarks,recordingPitch,studioSets,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,makeScore,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createHouser,makeWave,renderFile,renderLoop]
     .map(fn=>fn.toString()).join('\n')+'\nself.onmessage=e=>postMessage((e.data.loop?renderLoop:renderFile)(e.data,n=>postMessage(n)))';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   try {return new Worker(url);}
@@ -792,7 +796,7 @@ exportForm.onsubmit=event=>{
     worker.onerror=fail;
     const current=worker;
     Promise.all([library.bank(rate),vocals.bank(rate)]).then(([samples,take])=>{
-      if(worker===current) current.postMessage({...params,config:staged(params.config),recordings:studioBank(params.dj?null:config),samples,take});
+      if(worker===current) current.postMessage({...params,config:atLevel(params.config,$('level').value),recordings:studioBank(params.dj?null:config),samples,take});
     }).catch(()=>{if(worker===current) fail();});
   } catch {fail();}
 };

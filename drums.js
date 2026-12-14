@@ -1,6 +1,6 @@
 // Original one-shots. Build once at the playback rate, outside the audio callback.
 // No sample files or session RNG state are needed to reproduce the instruments.
-function makeDrums(rate) {
+function makeDrums(rate, variants = false) {
   const { PI, abs, ceil, cos, exp, max, min, round, sin, sqrt, tan, tanh } = Math;
   const bank = {};
   const tau = 2 * PI;
@@ -169,14 +169,17 @@ function makeDrums(rate) {
 
   // A shaker has a soft leading edge, with grains landing on both sides
   // of the loudest stroke. A tambourine combines separate pairs of jingles.
-  {
-    const sand = filter(7250, 0.97), grain = filter(11400, 0.92), high = filter(4180, 0.78, 'high');
-    hit('Shaker', 0.156, t => {
+  function shaker(name, tune, damp) {
+    const sand = filter(7250 * tune, 0.97), grain = filter(11400 * tune, 0.92), high = filter(4180, 0.78, 'high');
+    hit(name, 0.156, t => {
       const n = noise();
       const offset = t - 0.011;
-      const env = offset < 0 ? exp(offset * 285) : exp(-offset * 49);
+      const env = offset < 0 ? exp(offset * 285) : exp(-offset * 49 * damp);
       return high(0.76 * sand(n) + grain(n)) * env * (0.86 + 0.14 * noise());
     }, 0.002);
+  }
+  shaker('Shaker', 1, 1);
+  {
     const jingle = modes(0.29, [
       [3830,0.092,0.043],[4600,0.13,0.072],[4860,0.115,0.056],
       [6017,0.135,0.049],[7320,0.075,0.06],[9120,0.12,0.035]
@@ -273,6 +276,33 @@ function makeDrums(rate) {
       b1=2*low-b1; b2=2*lowLow-b2;
       return (.1+.9*p*p)*(.62*high*sqrt(900/hz)+.8*low*sqrt(2900/hz)+p*p*.07*air(n));
     },.05,.03);
+  }
+  // The "groove" stage. A click and a knock that sit on top of the kick, so
+  // it is still heard where a speaker cannot reproduce 50 Hz.
+  {
+    const tick=filter(3900,1.1), body=filter(110,.7,'high');
+    hit('Knock',.07,t=>{
+      const tone=sin(tau*(168*t+.19*(1-exp(-t*120))))*exp(-t*74);
+      return body(tone+.5*tick(noise()*noiseGain)*exp(-t*900));
+    },.0003,.012);
+  }
+  if(!variants) return bank;
+  // Three more takes of each stroke that repeats within a bar. Every take
+  // has its own noise and slightly different tuning, damping and, for claps,
+  // hand timing, so two strokes in a row are never the same recording.
+  const off=amount=>1+amount*noise();
+  for(let take=1;take<4;take++) {
+    const tag='~'+take;
+    bronze('Open'+tag,0.40,0.090*off(.05),4280*off(.01),6600*off(.01),21,0.156,[[3250*off(.006),0.089,0.018],[6070*off(.006),0.12,0.01]]);
+    bronze('Closed'+tag,0.115,0.016*off(.05),4420*off(.01),7050*off(.01),17,0.15,[[2770*off(.006),0.14,0.004],[5360*off(.006),0.2,0.007]]);
+    shaker('Shaker'+tag,off(.012),off(.06));
+    const hands=taps=>taps.map(([ms,strength],i)=>[i?max(1,ms+noise()):0,strength*off(.08)]);
+    clap('SoftClap'+tag,890*off(.01),0.23,hands([[0,0.67],[6,0.55],[15,0.74],[28,0.96],[39,0.39]]),0.072*off(.05),0.044);
+    clap('ClassicClap'+tag,1070*off(.01),0.43,hands([[0,0.96],[10,0.88],[19,0.94],[28,1.04]]),0.058*off(.05),0.095);
+    clap('HardClap'+tag,1430*off(.01),0.64,hands([[0,1.05],[6,0.98],[13,0.92],[19,0.95],[27,0.71]]),0.048*off(.05),0.23);
+    clap('JackClap'+tag,980*off(.01),0.34,hands([[0,1.1],[11,1.0],[23,1.04],[34,0.83]]),0.052*off(.05),0.15);
+    conga('LowConga'+tag,174*off(.007),0.085*off(.05),0.59*off(.08));
+    conga('HighConga'+tag,237*off(.007),0.059*off(.05),0.96*off(.08));
   }
   return bank;
 }

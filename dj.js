@@ -155,6 +155,6 @@ function nextTrack(s,plan) {
 // bank and pure scheduling functions. Keep the audio bank out of this code.
 function djSource() {
   return 'const presets='+JSON.stringify(presets)+',djModes='+JSON.stringify(djModes)+
-    ',stageNames='+JSON.stringify(stageNames)+';\n'+
+    ',stageNames='+JSON.stringify(stageNames)+',stageDefault='+JSON.stringify(stageDefault)+',loudness='+JSON.stringify(loudness)+';\n'+
     [stages,configuration,djNames,setBars,planSet,djPreset,nextTrack].map(fn=>fn.toString()).join('\n')+'\n';
 }
