@@ -3,7 +3,10 @@
 // The audio clock owns the queue. Keep the controls stable between beats,
 // including while someone has the native style picker open.
 function setView(onChange) {
-  const toggle=$('autoDJ'), pace=$('djInterval'), queue=$('djQueue');
+  // Three ways to drive the set. Manual and Auto work. AI, where a connected
+  // model picks the styles and the moments to change, is shown as coming soon
+  // and does nothing yet: its button stays focusable so the title can be read.
+  const manual=$('manualDJ'), toggle=$('autoDJ'), pace=$('djInterval'), queue=$('djQueue');
   const next=$('djNext'), shuffle=$('djShuffle'), skip=$('djSkip'), time=$('djTime');
   const icons=queue.querySelectorAll('.djIcon');
   const modes=$('djModes');
@@ -17,7 +20,8 @@ function setView(onChange) {
     modes.append(button);
   }
   let previousBase, previousMode, previousQueue=[];
-  toggle.onclick=()=>onChange({enabled:toggle.getAttribute('aria-pressed')!=='true'});
+  toggle.onclick=()=>{if(toggle.getAttribute('aria-pressed')!=='true') onChange({enabled:true});};
+  manual.onclick=()=>{if(toggle.getAttribute('aria-pressed')==='true') onChange({enabled:false});};
   pace.onchange=()=>onChange({interval:Number(pace.value)});
   next.onchange=()=>onChange({next:next.value});
   shuffle.onclick=()=>onChange({shuffle:true});
@@ -26,9 +30,9 @@ function setView(onChange) {
   return function update(state) {
     const {enabled,mode,interval,beatsLeft,bpm,hold,mixing,playing,busy,base}=state;
     press(toggle,enabled);
-    toggle.title=enabled?'Switch to Manual and stay with this style':'Mix between styles every 1–2 minutes';
-    toggle.disabled=busy;
-    $('djManual').hidden=enabled;
+    press(manual,!enabled);
+    manual.title=enabled?'Switch to Manual and stay with this style':'You choose the style and every change';
+    toggle.disabled=manual.disabled=busy;
     modes.hidden=pace.hidden=queue.hidden=$('djActions').hidden=!enabled;
     for(const button of modes.children) {
       press(button,button.dataset.djMode===mode);

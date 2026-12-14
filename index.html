@@ -47,6 +47,7 @@
       <button id="settings"><i data-icon="settings"></i>Settings</button>
     </div>
   </header>
+  <div class="top">
   <section class="deck" aria-label="Live deck">
     <div class="screen">
       <canvas id="scene" role="img" aria-label="Audio-reactive landscape"></canvas>
@@ -104,10 +105,22 @@
       </div>
     </div>
   </section>
+  <aside id="jam" class="panel" aria-labelledby="jamHeading">
+    <h2 id="jamHeading"><i data-icon="jam"></i>Jam <b class="soon">Soon</b></h2>
+    <p>Connect this Houser to other Houser instances over the network and play one set together, in sync.</p>
+    <ol id="jamSeats" aria-hidden="true"><li>This Houser</li><li class="open">Open seat</li><li class="open">Open seat</li></ol>
+    <button id="jamStart" disabled>Start a jam</button>
+    <small>Not available yet. Nothing connects.</small>
+  </aside>
+  </div>
   <section class="panel setStrip" aria-label="Style queue">
-    <button id="autoDJ" class="switchPill" aria-pressed="false" aria-controls="djModes djQueue djInterval djActions"><i data-icon="score"></i>Auto DJ<span></span></button>
-    <span id="djManual" role="status">Manual</span>
-    <div id="djModes" hidden role="group" aria-label="Auto DJ mode"></div>
+    <div id="djDrive" role="group" aria-label="DJ mode">
+      <span>DJ</span>
+      <button id="manualDJ" aria-pressed="true" title="You choose the style and every change">Manual</button>
+      <button id="autoDJ" aria-pressed="false" aria-controls="djModes djQueue djInterval djActions" title="Mix between styles every 1–2 minutes">Auto</button>
+      <button id="aiDJ" aria-pressed="false" aria-disabled="true" aria-describedby="aiSoon" title="Coming soon: connect an AI that decides what to play, when to switch and how to keep the set varied">AI<b id="aiSoon" class="soon">Soon</b></button>
+    </div>
+    <div id="djModes" hidden role="group" aria-label="Auto DJ set"></div>
     <select id="djInterval" hidden disabled aria-label="Time per style" title="Time per style">
       <option value="72">~1 min</option>
       <option value="90" selected>~90 sec</option>
@@ -266,10 +279,11 @@
   <p><kbd>H</kbd> holds this groove. <kbd>N</kbd> moves on at the next eight-bar phrase. <kbd>Shift N</kbd> cuts to a new groove immediately. <kbd>B</kbd> recalls an earlier one.</p>
   <p>Every style builds to a drop. Listen for a beat of space before the kick and bass return. Under Live cues, press Break (<kbd>D</kbd>) to start an eight-bar breakdown on the next bar. The button changes to Drop. Press it to bring the beat back early on the next bar. Fill (<kbd>F</kbd>) adds a short snare roll near the end of the bar. Both cues switch Auto DJ to Manual.</p>
   <h3>Mix a longer set</h3>
-  <p>Turn on Auto DJ and choose a mode. Party has hard kicks and fast drops. Beach slows the pulse and spaces out the vocals. Sunset brings warm keys and syncopation. Underground pairs rolling bass with dub echoes. Journey visits all 12 original presets.</p>
-  <p>Changing mode resets the queue. The DJ keeps the current style if it fits and adapts its tempo, instruments and arrangement on the next bar. Otherwise it picks a new opening style.</p>
+  <p>The DJ selector under the player has three modes. Manual leaves every choice to you. Auto turns on Auto DJ, which mixes between styles for you. AI is coming soon and cannot be chosen yet: it will let an AI you connect decide what to play, when to switch and how to keep the set varied.</p>
+  <p>Choose Auto and pick a set. Party has hard kicks and fast drops. Beach slows the pulse and spaces out the vocals. Sunset brings warm keys and syncopation. Underground pairs rolling bass with dub echoes. Journey visits all 12 original presets.</p>
+  <p>Changing the set resets the queue. The DJ keeps the current style if it fits and adapts its tempo, instruments and arrangement on the next bar. Otherwise it picks a new opening style.</p>
   <p>Auto DJ changes styles about every one to two minutes. Choose a pace and use Up next to pick the next style, or shuffle the queue. Mix next starts a four-bar transition. Hold pauses the countdown.</p>
-  <p>Editing the music switches Auto DJ to Manual. Turn it back on to restore the current style’s mix, clear channel mutes, solos and the filter, and restart the countdown. Choose Custom to recall your edits. Monitor volume, recording and view changes leave Auto DJ running.</p>
+  <p>Editing the music switches the DJ to Manual. Choose Auto again to restore the current style’s mix, clear channel mutes, solos and the filter, and restart the countdown. Choose Custom to recall your edits. Monitor volume, recording and view changes leave Auto DJ running.</p>
   <h3>Arrange the vocals</h3>
   <p>Auto DJ turns on recorded vocals by Mandy Jones. Using any vocal control, including opening the editor, returns you to Manual. Vocal edits keep the current style selected and stay separate from Custom. In Edit vocals, Auto picks a vocal set for the track. Choose a set to keep it, or try New hook for a different one. Preview plays the voice alone. Use hook brings it into a live set on the next bar.</p>
   <p>Try Sparse for longer instrumental passages, Hook for a call and reply, or Chops for rhythmic cuts. To use your own words, choose My recording for a microphone take or audio file. Synth voice sings a line of up to five words from the word list.</p>
@@ -280,6 +294,8 @@
   <p>Custom recalls your last edit. Use the pencil to edit any preset. Lock a seed in Settings to reproduce the opening of a set.</p>
   <h3>Keep a take</h3>
   <p>Record captures your live moves before monitor volume and mute. Export → Timed track renders a WAV in seconds and follows the Auto DJ queue from a fresh start. Performance, Loop and multitrack MIDI stay in one style. Download before closing the dialog.</p>
+  <h3>Coming soon</h3>
+  <p>Jam, in the box beside the player, will connect this Houser to other Houser instances over the network and keep them in sync. It is separate from the styles and the DJ modes. The box is a preview for now, and nothing connects.</p>
 </dialog>
 <dialog id="export">
   <form method="dialog">

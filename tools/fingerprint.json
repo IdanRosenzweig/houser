@@ -29,6 +29,20 @@
   "Piano House / seed 71 / 44.1 kHz": "63830249a84b794db423e4f4 voices 24 dropped 0",
   "Tech House / seed 5 / filter and solo": "5f596ad8984cd66c0c25770e voices 19 dropped 0",
   "Deep House / seed 25 / Auto DJ": "dab65f6c3f890c0718016ca4 voices 24 dropped 0",
-  "Party / seed 9 / Auto DJ Party": "9c1406cf6737cd3517bb58a0 voices 25 dropped 0"
+  "Party / seed 9 / Auto DJ Party": "9c1406cf6737cd3517bb58a0 voices 25 dropped 0",
+  "Deep House / seed 21 / 64 bars / full engine": "fe4c700bde451cb4ff2cd991 voices 25 dropped 0",
+  "Piano House / seed 21 / 64 bars / full engine": "876356f3dfb6609a64f2424a voices 27 dropped 0",
+  "Afro House / seed 21 / 64 bars / full engine": "5babf125601cf70d56cf1bc8 voices 33 dropped 0",
+  "Garage / seed 21 / 64 bars / full engine": "8d081d24dcefc22f3df1e8a5 voices 25 dropped 0",
+  "Acid House / seed 21 / 64 bars / full engine": "cf93b28fc6a28ae486618458 voices 27 dropped 0",
+  "Tech House / seed 21 / 64 bars / full engine": "9c2dcca67ab98da178ebbbaf voices 24 dropped 0",
+  "Relaxing Beach / seed 21 / 64 bars / full engine": "9823208d956eae094d43a430 voices 28 dropped 0",
+  "Beach / seed 21 / 64 bars / full engine": "bf7eb6c1f2e1dab7a7fa645e voices 31 dropped 0",
+  "Hard Beach / seed 21 / 64 bars / full engine": "09ce745d29e5e3c1914ce3d4 voices 27 dropped 0",
+  "Relaxing Party / seed 21 / 64 bars / full engine": "a6ba6ce6ce76560812d8ee31 voices 23 dropped 0",
+  "Party / seed 21 / 64 bars / full engine": "2384f2aa0623f2770535036a voices 27 dropped 0",
+  "Hard Party / seed 21 / 64 bars / full engine": "a52e8c73d82d0460b0c5b5e9 voices 24 dropped 0",
+  "Garage / seed 71 / uneven blocks / full engine": "14e856661f26004f94810b97 voices 18 dropped 0",
+  "Deep House / seed 25 / Auto DJ / full engine": "cd3d610f67dd5e427cf98ccf voices 28 dropped 0"
  }
 }

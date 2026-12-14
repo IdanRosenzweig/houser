@@ -53,12 +53,36 @@ h1{display:flex;align-items:center;gap:11px;font-size:29px;letter-spacing:-1.4px
 .mark{width:36px;height:32px;stroke-width:5.5;color:var(--purple);transform:skewX(-10deg)}
 .right{gap:9px}
 #theme{width:36px;padding:0;border-radius:50%}
+/* Announced features that are not built yet: the AI DJ mode and Jam. */
+.soon{font-size:9px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;padding:1px 5px;border-radius:8px;border:1px solid currentColor;white-space:nowrap}
 #theme svg,#theme i{width:19px;height:19px}
 .right button{font-size:13px;height:36px}
 #settings,.perform button,#render{background:var(--card);border:1px solid var(--border);box-shadow:0 1px 2px #21222206}
 #settings:hover,.perform button:hover:not(:disabled),#render:hover{background:var(--hover)}
 .deck,.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 2px 3px #27271e06}
 .deck{overflow:hidden}
+/* Jam sits beside the deck. It is a preview of a feature that is not built. */
+.top{display:grid;grid-template-columns:minmax(0,1fr) 212px;gap:16px}
+#jam{display:flex;flex-direction:column;gap:12px;padding:18px 16px 14px;min-width:0}
+#jam h2{display:flex;align-items:center;gap:8px;font-size:19px;letter-spacing:-.03em}
+#jam h2 :is(i,svg){width:21px;height:21px;color:var(--purple)}
+#jam h2 .soon{margin-left:auto;color:var(--purple)}
+#jam p{font-size:13px;line-height:1.45;color:var(--muted)}
+#jamSeats{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px}
+#jamSeats li{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--field)}
+#jamSeats li:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--purple)}
+#jamSeats .open{border-style:dashed;background:none;color:var(--subtle)}
+#jamSeats .open:before{background:none;border:1px solid currentColor}
+#jamStart{margin-top:auto;border:1px solid var(--line);background:var(--field)}
+#jam small{font-size:11px;color:var(--subtle);text-align:center}
+@media(max-width:1080px){
+  .top{grid-template-columns:minmax(0,1fr);gap:12px}
+  #jam{flex-direction:row;align-items:center;gap:14px;padding:10px 16px}
+  #jam h2{font-size:16px}
+  #jam h2 .soon{margin-left:0}
+  #jam p{flex:1;min-width:0;font-size:12.5px}
+  #jamSeats,#jamStart,#jam small{display:none}
+}
 .screen{height:238px;background:#161421;color:#fffaf2;position:relative;overflow:hidden}
 #scene{position:absolute;inset:0;width:100%;height:100%}
 .readout,.timeline,.displayModes{position:absolute}
@@ -543,14 +567,19 @@ kbd{font:12px var(--mono);padding:2px 5px;background:var(--paper);border:1px sol
 #djModes,#djQueue,#djActions,#djQueue li{display:flex;align-items:center}
 .setStrip{font-size:13px}
 .setStrip:has(#autoDJ[aria-pressed=false]){width:fit-content;gap:10px;padding:0;border:0;background:none;box-shadow:none}
+#djDrive{display:flex;align-items:center;gap:2px;padding:2px;border-radius:18px;background:var(--hover)}
+#djDrive>span{padding:0 6px 0 10px;font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#djDrive button{min-height:30px;padding:0 11px;border-radius:16px;font-size:13px;color:var(--muted)}
+#djDrive button[aria-pressed=true]{color:var(--purple);background:var(--card);box-shadow:0 0 0 1px var(--line)}
+#djDrive button:not([aria-pressed=true],[aria-disabled=true]):hover:not(:disabled){color:var(--ink)}
+#djDrive [aria-disabled=true]{cursor:default;color:var(--subtle);gap:5px}
+#djDrive [aria-disabled=true]:active{transform:none}
 .setStrip:has(#autoDJ[aria-pressed=true]){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 16px;padding:12px 16px}
 .setStrip :is(i,svg){width:16px;height:16px}
 #djModes{gap:4px;justify-content:center}
 #djModes button{flex:1;gap:6px;padding:0 9px;font-size:13px;color:var(--muted)}
 #djModes button[aria-pressed=true]{color:var(--on-purple);background:var(--purple)}
 #djModes button:not([aria-pressed=true]):hover:not(:disabled){background:var(--hover)}
-#djManual{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--purple)}
-#djManual:before{content:'';width:6px;height:6px;background:currentColor;border-radius:50%}
 .setStrip select{font-size:13px;cursor:pointer;border-radius:7px;font-weight:550}
 .setStrip select:disabled{opacity:1;cursor:default}
 .setStrip option{background:var(--card);color:var(--ink)}
@@ -605,6 +634,9 @@ kbd{font:12px var(--mono);padding:2px 5px;background:var(--paper);border:1px sol
   #djSkip span{display:none}
   #djSkip{padding:0;width:34px}
   .setStrip:has(#autoDJ[aria-pressed=true]){gap:7px}
+  .setStrip:has(#autoDJ[aria-pressed=true]) #djDrive>span{display:none}
+  .setStrip:has(#autoDJ[aria-pressed=true]) #djDrive button{padding:0 8px;font-size:12px}
+  #aiSoon{padding:1px 4px}
   #djQueue li{gap:4px}
   #djQueue .djFirst{padding:0 6px}
   #djQueue label{margin-right:2px}
@@ -621,6 +653,9 @@ kbd{font:12px var(--mono);padding:2px 5px;background:var(--paper);border:1px sol
 }
 @media(max-width:350px){
   #djInterval{font-size:11px;padding:0}
+  .setStrip:has(#autoDJ[aria-pressed=true]) #djDrive{gap:0}
+  .setStrip:has(#autoDJ[aria-pressed=true]) #djDrive button{padding:0 4px;gap:3px}
+  #aiSoon{padding:1px 3px;letter-spacing:0}
   #djModes{display:grid;grid-template-columns:repeat(6,1fr)}
   #djModes button{grid-column:span 2}
   #djModes button:nth-child(n+4){grid-column:span 3}

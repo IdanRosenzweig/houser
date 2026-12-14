@@ -33,7 +33,9 @@ Choose another preset to cue it for the next bar. The Custom button recalls the 
 
 Every preset builds to a drop. Listen for the kick and bass to pull out, the rhythm to tighten, then one beat of space. In Journey, Deep House lands its first drop at bar 25, about 47 seconds in. The other original presets land at bar 33. Use **Live cues** above Record to add a fill or cue a breakdown yourself. Leave **Auto DJ** off to keep exploring new grooves in the same style.
 
-Turn on **Auto DJ** directly below the player. Choose a mode and a pace of **~1 min**, **~90 sec** or **~2 min** per track. Houser remembers both when storage is available. The clock counts musical bars, so the times are approximate. Starting from bar one, each track gets room for a drop before the next style arrives.
+The **DJ** selector directly below the player has three modes: **Manual**, **Auto** and **AI**. Choose **Auto** to turn on Auto DJ. **AI** is marked *Soon* and cannot be chosen yet. It is planned as a mode where an AI you connect decides what to play, when to switch and how to keep the set varied. Nothing of it is built.
+
+With Auto on, choose a set (Journey, Party, Beach, Sunset or Underground) and a pace of **~1 min**, **~90 sec** or **~2 min** per track. Houser remembers both when storage is available. The clock counts musical bars, so the times are approximate. Starting from bar one, each track gets room for a drop before the next style arrives.
 
 | Mode | BPM | What to listen for |
 | --- | --- | --- |
@@ -45,7 +47,7 @@ Turn on **Auto DJ** directly below the player. Choose a mode and a pace of **~1 
 
 Changing mode starts a new queue. If the current style fits, the DJ plays its version for that mode. Otherwise it chooses a compatible opening track. Live changes take effect on the next bar. To hear the same style two ways, start on Piano House and switch between Party and Beach. Listen to the bass rhythm, the drum attack and how often the singer enters. Timed WAV exports follow the selected mode and queue.
 
-**Manual** appears beside the switch when Auto DJ is off. The queue and its controls stay hidden until you turn Auto DJ on. Switching it back on starts a fresh countdown.
+**Manual** is selected when Auto DJ is off. The queue and its controls stay hidden until you choose **Auto**. Choosing it again starts a fresh countdown.
 
 Turning on Auto DJ from **Custom** restores the mode’s version of the original style when available. During playback the sound changes on the next bar. Each style uses its own fader levels, drum pattern and sound settings. Auto DJ clears channel mutes, solos and the master filter. It keeps the monitor volume and seed, enables the recorded singer and automatically selects a vocal set. Choose **Custom** to recall the instrumental edits.
 
@@ -69,6 +71,10 @@ The **Vocals** panel sits between Auto DJ and the presets. Using any vocal contr
 - **Voice** has its own mixer strip, mute, solo and stem. Purple marks under chord buttons identify bars with vocal activity. The Voice lane shows recorded lines, synth words and pitches, or Take, Held and Chop for a personal recording. Held is a continuation of a previous trigger.
 
 To reproduce the new vocal demo, start in Deep House with seed **77**. Turn on **Auto DJ** in **Journey**, choose **~1 min** and export a **226.43 second** timed WAV. Listen for *I Need Your Love* at 0:16, *On Fire* at 1:35 and *It’s Magic* at 2:51.
+
+## Jam (coming soon)
+
+The **Jam** box beside the player is a preview of a planned feature: connecting this Houser to other Houser instances over the network and keeping them in sync, so several people can play one set together. It is independent of the styles and of the DJ modes. Nothing of it is built. Its **Start a jam** button is disabled, the page opens no connection, and no setting stores anything for it. On screens narrower than 1080 px the box becomes a single line under the player.
 
 ## Read the composition
 

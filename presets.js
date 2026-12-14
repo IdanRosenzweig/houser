@@ -57,18 +57,18 @@ const presets = {
 // dB into the output chain that reaches it. tools/loudness.cjs measures the
 // gains and writes this table; edit only the targets by hand.
 const loudness={
-  'Deep House':[-10,5.4],
-  'Piano House':[-10,4.7],
-  'Afro House':[-10,5.1],
-  'Garage':[-10,5.1],
-  'Acid House':[-10,4.6],
-  'Tech House':[-10,5.6],
-  'Relaxing Beach':[-12,2.5],
-  'Beach':[-12,2.3],
-  'Hard Beach':[-10,4.5],
-  'Relaxing Party':[-12,2.4],
-  'Party':[-10,5],
-  'Hard Party':[-10,4.6]
+  'Deep House':[-10,5.5],
+  'Piano House':[-10,4.9],
+  'Afro House':[-10,6],
+  'Garage':[-10,5.7],
+  'Acid House':[-10,5],
+  'Tech House':[-10,5.5],
+  'Relaxing Beach':[-12,3.3],
+  'Beach':[-12,3],
+  'Hard Beach':[-10,4.8],
+  'Relaxing Party':[-12,3.3],
+  'Party':[-10,5.1],
+  'Hard Party':[-10,5.3]
 };
 // The parts of the music upgrade in fable_plan.md. All of them are part of
 // the engine, which plays every one unless a config marks it false in

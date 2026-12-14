@@ -4,6 +4,8 @@
 
 ## Status
 
+**14 December 2026: all nine stages are accepted and part of the engine.** The app, its exports and the standalone file play every part, with no setting for it. A config can still mark a part false in `stages`; only the tools and tests use that, to measure one part or to check the engine against the sound before the upgrade. The old code paths behind those settings are still in the engine and can be removed in a later refactor. The work is committed in `0865223`; the loudness table recalibrated for the full engine and its fingerprint cases came after that commit. The rows below record how each stage was built; where a row says "behind a switch" or "not yet heard", read it as history.
+
 | Stage | State |
 | --- | --- |
 | 0. Foundations | Done on branch `music-upgrade`, committed in `c289cae`. Engine 27% faster with bit-identical output; switches, fingerprint, scorecard, listening-pack and device benchmark tools in place. The in-page load readout was dropped: the audio thread's clock does not advance inside a block in the browser tested. |
@@ -17,39 +19,39 @@
 | 8. Long form and Auto DJ blends | Built behind `stages.form`, not committed, not yet heard. The main breakdown lasts 16 bars, or 24 in slow styles, with a routine per style (keys riff, hand drums, bass under a closed filter, or pads and the hook's cell); every second pass keeps its idea, takes a short breakdown and plays a bigger drop; each phrase reports an energy level that moves the level by about a dB; an Auto DJ change keeps the old track sounding for 16 bars under the new one, which plays drums without a kick for eight bars while the tempo moves, and the kick and bass swap at bar nine. First breakdown without a kick 30.7 s at the median (29 to 51; was 15.4). Second drop 22% more notes than the first on the same chords. Bars with two basslines in a change: 0, since the new track writes no bass for eight bars and the engine stops the old one's at bar nine. Open: short Auto DJ tracks keep the compact form, as planned; intros stay at eight bars; the vocal planner, the set view and the countdown were not changed, so the "Mixing into" label no longer appears with this switch on. |
 | 9. Advanced | Built, each part on its own switch, not committed, not yet heard. `patches`: unison saw, Rhodes with a pickup that barks on hard notes, Reese, FM bass and M1 organ bass stand in for older sounds by style, each within 2.5 dB of the sound it replaces. `vocalkey`: the song takes its vocal's key, so the recording plays unshifted (29 of 48 songs move, by one semitone on average), and chords, lead and pad leave out notes a semitone from the ones the singer holds (3.5% of notes under a sung line before, none after); with this switch the key control follows the vocal. `chops`: syllables of the hook line play a two-bar rhythm in bars the singer leaves free. `harmonies`: a third above and below the line at the peaks, made by pitch-synchronous overlap-add so the vowels stay put (a third apart in 88 to 100% of sung frames on six clips). `vocoder`: the bar's chord speaks the lines in Response and Dub sections, and all of a synthesised voice. All thirteen switches on cost about 0.07 ms per 128-frame block on a laptop. Not done: new recordings, which need you; choosing whole chord progressions from the vocal, where only the clashing notes are left out. |
 
-### All eight core stages together
+### The full engine
 
-Measured by `node tools/scorecard.cjs --stages drop,master,groove,sound,space,harmony,vocals,form --against tools/scorecard-baseline.json` on the frozen panel (12 styles, seeds 21, 71 and 8123, 96 bars). The first number is the sound before the upgrade, the second is with the eight switches on, each a median with its range.
+Measured by `node tools/scorecard.cjs --stages drop,master,groove,sound,space,harmony,vocals,form,patches,vocalkey,chops,harmonies,vocoder --against tools/scorecard-baseline.json` on the frozen panel (12 styles, seeds 21, 71 and 8123, 96 bars), on 14 December 2026 after the limiter fix and the loudness recalibration. The first number is the sound before the upgrade, the second the engine as the app plays it: the median of the 12 styles, with the lowest and highest in brackets. These are measurements. Whether it sounds better is for the ear.
 
-| Measure | Before | With stages 1–8 | Target |
+| Measure | Before | Full engine | Target |
 | --- | --- | --- | --- |
-| Integrated loudness, LUFS | −12.4 (−13.2 to −11.0) | −10.3 (−12.6 to −10.0) | −10 club, −12 calm |
-| True peak, highest, dBTP | −1.0 (−1.1 to −0.5) | −1.2 (−1.2 to −1.1) | ≤ −1 |
-| Peak over loudest 3 s, dB | 9.9 | 7.5 (7.3 to 8.9) | 7.5–8.5 |
-| Limiter, deepest reduction, dB | — | 7.2 (3.4 to 8.7) | about 3–5: **not met** |
-| Drop minus opening groove, LU | 0.1 | 3.4 (2.5 to 6.0) | ≥ +3 |
-| Drop minus break, LU | 7.9 | 8.1 (6.2 to 9.6) | no smaller |
-| Last build bar minus first, LU | −1.4 | 13.8 (9.2 to 15.5) | ≥ +6 |
+| Integrated loudness, LUFS | −12.4 (−13.2 to −11.0) | −10.0 (−12.1 to −9.9); every style within 0.1 LU of its own target | −10 club, −12 calm |
+| True peak, highest, dBTP | −1.0 (−1.1 to −0.5) | −1.2 (−1.3 to −1.1) | ≤ −1 |
+| Peak over loudest 3 s, dB | 9.9 | 7.1 (6.7 to 8.2) | 7.5–8.5: a little denser than aimed for |
+| Limiter, deepest reduction, dB | — | 2.9 (2.5 to 3.0); was 7.2 before short peaks were clipped ahead of it | about 3–5 |
+| Drop minus opening groove, LU | 0.1 | 4.4 (4.2 to 5.6) | ≥ +3 |
+| Drop minus break, LU | 7.9 | 8.8 (7.7 to 10.0) | no smaller |
+| Last build bar minus first, LU | −1.4 | 14.3 (9.6 to 16.4) | ≥ +6 |
 | First breakdown without a kick, s | 15.4 | 30.7 (29.1 to 51.4) | 30–60 |
-| Second drop, more notes than the first | — | 22.5% (16.8 to 29.7) | more |
-| Drop lead notes repeated from the hook | 100% | 24% (19 to 36) | < 70 |
+| Second drop, more notes than the first | — | 22.3% (16.0 to 28.9) | more |
+| Drop lead notes repeated from the hook | 100% | 24% (18 to 37) | < 70 |
 | Stabs with every note at one level | 100% | 0% | < 10 |
-| Chord changes that arrive early | 0% | 12% (7 to 17) | > 0 |
+| Chord changes that arrive early | 0% | 11% (6 to 17) | > 0 |
 | Bass on root or octave | 81% | 76% (59 to 89) | lower |
 | Distinct percussion phrases in 24 seeds | 1 | 24 | more |
 | Swing change from 112 to 132 BPM, points | 0.8 | 0.2 | 0 |
-| 63 Hz against 1 kHz in the drop, dB | 18.8 | 15.0 (9.3 to 18.4) | 8–14: partly met |
-| Hats against kick, dB | −16.8 | −11.3 (−12.3 to −10.2) | — |
-| Lead against kick, dB | −12.8 | −7.6 (−14.7 to −5.6) | — |
+| 63 Hz against 1 kHz in the drop, dB | 18.8 | 11.9 (8.4 to 17.0) | 8–14: met at the median, not in every style |
+| Hats against kick, dB | −16.8 | −11.8 (−12.5 to −10.7) | — |
+| Lead against kick, dB | −12.8 | −7.0 (−14.8 to −5.4) | — |
 | Reverb left against right, correlation | — | 0.0 | near 0 |
 | Level change in mono, dB | −0.1 | −0.4 (−0.7 to −0.1) | within 1 |
 | First drops where a line's last word starts on the downbeat | — | 100% (0 in Sparse styles) | ≥ 50 |
-| Sung phrases against the level asked, loudest minus quietest, dB | — | 1.2 (0.8 to 1.5) | < 3 |
-| Bars with a vocal | 16% | 24% (15 to 27) | — |
+| Sung phrases against the level asked, loudest minus quietest, dB | — | 1.5 (0.7 to 3.8) | < 3: one style is over |
+| Bars with a vocal | 16% | 47% (28 to 73), with chops, harmonies and the vocoder counted | — |
 | Peak voices of 64 | 24.5 | 33 (27 to 43), none dropped | none dropped |
-| Time per 128-frame block on a laptop, ms | 0.034 | 0.069 (0.064 to 0.075) | < 0.25 |
+| Time per 128-frame block on a laptop, ms | 0.034 | 0.076 (0.072 to 0.081) in the run before the recalibration; 0.118 in this run, which shared the machine with the tests | < 0.25 |
 
-Listening packs, blind X and Y with a key file each, are in `dist/panel/`: `stage3-groove` to `stage8-form`, each against the stages before it, and `stage9-patches`, `stage9-vocalkey`, `stage9-chops`, `stage9-harmonies` and `stage9-vocoder`, each against the eight core stages. None of this has been heard. The app was loaded with all thirteen switches and rendered offline without error, but it was not played live.
+Listening packs, blind X and Y with a key file each, are in `dist/panel/`: `stage3-groove` to `stage8-form`, each against the stages before it, and `stage9-patches`, `stage9-vocalkey`, `stage9-chops`, `stage9-harmonies` and `stage9-vocoder`, each against the eight core stages. The packs from `stage5-space` on are re-rendered after the limiter fix. None of this was judged by ear by the tool that built it: it cannot listen. The app and the standalone file were played live with the sound muted, through an Auto DJ change and WAV and MIDI exports, without error.
 
 ## Strategy
 
