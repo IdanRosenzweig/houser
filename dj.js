@@ -1,23 +1,21 @@
 'use strict';
 
-// Each mode has its own versions of the tracks. Keep these differences
-// separate from the factory presets so Manual always has the original sound.
+// The planning half of the Auto mode (modes.js): which styles a set visits,
+// in what order, and for how long. Nothing here makes sound.
+// Each style of set has its own versions of the tracks. A version differs
+// from the factory preset only in control-panel settings, so a person can
+// dial it in by hand, and the presets themselves stay as they are.
+// `description` is the short label, `about` the explanation the page shows.
+// The order is the order of the buttons: the whole bank first, then the
+// sets from slowest to fastest.
 const djModes={
-  Journey:{description:'All 12 presets · 112–132 BPM'},
-  Party:{
-    description:'Hard kicks and big drops · 128–134 BPM',
-    sound:{kit:'Hard',arrangement:'Drops',pump:74,space:24},
-    tracks:{
-      'Hard Party':{bpm:134,energy:96,pump:80},
-      'Tech House':{bpm:132,energy:92,tone:76},
-      'Acid House':{bpm:131,energy:90,tone:79,delivery:'Chops',mix:{bass:80}},
-      'Garage':{bpm:133,energy:88,swing:27,pump:62},
-      'Piano House':{bpm:128,energy:83,low:'Organ',bassPattern:'Driving'},
-      'Party':{bpm:130,energy:87,keysound:'Stab',instrument:'Piano'}
-    }
+  Journey:{
+    description:'All 12 styles · 112–132 BPM',
+    about:'Every style in turn, each at its own tempo and with its own sound. The widest set, from Relaxing Beach at 112 BPM to Hard Party at 132.'
   },
   Beach:{
     description:'Soft drums and spacious hooks · 112–118 BPM',
+    about:'Daytime and unhurried. A soft kit and a wide, roomy mix, with long instrumental stretches between the vocal lines. Five styles at 112–118 BPM.',
     sound:{kit:'Soft',arrangement:'Drift',delivery:'Sparse',pump:29,space:53,width:79,tone:41},
     tracks:{
       'Relaxing Beach':{bpm:112,energy:24,tone:34,pump:24},
@@ -28,8 +26,21 @@ const djModes={
         mix:{kick:80,clap:64,hats:65,bass:77,chords:76,pad:70}}
     }
   },
+  'After Hours':{
+    description:'Deep, dark and sparse · 118–123 BPM',
+    about:'The end of the night. Soft drums, sub bass and a dark tone, with long echoes and only an occasional vocal line. Five styles at 118–123 BPM.',
+    sound:{kit:'Soft',arrangement:'Dub',delivery:'Sparse',pump:38,space:50,echo:46,tone:38,width:74},
+    tracks:{
+      'Deep House':{bpm:120,energy:50,low:'Sub',bassPattern:'Roll'},
+      'Relaxing Party':{bpm:118,energy:44,instrument:'Glass'},
+      'Acid House':{bpm:122,energy:57,instrument:'Glass',mix:{bass:76}},
+      'Tech House':{bpm:123,energy:60,keysound:'Organ',instrument:'Glass',mix:{kick:88}},
+      'Garage':{bpm:121,energy:54,low:'Sub',keysound:'Tines',swing:24}
+    }
+  },
   Sunset:{
     description:'Warm keys and syncopated grooves · 119–125 BPM',
+    about:'Between Beach and Party. Warm keys and syncopated grooves, with the singer trading a hook and answering lines. Five styles at 119–125 BPM.',
     sound:{arrangement:'Auto',delivery:'Hook',pump:46,space:44,tone:57},
     tracks:{
       'Afro House':{bpm:122,energy:65,keysound:'Piano'},
@@ -39,8 +50,33 @@ const djModes={
       'Piano House':{bpm:124,energy:70,low:'Rubber',instrument:'Brass'}
     }
   },
+  Tribal:{
+    description:'Percussion up front and tresillo bass · 120–126 BPM',
+    about:'Percussion up front. Tresillo bass lines under wooden and flute leads, a wide mix, and the vocal cut into rhythmic chops. Five styles at 120–126 BPM.',
+    sound:{delivery:'Chops',pump:46,space:46,echo:42,tone:56,width:80},
+    tracks:{
+      'Afro House':{bpm:122,energy:68,mix:{perc:95}},
+      'Hard Beach':{bpm:126,energy:80,bassPattern:'Tresillo',mix:{perc:94}},
+      'Tech House':{bpm:125,energy:78,low:'Rubber',bassPattern:'Tresillo',keysound:'Strings',instrument:'Wood',mix:{perc:90}},
+      'Deep House':{bpm:120,energy:62,low:'Rubber',bassPattern:'Tresillo',instrument:'Flute',melody:'Chants',mix:{perc:88}},
+      'Beach':{bpm:121,energy:60,kit:'Soft',low:'Rubber',bassPattern:'Tresillo',instrument:'Wood',mix:{perc:90}}
+    }
+  },
+  Jackin:{
+    description:'Swing, organ bass and piano stabs · 123–128 BPM',
+    about:'Old-school house. The Jack kit with plenty of swing, organ bass and piano stabs, bright and dry, with full sung hooks. Five styles at 123–128 BPM.',
+    sound:{kit:'Jack',arrangement:'Auto',delivery:'Hook',pump:44,space:26,echo:24,tone:64},
+    tracks:{
+      'Piano House':{bpm:125,energy:78,low:'Organ',swing:24},
+      'Garage':{bpm:127,energy:76,keysound:'Piano'},
+      'Acid House':{bpm:126,energy:74,keysound:'Piano',swing:20},
+      'Deep House':{bpm:123,energy:66,low:'Organ',bassPattern:'Shuffle',keysound:'Stab',swing:28},
+      'Party':{bpm:128,energy:80,low:'Organ',keysound:'Stab',instrument:'Organ',swing:22}
+    }
+  },
   Underground:{
     description:'Rolling bass and dub echoes · 124–130 BPM',
+    about:'A dark club room. The Jack kit, rolling bass and dub echoes, with the vocal cut into short chops. Five styles at 124–130 BPM.',
     sound:{kit:'Jack',arrangement:'Dub',delivery:'Chops',echo:49,space:30,tone:54},
     tracks:{
       'Acid House':{bpm:128,energy:80,tone:67,mix:{bass:71}},
@@ -48,6 +84,19 @@ const djModes={
       'Garage':{bpm:129,energy:77,low:'Sub'},
       'Deep House':{bpm:124,energy:66,low:'Sub',bassPattern:'Roll',keysound:'Stab',delivery:'Sparse'},
       'Afro House':{bpm:126,energy:74,low:'Acid',keysound:'Organ',melody:'Echoes',mix:{bass:71}}
+    }
+  },
+  Party:{
+    description:'Hard kicks and big drops · 128–134 BPM',
+    about:'Peak time. A hard kit, heavy pumping and a form that keeps heading for the next big drop. Six styles at 128–134 BPM.',
+    sound:{kit:'Hard',arrangement:'Drops',pump:74,space:24},
+    tracks:{
+      'Hard Party':{bpm:134,energy:96,pump:80},
+      'Tech House':{bpm:132,energy:92,tone:76},
+      'Acid House':{bpm:131,energy:90,tone:79,delivery:'Chops',mix:{bass:80}},
+      'Garage':{bpm:133,energy:88,swing:27,pump:62},
+      'Piano House':{bpm:128,energy:83,low:'Organ',bassPattern:'Driving'},
+      'Party':{bpm:130,energy:87,keysound:'Stab',instrument:'Piano'}
     }
   }
 };

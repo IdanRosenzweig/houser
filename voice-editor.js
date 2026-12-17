@@ -6,17 +6,19 @@ const vocabulary=voiceWords();
 const validLine=line=>typeof line==='string' && line.length<=48 &&
   line.split(' ').length<=5 && line.split(' ').every(word=>Object.hasOwn(vocabulary,word));
 
-function vocalEditor() {
+// One of the control panel's controls (panel.js): it edits the vocal
+// parameters and, like every control, takes the panel over when touched.
+function vocalEditor(panel) {
   const editor=$('vocalEditor'), words=$('lyrics'), hint=$('voiceHint');
   const lines=hookBook(), picker=$('sessionId');
   let active=null, draft=null, recorder=null, timer, loading=false, generation=0;
   let preview=null, previewId=0;
   const source=()=>$('voiceSource').value;
-  const enabledSource=()=>settings.vocal==='Off'?settings.savedVocal||'Studio':settings.vocal;
+  const enabledSource=()=>panel.settings.vocal==='Off'?panel.settings.savedVocal||'Studio':panel.settings.vocal;
   const line=()=>words.value.trim().toLowerCase().replace(/\s+/g,' ');
-  const seed=()=>settings.seed??session?.seed??previewSeed;
-  const auto=()=>hookBook(settings.profile,seed());
-  const studio=(sessionId=settings.sessionId)=>studioSet({...settings,sessionId,seed:seed()});
+  const seed=()=>panel.seed();
+  const auto=()=>hookBook(panel.settings.profile,seed());
+  const studio=(sessionId=panel.settings.sessionId)=>studioSet({...panel.settings,sessionId,seed:seed()});
   function resolve(config,item=active) {
     if(config.vocal==='Take') {
       if(!item) return {...config,vocal:'Off'};
@@ -26,30 +28,30 @@ function vocalEditor() {
     return config;
   }
   function sync() {
-    if(!session && settings.seed===null) previewSeed??=randomSeed();
-    const enabled=settings.vocal!=='Off';
+    panel.seed(true);
+    const enabled=panel.settings.vocal!=='Off';
     press($('voiceSwitch'),enabled);
     $('voiceSwitch').title=enabled?'Switch to instrumental':'Enable vocals';
-    const recorded=settings.vocal==='Take', singer=settings.vocal==='Studio';
-    const title=!enabled?'Instrumental':singer?studio().title:recorded?active?.name||'Recording':cap(settings.hook||auto());
+    const recorded=panel.settings.vocal==='Take', singer=panel.settings.vocal==='Studio';
+    const title=!enabled?'Instrumental':singer?studio().title:recorded?active?.name||'Recording':cap(panel.settings.hook||auto());
     $('hookText').textContent=title;
     $('hookText').title=title+' · Edit vocals';
-    $('hookMode').textContent=enabled?(singer?'Mandy Jones':recorded?'Recording':settings.timbre)+' · '+settings.delivery:'';
+    $('hookMode').textContent=enabled?(singer?'Mandy Jones':recorded?'Recording':panel.settings.timbre)+' · '+panel.settings.delivery:'';
     $('newHook').hidden=recorded || !enabled;
     $('cueVoice').hidden=$('cueVoice').disabled=!session || !enabled;
     for(const id of ['voiceSwitch','editVoice','newHook','hookText']) $(id).disabled=busy;
   }
   function commit(values) {
-    Object.assign(settings,values,{voiceEdited:true});
-    configure(false);
-    send({vocalCue:settings.vocal!=='Off'});
+    Object.assign(panel.settings,values,{voiceEdited:true});
+    panel.configure(false);
+    send({vocalCue:panel.settings.vocal!=='Off'});
   }
   $('cueVoice').onclick=()=>{
-    manualMode();
+    panel.touch();
     press($('cueVoice'),true);
     send({vocalCue:true});
   };
-  $('voiceSwitch').onclick=()=>commit(settings.vocal==='Off'?{vocal:enabledSource()}:{vocal:'Off',savedVocal:settings.vocal});
+  $('voiceSwitch').onclick=()=>commit(panel.settings.vocal==='Off'?{vocal:enabledSource()}:{vocal:'Off',savedVocal:panel.settings.vocal});
   function nextLine(current) {
     const choices=lines.filter(s=>s!==current);
     return choices[randomSeed()%choices.length];
@@ -57,12 +59,12 @@ function vocalEditor() {
   function nextSession(current) {
     // Prefer a different performance near its native pitch. The full list is
     // still available in the picker for deliberate transposition.
-    const options=studioSets(settings).filter(item=>item.id!==current);
+    const options=studioSets(panel.settings).filter(item=>item.id!==current);
     const near=options.filter(item=>Math.abs(item.shift)<=2);
     return (near.length?near[randomSeed()%near.length]:options[0])?.id||current;
   }
-  $('newHook').onclick=()=>commit(settings.vocal==='Studio'?
-    {sessionId:nextSession(studio().id)}:{hook:nextLine(settings.hook||auto())});
+  $('newHook').onclick=()=>commit(panel.settings.vocal==='Studio'?
+    {sessionId:nextSession(studio().id)}:{hook:nextLine(panel.settings.hook||auto())});
   for(let i=-6;i<=6;i++) $('takePitch').append(new Option(i?(i>0?'+':'')+i+' st':'Original',i));
   function notice(text,error=false) {
     hint.textContent=text;
@@ -102,7 +104,7 @@ function vocalEditor() {
     if(locked) return;
     if(recorded) {
       if(!draft) return notice('Choose a file or record with your microphone.');
-      const steps=resolve({...resolved(),vocal:'Take',takePitch:+$('takePitch').value},draft).takeSteps;
+      const steps=resolve({...panel.resolved(),vocal:'Take',takePitch:+$('takePitch').value},draft).takeSteps;
       if(steps>31.7) {
         $('applyVoice').disabled=$('previewVoice').disabled=true;
         return notice('This take exceeds two bars. Raise the pitch or shorten the take.',true);
@@ -119,16 +121,16 @@ function vocalEditor() {
     }[$('delivery').value]+(session?' Changes land on the next bar.':''));
   }
   $('editVoice').onclick=$('hookText').onclick=()=>{
-    manualMode();
+    panel.touch();
     draft=active;
     $('voiceSource').value=enabledSource();
     picker.replaceChildren(new Option('Auto · '+studio('').title,''),
-      ...studioSets(settings).map(item=>new Option(item.title,item.id)));
-    picker.value=settings.sessionId;
-    $('timbre').value=settings.timbre;
-    $('delivery').value=settings.delivery;
-    $('takePitch').value=settings.takePitch;
-    words.value=settings.hook||auto();
+      ...studioSets(panel.settings).map(item=>new Option(item.title,item.id)));
+    picker.value=panel.settings.sessionId;
+    $('timbre').value=panel.settings.timbre;
+    $('delivery').value=panel.settings.delivery;
+    $('takePitch').value=panel.settings.takePitch;
+    words.value=panel.settings.hook||auto();
     const first=lines.indexOf(auto())&~3;
     choices($('lineChoices'),lines.slice(first,first+4),value=>{words.value=value;});
     $('wordBank').open=false;
@@ -140,8 +142,8 @@ function vocalEditor() {
     if(e.target!==$('voiceFile')) {stopPreview();check();}
   };
   function values() {
-    return {vocal:source(),hook:source()==='Synth'?line():settings.hook,
-      sessionId:source()==='Studio'?picker.value:settings.sessionId,
+    return {vocal:source(),hook:source()==='Synth'?line():panel.settings.hook,
+      sessionId:source()==='Studio'?picker.value:panel.settings.sessionId,
       takePitch:+$('takePitch').value,delivery:$('delivery').value,timbre:$('timbre').value};
   }
   function stopPreview() {
@@ -166,7 +168,7 @@ function vocalEditor() {
       ctx=session?.ctx||new AudioContext();
       await ctx.resume();
       // Use a hook and its reply so changing Phrasing is audible in Preview.
-      const config=resolve({...resolved(),...values(),loopBars:4,mix:{...settings.mix,voice:83}},draft);
+      const config=resolve({...panel.resolved(),...values(),loopBars:4,mix:{...panel.settings.mix,voice:83}},draft);
       const rate=ctx.sampleRate;
       const clip=config.vocal==='Take'?await draft.library.bank(rate):null;
       if(id!==previewId) {if(own) await ctx.close();return;}

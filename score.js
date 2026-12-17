@@ -467,24 +467,17 @@ function makeScore(initial, hit, apply, beat, preview=null) {
   // Snapshots are immutable so a later edit cannot rewrite an earlier beat.
   let chart=null, chartId=0, edit=null, editIndex=0, configDirty=false;
   let vocalCue=!!preview?.start.vocalCue;
-  // Advance the set on the audio clock. The UI can sleep for an entire
-  // track without missing a change. Only the four-bar mix needs replaying
-  // in a chart, so no queue generator runs in the visual preview.
-  let dj=null, barsLeft=0, mixRequested=false, transition=preview?.start.transition;
-  // opened: the set's staged opening is over, or this track arrived through
-  // an Auto DJ transition and its bass lands on bar 1. early: the track is
+  // The score is the control panel's music. It does not decide when to change
+  // track or what comes next: whoever operates the panel does, a person or a
+  // mode (modes.js), and both use control() and nothing else.
+  // ahead: a change of track announced some bars in advance, or null. The
+  // four-bar mix into it is replayed from a chart, so a preview needs no
+  // operator. operator: the mode seated at the panel, called on each bar line.
+  let ahead=null, operator=null, onBar=false, transition=preview?.start.transition;
+  // opened: the set's staged opening is over, or this track was mixed in
+  // under the one before it and its bass lands on bar 1. early: the track is
   // too short for a late drop, so its break has been brought forward.
   let opened=!!preview?.start.opened, early=!!preview?.start.early;
-  function setSchedule(plan,opening) {
-    if(loopBars || preview) return;
-    const changed=plan?.interval!==dj?.interval || plan?.mode!==dj?.mode;
-    dj=plan?.interval?planSet(opening,plan):null;
-    if(!dj || changed) mixRequested=false;
-    if(dj && changed) {
-      barsLeft=setBars(opening.bpm,dj.interval)+1;
-      if(!step && !phrase) protect(barsLeft-1);
-    }
-  }
   const freshVoice=()=>({turn:-1,clock:-1,wait:0,since:99});
   let vocalState=preview?{...preview.start.vocalState}:freshVoice();
   if(preview) {
@@ -542,12 +535,15 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     jump=null;
   }
   function change() {
-    const {config,id,restart,stored,automatic}=pending;
+    // mix: bring the new track in as a DJ would, from its first bar and under
+    // the one that is playing. trackBars: how long it will run, when known,
+    // so its drop can be placed to fit. echo: report the config that landed.
+    const {config,id,restart,stored,mix,trackBars,echo}=pending;
     pending=null;
     // The form stage hands the engine the track that is ending, as a record
     // it can keep playing from this bar: held in its section, or in its
     // groove if it was in a breakdown.
-    const leaving=F && automatic ? {phrase,groove,step:step%128,edits:[],start:{config:{...s,stages:initial.stages},idea,touch,
+    const leaving=F && mix ? {phrase,groove,step:step%128,edits:[],start:{config:{...s,stages:initial.stages},idea,touch,
       section:section==='Break'||section==='Build'?'Groove':section,hold:true,move:false,fill:false,vocalCue:false,
       transition:null,vocalState:{...vocalState},opened:true,early}} : null;
     const fresh=restart || ['profile','scale','tonic','seed','harmony','bassPattern','melody']
@@ -561,10 +557,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       const sounds=palettes[config.instrument] || [config.instrument];
       base={...base,lead:sounds.includes(base.lead)?base.lead:sounds[0]};
     }
-    if(dj && !automatic && (fresh || config.bpm!==s.bpm)) {
-      dj=planSet(config,dj);
-      barsLeft=setBars(config.bpm,dj.interval)+1;
-    }
+    operator?.changed(config,fresh || config.bpm!==s.bpm);
     s=config;
     updateGrid();
     revision=id;
@@ -573,13 +566,13 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       arriving=leaving?{bpm:leaving.start.config.bpm,name:leaving.start.config.base}:null;
       vocalState=freshVoice();
       memory=[];
-      if(automatic) {
+      if(mix) {
         groove=1;phrase=step=0;section='Groove';
         move=fill=vocalCue=false;jump=null;
         base=compose();idea=remix(base);
-        restore=true;
+        restore=!!echo;
         opened=true;
-        protect(barsLeft);
+        protect(trackBars??Infinity);
       } else if(stored) {
         base=stored;
         idea=remix(base);
@@ -618,8 +611,9 @@ function makeScore(initial, hit, apply, beat, preview=null) {
   let orderKey='', orderNow=null;
   // True while a breakdown phrase is followed by another one.
   const longBreak=()=>F && section==='Break' && sectionOrder()[phrase+1]==='Break';
-  // Auto DJ mixes over a track's last four bars. A drop in the last phrase
-  // would be cut in half, so when the track is that short the break follows
+  // A track's last four bars are mixed over when the next one is announced.
+  // A drop in the last phrase would be cut in half, so when the track is
+  // known to be that short (trackBars) the break follows
   // the hook directly and the drop gets all eight bars plus a phrase after it.
   // Decided once as the track starts so the form cannot change under it.
   function protect(bars) {
@@ -658,19 +652,9 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     // Restart the articulation stream as well as the notes for a loop.
     if(loopBars && step===loopBars*16) { step=0; touch=loopTouch; vocalState=freshVoice(); }
     if(pending && step%16===0) change();
-    // A queued preset restore can recalculate the countdown for a new
-    // tempo. Apply Mix next after that change, on the same bar boundary.
-    if(mixRequested && step%16===0) {
-      barsLeft=Math.min(barsLeft,5);
-      mixRequested=false;
-    }
-    if(!preview && dj && !hold && step%16===0 && --barsLeft<=0) {
-      const next=nextTrack(s,dj), config=K?vocalKey({...next,stages:initial.stages}):next;
-      dj=planSet(config,dj);
-      barsLeft=setBars(config.bpm,dj.interval);
-      pending={config,id:revision,restart:true,automatic:true};
-      change();
-    }
+    // The seated mode acts on the bar line, after a change cued for this bar
+    // has landed. A change it makes now lands on this same bar.
+    if(operator && step%16===0) { onBar=true; operator.bar(); onBar=false; }
     if(step && step%128===0) advance();
     if(jump && step%16===0) {
       section=jump;
@@ -683,12 +667,10 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       if(vocalCue) (edit??={}).vocalCue=true;
       // Store the plan relative to this eight-bar phrase. A manual skip,
       // hold or cancellation updates only the as-yet-unplayed bars.
-      const end=!F && dj && !hold && barsLeft+b<=11 ? barsLeft+b : 0;
-      if((transition?.end||0)!==end || end && (transition?.name!==dj.queue[0] || transition.mode!==dj.mode)) {
-        const name=dj?.queue[0];
-        const target=end && djPreset(s,name,dj.mode);
-        transition=end?{end,name,mode:dj.mode,kit:target.kit,bpm:target.bpm,
-          pattern:drumPattern(target.profile)}:null;
+      const end=!F && ahead && !hold && ahead.bars+b<=11 ? ahead.bars+b : 0;
+      if((transition?.end||0)!==end || end && (transition?.name!==ahead.name || transition.mode!==ahead.mode)) {
+        transition=end?{end,name:ahead.name,mode:ahead.mode,kit:ahead.kit,bpm:ahead.bpm,
+          pattern:drumPattern(ahead.profile)}:null;
         (edit??={}).transition=transition;
       }
     }
@@ -819,7 +801,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       const bpm=mixing?s.bpm+(transition.bpm-s.bpm)*fraction*fraction*(3-2*fraction):
         mixin?arriving.bpm+(s.bpm-arriving.bpm)*along*along*(3-2*along):s.bpm;
       beat({revision,section,nextSection:nextSection(),loopIdea:idea,scoreState:chart,bar:b+1,beat:p/4,groove,move,hold,jump,fill,vocalCue,lead:idea.lead,
-        dj:dj?{...dj,beatsLeft:barsLeft*4-(hold?0:p/4),mixing}:null,
+        mixing:!!ahead && mixing, dj:operator?operator.report({hold,beat:p/4,mixing}):null,
         canBack:previous.length>0, restored:restore?s:null, bpm,scale:s.scale,tonic:s.tonic,
         root:(H?s.tonic+bar.semis:pitch(bar.degree))%12, bass:bar.root%12, notes:bar.notes, degree:bar.degree, harmony:s.harmony,
         ...(D||F?{stage:{opening,gap:build?gapAt:0,wide:arrived && peak,
@@ -1208,14 +1190,25 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       if(answer && h%3===2 && key<76) hit('Glass',6,0.066,0.47,key+12,1.6,swing+0.018,0.43);
     }
   }
+  // The control panel. Every way of playing Houser ends here: a person at the
+  // page and a mode send the same commands, and a mode can do nothing a
+  // person cannot.
+  //   change {config,restart,id,mix,trackBars,echo}  set the parameters, on the next bar
+  //   live {...}             parameters that take effect at once
+  //   hold, move, jump, fill, back, hardNext, vocalCue   the live cues
+  //   ahead {bars,name,mode,kit,bpm,profile} or null    announce the next track
+  //   trackBars n            at a track's first step: how long it will run.
+  //                          A track too short for a late drop has it early
+  // The engine adds mask, filter, sample, take and record (engine.js).
   function control(m) {
-    if('dj' in m) setSchedule(m.dj,m.change?.config||pending?.config||s);
-    if(m.djSkip && dj && !hold && barsLeft>4) mixRequested=true;
+    if('ahead' in m) ahead=m.ahead;
+    if('trackBars' in m && !step && !phrase) protect(m.trackBars);
     if('vocalCue' in m) vocalCue=m.vocalCue;
     if(m.change?.restart || 'hold' in m || m.move || m.fill || m.jump) edit??={};
     if(m.change) {
       pending=K?{...m.change,config:vocalKey({...m.change.config,stages:initial.stages})}:m.change;
       if(pending.restart) { hold=move=fill=false; jump=null; }
+      if(onBar) change();
     }
     if(m.live) {
       configDirty=true;
@@ -1232,7 +1225,6 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       hold=m.hold;
       if(hold) {
         move=false;jump=null;
-        if(dj && barsLeft<=4) barsLeft=5;
       }
     }
     if(m.move) { move=true; hold=false; jump=null; }
@@ -1252,7 +1244,14 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     }
     return false;
   }
-  return {playStep,control,counts};
+  // What a mode may read of the panel, and the seat it takes to be called on
+  // each bar line. Whatever it then does goes through control().
+  const state=()=>({config:s,pending:pending?.config,hold,revision,looping:!!loopBars});
+  // The config a change would land as: with a recorded singer the song takes
+  // the key of the vocal.
+  const resolve=config=>K?vocalKey({...config,stages:initial.stages}):config;
+  function seat(mode) { if(!preview) operator=mode; }
+  return {playStep,control,counts,state,resolve,seat};
 }
 
 // Materialize the current eight-bar plan on the UI thread. Pending bar and

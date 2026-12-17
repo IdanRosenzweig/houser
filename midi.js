@@ -2,7 +2,7 @@
 
 // Standard MIDI File, format 1. Use the same score and offsets as the synth.
 // All timing is in ticks until the final conversion to delta times.
-function makeMidi({config,bars,mask=511,loop=false}) {
+function makeMidi({config,bars,mask=511,loop=false,trackBars}) {
   if(!Number.isInteger(bars) || bars<1 || bars>64) throw new RangeError('Expected 1 to 64 bars');
   const ppq=960, stepTicks=ppq/4, end=bars*16*stepTicks;
   const tempo=Math.round(60000000/config.bpm);
@@ -55,6 +55,8 @@ function makeMidi({config,bars,mask=511,loop=false}) {
     track.notes.push({start,stop,channel,pitch,velocity,lyric});
   }
   const score=makeScore(loop?{...config,loopBars:bars}:config,hit,()=>{},()=>{});
+  // How long the track is meant to run, as the WAV of it is told.
+  if(trackBars && !loop) score.control({trackBars});
   for(;step<bars*16;step++) score.playStep();
 
   // Delta times are big-endian groups of seven bits, high bit = more bytes.

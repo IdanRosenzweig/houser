@@ -95,17 +95,17 @@ test('the worklet source alone plays an Auto DJ set with every switch on',()=>{
 });
 
 // ---- Stage 1, "drop": everything below runs with that one switch on.
-const {makeScore,createHouser,makeBank,compositionBars}=require('../tools/core.cjs');
+const {makeScore,withModes,createHouser,makeBank,compositionBars}=require('../tools/core.cjs');
 const dropOn=(name,seed)=>({...configuration(name),seed,stages:stages(['drop'])});
 function play(config,count,control) {
   const bars=[];
   let step=0;
-  const score=makeScore(config,(sound,bus,level,pan=0,note=0)=>{
+  const score=withModes(makeScore(config,(sound,bus,level,pan=0,note=0)=>{
     bars.at(-1).hits.push({sound,bus,level,note,at:step%16});
   },()=>{},info=>{
     if(!info.beat) bars.push({section:info.section,bass:info.bass,groove:info.groove,revision:info.revision,mixing:false,hits:[]});
     if(info.dj?.mixing) bars.at(-1).mixing=true;
-  });
+  }));
   if(control) score.control(control);
   for(;step<count*16;step++) score.playStep();
   return bars;
@@ -894,9 +894,9 @@ test('space stage: with the output chain on, chord peaks are clipped on their ow
   const record=(config,bars,plan)=>{
     const events=[], beats=[];
     let step=0;
-    const score=makeScore(config,(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false)=>{
+    const score=withModes(makeScore(config,(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false)=>{
       events.push({at:step,bar:step>>4,step:step%16,name,bus,level,note,gate,lag,slide,pan,accent});
-    },()=>{},info=>beats.push(structuredClone(info)));
+    },()=>{},info=>beats.push(structuredClone(info))));
     if(plan) score.control({dj:planSet(config,{},plan)});
     for(;step<bars*16;step++) score.playStep();
     return {events,beats,bar:b=>beats[b*4]};

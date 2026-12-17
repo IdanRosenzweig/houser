@@ -1,8 +1,8 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {configuration,presets,planSet,setBars,djNames,djPreset,nextTrack,studioSet,makeScore,compositionBars,
-  makeBank,createHouser}=require('../tools/core.cjs');
+const {configuration,presets,choices,djModes,planSet,setBars,djNames,djPreset,nextTrack,studioSet,makeScore,withModes,compositionBars,
+  makeBank,createHouser,createEngine}=require('../tools/core.cjs');
 
 const config=(name='Deep House')=>({...configuration(name),seed:71});
 
@@ -10,10 +10,11 @@ const config=(name='Deep House')=>({...configuration(name),seed:71});
 // Keep the live hits so a queue preview can be checked against the actual mix.
 function deck(s,plan) {
   let events,beats,vocals;
-  const score=makeScore(structuredClone(s),(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false,take)=>{
+  // The control panel's score with the modes seated at it, as the engine has it.
+  const score=withModes(makeScore(structuredClone(s),(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false,take)=>{
     events.push({step,name,bus,level,pan,note,gate,lag,accent,slide});
     if(bus===8) vocals.push(take?.id);
-  },()=>{},info=>beats.push(info));
+  },()=>{},info=>beats.push(info)));
   let step;
   if(plan) score.control({dj:plan});
   function bar() {
@@ -172,7 +173,9 @@ test('the advertised styles arrive on time with fresh seeds and distinct recorde
 });
 
 test('each DJ mode plays complete tours within its own tempo and energy range',()=>{
-  const ranges={Journey:[112,132],Party:[128,134],Beach:[112,118],Sunset:[119,125],Underground:[124,130]};
+  const ranges={Journey:[112,132],Party:[128,134],Beach:[112,118],Sunset:[119,125],Underground:[124,130],
+    'After Hours':[118,123],Tribal:[120,126],Jackin:[123,128]};
+  assert.deepEqual(Object.keys(ranges).sort(),Object.keys(djModes).sort());
   assert.deepEqual([...djNames('Journey')].sort(),Object.keys(presets).sort());
   for(const [mode,[low,high]] of Object.entries(ranges)) for(const seed of [0,21,71]) {
     const names=djNames(mode);
@@ -199,12 +202,49 @@ test('each DJ mode plays complete tours within its own tempo and energy range',(
   }
 });
 
+test('every Auto set is explained, stays in its stated range and is made of panel settings',()=>{
+  const sliders={energy:100,swing:40,tone:100,pump:100,space:100,echo:100,width:100};
+  const sounds=new Set();
+  for(const [mode,set] of Object.entries(djModes)) {
+    // A short label for the button and a sentence or two for the page.
+    assert.match(set.description,/ · \d+–\d+ BPM$/,mode);
+    assert(set.about.length>60 && set.about.length<190 && set.about.endsWith('.'),mode);
+    const [low,high]=set.description.match(/(\d+)–(\d+) BPM$/).slice(1).map(Number);
+    const names=djNames(mode), tempos=names.map(name=>djPreset({seed:1},name,mode).bpm);
+    assert.equal(Math.min(...tempos),low,mode);
+    assert.equal(Math.max(...tempos),high,mode);
+    if(!set.tracks) continue;
+    assert(names.length>=5,mode);
+    assert(set.about.includes(low+'–'+high+' BPM'),mode);
+    // A set's version of a style changes nothing a person could not set on
+    // the panel: the Settings choices, the sound sliders, the faders, the
+    // vocal phrasing and the tempo.
+    for(const name of names) {
+      assert(Object.hasOwn(presets,name),mode+' / '+name);
+      const {mix={},...values}={...set.sound,...set.tracks[name]};
+      for(const [key,value] of Object.entries(values)) {
+        if(Object.hasOwn(choices,key)) assert(choices[key].includes(value),mode+' / '+name+' '+key);
+        else if(Object.hasOwn(sliders,key)) assert(Number.isInteger(value) && value>=0 && value<=sliders[key],mode+' / '+name+' '+key);
+        else if(key==='bpm') assert(Number.isInteger(value) && value>=100 && value<=145);
+        else if(key==='delivery') assert(['Sparse','Hook','Chops'].includes(value));
+        else assert.fail(mode+' / '+name+' sets '+key);
+      }
+      for(const [part,level] of Object.entries(mix)) assert(Object.hasOwn(presets[name].mix,part) && level>=0 && level<=100);
+    }
+    // No two sets are the same sound at another tempo.
+    const {kit,arrangement,delivery}=set.sound, energy=names.map(name=>djPreset({seed:1},name,mode).energy);
+    const sound=[kit,arrangement,delivery,Math.round((Math.min(...energy)+Math.max(...energy))/20)].join();
+    assert(!sounds.has(sound),mode+' repeats '+sound);
+    sounds.add(sound);
+  }
+});
+
 test('changing DJ mode live replaces the queue and mixes into the advertised sound',()=>{
   let s=config(),plan=planSet(s,{},{interval:90});
   const live=deck(s,plan);
   live.bar();
   let id=0;
-  for(const mode of ['Party','Beach','Sunset','Underground']) {
+  for(const mode of ['Party','Beach','Sunset','Underground','After Hours','Tribal','Jackin']) {
     const names=djNames(mode);
     s=djPreset(s,s.base,mode);
     plan=planSet(s,plan,{mode});
@@ -349,7 +389,7 @@ test('the DJ selector offers Manual, Auto and an AI mode that is only announced'
   assert.match(buttons[2].rest,/aria-pressed="false"/);
   assert.match(group,/<b id="aiSoon" class="soon">Soon<\/b>/);
   // Nothing is wired to the AI button, and no setting stores it.
-  for(const file of ['set-view.js','player.js','dj.js']) assert(!read(file).includes('aiDJ'),file);
+  for(const file of ['mode-view.js','panel.js','player.js','dj.js']) assert(!read(file).includes('aiDJ'),file);
 });
 
 test('Jam is previewed in its own box beside the deck, and nothing is built behind it',()=>{
@@ -368,7 +408,7 @@ test('Jam is previewed in its own box beside the deck, and nothing is built behi
   // It is neither a DJ mode nor a style.
   const strip=page.slice(page.indexOf('<div id="djDrive"'),page.indexOf('<div id="djModes"'));
   assert(!/jam/i.test(strip));
-  for(const file of ['presets.js','dj.js','set-view.js','score.js','engine.js','player.js']) assert(!/\bjam/i.test(read(file)),file);
+  for(const file of ['presets.js','dj.js','mode-view.js','panel.js','score.js','engine.js','player.js']) assert(!/\bjam/i.test(read(file)),file);
   // No script opens a connection.
-  for(const file of ['player.js','set-view.js','dj.js','engine.js']) assert(!/WebSocket|RTCPeerConnection|BroadcastChannel|EventSource/.test(read(file)),file);
+  for(const file of ['player.js','panel.js','mode-view.js','dj.js','engine.js']) assert(!/WebSocket|RTCPeerConnection|BroadcastChannel|EventSource/.test(read(file)),file);
 });

@@ -480,7 +480,9 @@ function makeVocoder(rate,waves) {
   return {run,chord};
 }
 
-function createHouser(rate, initial, report, bank) {
+// The engine turns the control panel's music into sound. `host` may seat
+// modes at the panel (modes.js). The engine itself knows none.
+function createEngine(rate, initial, report, bank, host=panel=>panel) {
   initial=vocalKey(initial);
   const names=['kick','clap','hats','perc','bass','chords','lead','pad','voice'];
   const singer=makeSinger(rate,bank,initial.stages?.vocals!==false), voice=singer.out;
@@ -605,7 +607,7 @@ function createHouser(rate, initial, report, bank) {
   // The "drop" stage: the level of the build, and a high-pass on the keys
   // that climbs under it. sweep is that filter's coefficient, 0 when out.
   let lift=1,liftTarget=1,sweep=0,sweepL=0,sweepR=0;
-  const score=makeScore(initial,instrument,apply,info=>{
+  const score=host(makeScore(initial,instrument,apply,info=>{
     // Leave transients alone on the drum bus. Darken the music through a
     // breakdown, restore its upper partials into the drop, and let sparse
     // stabs ring into the spaces left by the missing lead during a dub.
@@ -613,7 +615,7 @@ function createHouser(rate, initial, report, bank) {
     // Glide tempo on beat boundaries through the outgoing percussion.
     // The last beat already runs at the incoming tempo, including the delay.
     clockTempo(info.bpm);
-    const build=info.section==='Build' && !info.dj?.mixing;
+    const build=info.section==='Build' && !info.mixing;
     tensionTarget=build?Math.max(0,(u-16)/15):0;
     // With the "drop" stage on, the score reports a longer gap before some
     // drops, an opening phrase whose keys start dark, and peaks that have
@@ -628,17 +630,17 @@ function createHouser(rate, initial, report, bank) {
     // from there, so each bar arrives louder than the last without the
     // build outweighing the drop it leads to. The drop returns at once. A set's
     // opening phrase is ridden up 2.5 dB the way a DJ brings a record in.
-    const climbing=stage && !info.dj?.mixing && (build || info.section==='Break' && u>=12 && !stage.long);
+    const climbing=stage && !info.mixing && (build || info.section==='Break' && u>=12 && !stage.long);
     let trim=climbing ? (u<16 ? -(u-11) : -4+4*(u-16)/15) : stage?.opening ? -2.5*(1-u/32) : 0;
     // The output chain holds a drop's peaks down and leaves a quiet passage
     // alone, which would bring the two closer. Quiet sections go in lower,
     // and the build makes up most of that on its way to the drop.
-    if(master && !info.dj?.mixing) {
+    if(master && !info.mixing) {
       trim-=info.section==='Break' ? 2.6 : build ? 2.6-2.1*(u-16)/15 : stage?.opening ? 1.5 : 0;
     }
     // The space stage lowers kick and bass and raises the music, which a
     // breakdown is made of. Give the difference back to the drop.
-    if(S && !info.dj?.mixing) trim-=info.section==='Break' ? breakTrim : build ? breakTrim*(1-(u-16)/15) : stage?.opening ? .8 : 0;
+    if(S && !info.mixing) trim-=info.section==='Break' ? breakTrim : build ? breakTrim*(1-(u-16)/15) : stage?.opening ? .8 : 0;
     // The form stage's energy curve: a little level follows it.
     if(stage?.energy!==undefined) trim+=1.5*(stage.energy-.55);
     liftTarget=10**(trim/20);
@@ -661,7 +663,7 @@ function createHouser(rate, initial, report, bank) {
     report(master ? {...info,elapsed:frame/rate,latency:master.latency/rate,meters:Array.from(meters),...stats(),...master.reduction()} :
       {...info,elapsed:frame/rate,meters:Array.from(meters),...stats()});
     meters.fill(0);
-  });
+  }));
 
   const chunk=16384, maxChunks=Math.floor(256*1024*1024/(chunk*6));
   let pcm=null, offset=0, chunks=0, skip=0;
@@ -1004,6 +1006,12 @@ function createHouser(rate, initial, report, bank) {
   return {render,control,stats,latency:master?master.latency:0};
 }
 
+// Houser as it plays, live and offline: the engine with the modes seated at
+// its control panel.
+function createHouser(rate, initial, report, bank) {
+  return createEngine(rate,initial,report,bank,withModes);
+}
+
 function installProcessor() {
   class HouserProcessor extends AudioWorkletProcessor {
     constructor(options) {
@@ -1029,7 +1037,7 @@ function installProcessor() {
   registerProcessor('houser',HouserProcessor);
 }
 function processorSource() {
-  return djSource()+[recordingMap,recordingMarks,recordingPitch,studioSets,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,drumPattern,makeScore,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createHouser].map(fn=>fn.toString()).join('\n')+
+  return djSource()+[recordingMap,recordingMarks,recordingPitch,studioSets,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,drumPattern,makeScore,autoMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser].map(fn=>fn.toString()).join('\n')+
     '\n('+installProcessor.toString()+')()';
 }
 // variants: also build the extra takes of hats, claps, shaker and congas that
@@ -1058,13 +1066,16 @@ function makeWave(parts, bytes, rate) {
 
 // Bounce runs in a dedicated worker, independent of the real-time set. The
 // recording path is shared so the waveform is quantized exactly once.
-function renderFile({rate,bars,config,mask,filter,recordings,samples,take,duration,dj},progress=()=>{}) {
+function renderFile({rate,bars,config,mask,filter,recordings,samples,take,duration,dj,trackBars},progress=()=>{}) {
   if(duration!==undefined && !(duration>=5 && duration<=300)) throw new RangeError('Choose 5–300 seconds.');
   const total=Math.round(duration===undefined?bars*rate*240/config.bpm:duration*rate);
   const parts=[];
   const engine=createHouser(rate,config,packet=>{if(packet.pcm) parts.push(packet.pcm);},{...makeBank(rate,recordings,config.stages?.groove!==false),samples,take});
   const L=new Float32Array(8192),R=new Float32Array(8192);
-  engine.control({mask,filter,record:true,dj:duration?dj:null});
+  // trackBars: how long the track is meant to run, when a person set one.
+  // A set brings its own.
+  const set=duration?dj:null;
+  engine.control({mask,filter,record:true,dj:set,...(trackBars && !set && {trackBars})});
   let reported=-1;
   for(let start=0;start<total;start+=8192) {
     const n=Math.min(8192,total-start);
