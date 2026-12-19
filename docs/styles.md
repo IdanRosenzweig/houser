@@ -109,6 +109,27 @@ Write a 32-bar rise with just three events. Slowly open a filter on held chords 
 
 Within one piece, move a two-note phrase from electric piano to a breathy lead, then take away the kick for four bars. Retain enough quiet subdivision to keep walking to the beat. A relaxed passage still needs a sense of how far away the return is.
 
+## What each style in Houser is made of
+
+The mixers come from production guides to each genre, read in December 2026. Those guides agree on which parts lead and which are missing. None of them gives a part's level against the kick, so the levels below are this project's choice. [tools/balance.cjs](../tools/balance.cjs) holds them in loudness units and measures the engine against them.
+
+| Style | In front | Behind | Left out | Where it comes from |
+| --- | --- | --- | --- | --- |
+| Deep House | Bass, electric piano | Lead, pad and percussion as colour | | [EDMProd](https://www.edmprod.com/how-to-make-classic-deep-house/), [Native Instruments](https://www.native-instruments.com/blogs/blog/how-to-make-a-deep-house-track) |
+| Piano House | Piano, voice | Bass, a quiet pad | Lead | [Attack](https://www.attackmagazine.com/technique/tutorials/creating-house-piano-chords-with-toontracks-ezkeys/), [MusicRadar](https://www.musicradar.com/tuition/tech/get-the-sound-of-blackboxs-ride-on-time-554275) |
+| Afro House | Hand drums, bass | Chords, lead, pad | | [Native Instruments](https://www.native-instruments.com/blogs/blog/afro-house-production-101) |
+| Garage | Organ bass, voice, shuffled hats | Short stabs | Lead, pad | [Attack](https://www.attackmagazine.com/technique/beat-dissected/jersey-garage/) |
+| Acid House | The 303, drums | A cut-up voice | Chords, lead, pad | [Attack on Armando](https://www.attackmagazine.com/technique/beat-dissected/armando-acid-house/) |
+| Tech House | Kick, bass, hats | A sparse stab, percussion, vocal cuts | Lead, pad | [A 2024 survey of producers](https://arxiv.org/html/2409.06690v3), [Attack](https://www.attackmagazine.com/technique/beat-dissected/naughty-tech-house/) |
+| Relaxing Beach | Pads, keys | Soft drums, flute | | [Recording Arts](https://recordingarts.com/record/evolution-of-house-music/ibiza-house/) |
+| Beach | Mallet and flute lead | Light drums, chords | | [Splice](https://splice.com/blog/tips-to-for-producing-tropical-house) |
+| Hard Beach | Percussion, bass | Brass hits, vocal cuts | Lead, pad | [Tribal house](https://en.wikipedia.org/wiki/Tribal_house) |
+| Relaxing Party | Voice, electric piano | Pad, a soft sub | | [Soulful house](https://www.melodigging.com/genre/soulful-house) |
+| Party | Voice, piano, synth | Bass | Pad | [EDMProd](https://www.edmprod.com/how-to-make-pop-house/) |
+| Hard Party | Bass, saw lead, drums | Vocal cuts | Chords, pad | [EDMProd](https://www.edmprod.com/how-to-make-bass-house/) |
+
+Some of this is thin or disputed. The two relaxed styles and Hard Beach rest on general descriptions. Native Instruments' acid and tech house guides do add a simple lead. That Garage has no pad or lead is read from what the tutorials leave out.
+
 ## Try the comparisons in Houser
 
 The [preset definitions](../presets.js) give you starting points for a live comparison. The exercises above also use recording, vocals and instrument editing that you can explore in a separate sequencer. Use [the player](../index.html) for these shorter tests.
@@ -116,9 +137,9 @@ The [preset definitions](../presets.js) give you starting points for a live comp
 | Start here | Change just one relationship | Listen for |
 | --- | --- | --- |
 | Deep House | Lower the chords, then bring them back against the bass | A new interpretation of the same bass note |
-| Piano House | Lower the lead until the keyboard carries the tune | Whether the chords supply a rhythm you can sing |
+| Piano House | Raise the lead, which starts at Off, then take it out again | Whether the chords already supply a rhythm you can sing |
 | Garage | Reduce swing, then restore it | Which notes move relative to the claps |
-| Acid House | Lower chords and lead together | How much phrasing the bass provides on its own |
+| Acid House | Raise the chords, which start at Off | How much phrasing the bass provided on its own |
 | Afro House | Lower percussion for four bars and restore it | The difference between the kick pulse and the composite rhythm |
 | Tech House | Alternate between bass with kick and bass with hats | Which part makes you anticipate the next beat |
 

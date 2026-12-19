@@ -75,18 +75,18 @@ Try starting B one bar late. Both beat grids can still line up perfectly while t
 
 ## Follow three drops in Houser
 
-Choose Deep House, set seed **25**, then turn on Auto DJ in **Journey** at **~1 min**. Use the default mix and automatic singer. Press Play or export a **222.24 second** timed WAV. Listen first with Composition open to follow the parts, then switch to Spectrum and watch what happens below 100 Hz as each kick returns.
+Choose Deep House, set seed **25**, then turn on Auto DJ in **Journey** at **~60 sec**. Use the default mix and automatic singer. Press Play or export a **184.40 second** timed WAV. At this pace each track is 32 bars and ends on its drop. Listen first with Composition open to follow the parts, then switch to Spectrum and watch what happens below 100 Hz as each kick returns.
 
 | Time | Listen for |
 | --- | --- |
 | 0:31–0:47 | Deep House loses its kick and bass. A sung reply hangs over the chords, then a snare roll accelerates. The last beat leaves space. |
 | 0:47 | The kick lands first. The bass root follows just behind it. The lead and vocal wait while the drums establish the new weight. |
-| 1:11–1:19 | Hear the tempo climb from 122 to 125 BPM. The old chords give way to the next kit, then Piano House enters with a different hook. |
-| 2:12–2:20 | Notes climb through the current chord during the build. Compare the pitched movement with the first roll. The second drop lands at 2:20. |
-| 2:35 | Tech House takes over at 129 BPM. Follow the shorter vocal replies against the hats. |
-| 3:27–3:35 | The last few snare strokes double in speed, the stereo image narrows and the room goes quiet for a beat. Listen for the width to reopen on the third drop. |
+| 1:03–1:19 | Piano House arrives as drums without a kick while the tempo climbs from 122 to 125 BPM. Its kick and bass enter at 1:19 with a different hook. |
+| 1:42–1:49 | Notes climb through the current chord during the build. Compare the pitched movement with the first roll. The second drop lands at 1:49. |
+| 2:05 | Tech House takes over at 129 BPM. Follow the shorter vocal replies against the hats. |
+| 2:42–2:49 | The last few snare strokes double in speed, the stereo image narrows and the room goes quiet for a beat. Listen for the width to reopen on the third drop. |
 
-To hear the difference between developing a groove and changing tracks, play the same opening again with Auto DJ off. At 1:19 the original instruments keep playing. Over a longer set in one style, the score moves the breakdown and rotates among a drum roll, interlocking congas and climbing chord tones. Try **Hold** to stay with a groove, then **Break** in Live cues (<kbd>D</kbd>) to place the next breakdown yourself.
+To hear the difference between developing a groove and changing tracks, play the same opening again with Auto DJ off. At 1:03 the original instruments keep playing. Over a longer set in one style, the score moves the breakdown and rotates among a drum roll, interlocking congas and climbing chord tones. Try **Hold** to stay with a groove, then **Break** in Live cues (<kbd>D</kbd>) to place the next breakdown yourself.
 
 ## Keep a live set developing
 

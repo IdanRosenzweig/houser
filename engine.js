@@ -502,14 +502,10 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
   const dipState=new Float64Array(8);
   const fx=makeSpace(rate,false,S), plate=makeSpace(rate,true,S);
   const hall=S?makeRoom(rate):null, tank=S?makePlate(rate):null, far=S?makeThrow(rate):null;
-  // Channel trims in dB by style: kick, clap, hats, perc, bass, chords, lead,
-  // pad. The low end comes down and the music comes up; the output chain
-  // makes up the level.
-  const balance={
-    Deep:[-2.5,0,1.5,3,-4.5,.5,2,2.5], Piano:[-2.5,0,1.5,3,-3.5,-.5,1.5,2.5], Afro:[-2.5,.5,2,0,-4,2,1.5,2],
-    Garage:[-2.5,0,2,3,-3,1.5,2,3], Acid:[-2.5,.5,3,1.5,-4.5,2,3.5,3], Tech:[-2.5,.5,3,2,-4,2,2.5,3],
-    Coast:[-2.5,0,1.5,0,-3.5,0,1,2]
-  };
+  // Channel trims in dB: kick, clap, hats, perc, bass, chords, lead, pad.
+  // One row for every style, so that the same fader means the same thing in
+  // all of them. What sets a style apart is its mixer (presets.js).
+  const balance=[-2.5,2,2,6,-3,-1.5,3,3];
   let breakTrim=2.4, breakSend=0, breakTarget=0, plateDecay=.5, plateTarget=.5, lowL=0, lowR=0;
   const split=1-Math.exp(-2*Math.PI*200/rate);
   // Stage 2 of fable_plan.md. With the switch on, clap, hats and percussion
@@ -531,12 +527,11 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
   function gains() {
     for(let k=0;k<9;k++) target[k]=(mask & (1<<k))?(current.mix[names[k]]??0)/100:0;
     if(S) {
-      const row=balance[current.profile]||balance.Deep;
       // Under the output chain the whole balance sits 1.5 dB higher, so the
       // glue compressor meets the level it was set for.
-      for(let k=0;k<8;k++) target[k]*=10**((row[k]+(master?1.5:0))/20);
+      for(let k=0;k<8;k++) target[k]*=10**((balance[k]+(master?1.5:0))/20);
       // A breakdown is made of the channels that were raised.
-      breakTrim=2.9+.2*(row[5]+row[6]+row[7]);
+      breakTrim=V?1.6:3.6;
     }
   }
   let tempo;
@@ -606,6 +601,7 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
   let breath=1,breathTarget=1,tension=0,tensionTarget=0,spread=1,spreadTarget=1;
   // The "drop" stage: the level of the build, and a high-pass on the keys
   // that climbs under it. sweep is that filter's coefficient, 0 when out.
+  let voiceKeep=1, exposed=0, exposedTarget=0;
   let lift=1,liftTarget=1,sweep=0,sweepL=0,sweepR=0;
   const score=host(makeScore(initial,instrument,apply,info=>{
     // Leave transients alone on the drum bus. Darken the music through a
@@ -621,7 +617,9 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
     // drops, an opening phrase whose keys start dark, and peaks that have
     // earned a slightly wider image than the sections before them.
     const stage=info.stage;
-    breathTarget=build && (u===31 || stage?.gap===8 && u>=30) ? .082 : 1;
+    // How strong the drops are set, 0 to 1. Only the "drop" stage reports it.
+    const power=stage?.power??0;
+    breathTarget=build && (u===31 || stage?.gap===8 && u>=30) ? .082*(1-.75*power) : 1;
     if(info.section==='Drop' && !u) {
       breath=1;tension=0;colour=1;
     }
@@ -631,22 +629,33 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
     // build outweighing the drop it leads to. The drop returns at once. A set's
     // opening phrase is ridden up 2.5 dB the way a DJ brings a record in.
     const climbing=stage && !info.mixing && (build || info.section==='Break' && u>=12 && !stage.long);
-    let trim=climbing ? (u<16 ? -(u-11) : -4+4*(u-16)/15) : stage?.opening ? -2.5*(1-u/32) : 0;
+    // With the singer mixed beside the band (see voiceKeep) these can be
+    // gentler: what a drop adds is its drums and bass, not a jump in level.
+    const dip=V && S ? .55 : 1;
+    let trim=climbing ? dip*(u<16 ? -(u-11) : -4+4*(u-16)/15) : stage?.opening ? -2.5*(1-u/32) : 0;
     // The output chain holds a drop's peaks down and leaves a quiet passage
     // alone, which would bring the two closer. Quiet sections go in lower,
     // and the build makes up most of that on its way to the drop.
     if(master && !info.mixing) {
-      trim-=info.section==='Break' ? 2.6 : build ? 2.6-2.1*(u-16)/15 : stage?.opening ? 1.5 : 0;
+      trim-=info.section==='Break' ? 2.6*dip : build ? dip*(2.6-2.1*(u-16)/15) : stage?.opening ? 1.5 : 0;
     }
     // The space stage lowers kick and bass and raises the music, which a
     // breakdown is made of. Give the difference back to the drop.
     if(S && !info.mixing) trim-=info.section==='Break' ? breakTrim : build ? breakTrim*(1-(u-16)/15) : stage?.opening ? .8 : 0;
     // The form stage's energy curve: a little level follows it.
-    if(stage?.energy!==undefined) trim+=1.5*(stage.energy-.55);
+    // A limited mix has no room above the hook, so a stronger drop is made by
+    // holding everything before it back. The drop itself stays at the top.
+    if(stage?.energy!==undefined) trim+=stage.mixin || stage.opening ? 1.5*(stage.energy-.55) :
+      Math.max(-4,.675-(1.5+8.5*power)*(1-stage.energy));
+    // Eased in over the bar before the build, so that the build only climbs.
+    if(climbing) trim-=5*dip*power*Math.min(1,(u-11)/5);
+    if(stage?.landing) trim+=1.4*power;
     liftTarget=10**(trim/20);
+    exposedTarget=(build || info.section==='Break') && !info.mixing ? 1 : 0;
     if(vocoder) {
       if(info.notes?.length) vocoder.chord(info.notes);
-      robotTarget=current.vocal!=='Studio' ? 1 : info.section==='Response' || info.section==='Dub' ? .85 : 0;
+      robotTarget=current.vocal!=='Studio' ? 1 : info.section==='Dub' ? .85 : info.section!=='Response' ? 0 :
+        !V || ['Tech','Acid'].includes(current.profile) ? .85 : 0;
     }
     sweep=stage && build ? 1-Math.exp(-2*Math.PI*70*1.09**(u-16)/rate) : 0;
     if(liftTarget===1 || stage?.opening && !u) lift=liftTarget;
@@ -800,7 +809,7 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
       run(tn);
       singer.run();
       mix[8]+=smooth*(target[8]-mix[8]);
-      const voiceGain=mix[8]*(.91+.09*dk);
+      const voiceGain=mix[8]*(V?.82+.18*dk:.91+.09*dk);
       let voL=voice.left, voR=voice.right;
       if(vocoder) {
         robot+=smooth*(robotTarget-robot);
@@ -920,6 +929,17 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
       sprd+=drift*(spreadTarget-sprd);
       lf+=drift*(liftTarget-lf);
       const level=br*lf;
+      if(V) {
+        // The singer does not go down with the band in a breakdown, nor stop
+        // in the gap before a drop: there the voice and its echo are all
+        // that is left.
+        if((f&63)===0) {
+          exposed+=.02*(exposedTarget-exposed);
+          voiceKeep=level+exposed*(Math.max(level,lf**.3)-level);
+        }
+        const keep=voiceKeep/Math.max(.001,level)-1, wet=1-.32*rm;
+        l+=keep*(vl+plate.out[0]*wet); r+=keep*(vr+plate.out[1]*wet);
+      }
       const mid=(l+r)*.5*level;
       // With the space stage a narrow style keeps at least 0.6 of the side
       // signal, unless the Width control is turned most of the way down.
@@ -1017,7 +1037,9 @@ function installProcessor() {
     constructor(options) {
       super();
       this.waiting=false;
-      const {config,bank}=options.processorOptions;
+      // opening: commands for the first step, such as Auto's plan. Sent as
+      // a message they would arrive after the engine had begun to play.
+      const {config,bank,opening}=options.processorOptions;
       this.engine=createHouser(sampleRate,config,data=>{
         if(data.pcm) return this.port.postMessage(data,[data.pcm.buffer]);
         if(this.waiting && !data.restored) return;
@@ -1028,6 +1050,7 @@ function installProcessor() {
         if(event.data.ack) this.waiting=false;
         else this.engine.control(event.data);
       };
+      if(opening) this.engine.control(opening);
     }
     process(inputs,outputs) {
       this.engine.render(outputs[0][0],outputs[0][1]);
@@ -1037,7 +1060,7 @@ function installProcessor() {
   registerProcessor('houser',HouserProcessor);
 }
 function processorSource() {
-  return djSource()+[recordingMap,recordingMarks,recordingPitch,studioSets,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,drumPattern,makeScore,autoMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser].map(fn=>fn.toString()).join('\n')+
+  return djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalScript,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,drumPattern,makeScore,autoMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser].map(fn=>fn.toString()).join('\n')+
     '\n('+installProcessor.toString()+')()';
 }
 // variants: also build the extra takes of hats, claps, shaker and congas that

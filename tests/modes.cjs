@@ -35,7 +35,7 @@ test('there are three modes, and only two of them exist',()=>{
 
 test('the panel alone does not know about sets: a plan sent to it changes nothing',()=>{
   const config=settings('Deep House',25,stageNames);
-  const plan=planSet(config,{},{interval:72,mode:'Journey'});
+  const plan=planSet(config,{},{interval:60,mode:'Journey'});
   const alone=run(config,56), sent=run(config,56,{replay:[{step:0,m:{dj:plan}},{step:32,m:{djSkip:true}}]});
   assert.deepEqual(sent.hits,alone.hits);
   assert(sent.readout.every(dj=>dj===null));
@@ -47,7 +47,7 @@ for(const [label,on] of [['the full engine',stageNames],['the earlier sound',[]]
     for(const [name,seed,mode] of [['Deep House',25,'Journey'],['Party',9,'Party'],['Beach',40,'Beach'],
       ['Deep House',12,'After Hours'],['Afro House',5,'Tribal'],['Garage',33,'Jackin']]) {
       const config={...djPreset({seed},name,mode),stages:stages(on)};
-      const plan=planSet(config,{},{interval:72,mode});
+      const plan=planSet(config,{},{interval:60,mode});
       const auto=run(config,120,{plan});
       // Auto reached the music only through panel commands a person can send.
       const kinds=new Set(auto.log.flatMap(entry=>Object.keys(entry.m)));
@@ -107,11 +107,16 @@ test('a person can tell the panel how long a track will run, as Auto does',()=>{
   };
   for(const name of Object.keys(presets)) {
     const config=settings(name,31,stageNames);
-    const open=drop(config), short=drop(config,{trackBars:setBars(config.bpm,72)});
-    // Left open, a track takes its time. One that will be left after about
-    // a minute has its first drop at bar 25, with two phrases still to run.
+    const open=drop(config), at=seconds=>drop(config,{trackBars:setBars(config.bpm,seconds)});
+    // Left open, a track takes its time. One of 40 bars has its first drop at
+    // bar 25, with two phrases still to run. In about a minute the drop is
+    // the last phrase, and half a minute has no room for one.
     assert(open>=33,name+' drops at '+open);
-    assert.equal(short,25,name);
+    assert.equal(drop(config,{trackBars:40}),25,name);
+    assert.equal(at(60),25,name);
+    assert.equal(setBars(config.bpm,60),32,name);
+    assert(at(30)===0 || at(30)>16,name+' drops at '+at(30)+' in a track of 16 bars');
+    for(const seconds of [90,120,150,180]) assert(at(seconds)>=25 && at(seconds)+15<=setBars(config.bpm,seconds),name+' at '+seconds+' drops at '+at(seconds));
     // The length counts from the track's first step and not after it.
     const beats=[];
     const late=makeScore(structuredClone(config),()=>{},()=>{},info=>beats.push(info));
@@ -130,7 +135,7 @@ test('a person can tell the panel how long a track will run, as Auto does',()=>{
     const bars=beats.filter(info=>info.beat===0 && info.revision===1);
     return bars.findIndex(info=>info.section==='Drop')+1;
   };
-  assert(arrive({trackBars:setBars(next.bpm,72)})<arrive({}));
+  assert(arrive({trackBars:setBars(next.bpm,60)})<arrive({}));
   // The MIDI of a performance follows the same length.
   const midi=trackBars=>Buffer.from(makeMidi({config,bars:48,trackBars})).toString('base64');
   assert.notEqual(midi(40),midi());
@@ -138,9 +143,9 @@ test('a person can tell the panel how long a track will run, as Auto does',()=>{
   const fs=require('node:fs'), path=require('node:path');
   const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
   const field=read('index.html').match(/<select id="trackLength"[\s\S]*?<\/select>/)[0];
-  assert.deepEqual([...field.matchAll(/value="(\d+)"/g)].map(match=>+match[1]),[0,72,90,110]);
+  assert.deepEqual([...field.matchAll(/value="(\d+)"/g)].map(match=>+match[1]),[0,30,60,90,120,150,180]);
   const pace=read('index.html').match(/<select id="djInterval"[\s\S]*?<\/select>/)[0];
-  assert.deepEqual([...pace.matchAll(/value="(\d+)"/g)].map(match=>+match[1]),[72,90,110]);
+  assert.deepEqual([...pace.matchAll(/value="(\d+)"/g)].map(match=>+match[1]),[30,60,90,120,150,180]);
   assert.match(read('panel.js'),/setBars\(config\.bpm,length\)/);
 });
 
@@ -150,7 +155,7 @@ test('the engine knows no mode: modes are seated at it from outside',()=>{
   const play=make=>{
     const reports=[];
     const engine=make(rate,structuredClone(config),info=>reports.push(info),bank);
-    engine.control({dj:planSet(config,{},{interval:72,mode:'Journey'})});
+    engine.control({dj:planSet(config,{},{interval:60,mode:'Journey'})});
     const frames=Math.round(4*rate*240/config.bpm), L=new Float32Array(frames), R=new Float32Array(frames);
     engine.render(L,R);
     return {reports,L};
@@ -180,7 +185,7 @@ test('the page is organised the same way: a panel module, a modes module and a p
   // The mode on the page reaches the panel only through what the panel
   // offers a mode: it reads the parameters, moves them, and takes a seat.
   const reached=new Set([...view.matchAll(/\bpanel\.(\w+)/g)].map(match=>match[1]));
-  assert.deepEqual([...reached].sort(),['cues','move','resolved','seat','setLength','settings']);
+  assert.deepEqual([...reached].sort(),['cues','hooks','move','resolved','seat','setLength','settings']);
   assert(!/panel\.settings(\.\w+|\[[^\]]+\])\s*=[^=]/.test(view) && !view.includes('Object.assign(panel.settings'));
   assert(!/\blive:|\bchange:|\bmask:|\bfilter:/.test(view),'a mode sends its own commands and the ones move() hands it');
   // The panel does not know which mode is at it, or how a set is planned.

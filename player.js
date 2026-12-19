@@ -102,7 +102,9 @@ function update() {
   $('title').textContent=settings.base;
   $('bpm').textContent=Math.round(current.bpm)+' BPM';
   $('tonality').textContent=keys[current.tonic]+' '+current.scale.toLowerCase();
-  $('leadName').textContent=last?.lead||settings.instrument;
+  // What carries the tune: the lead, or in a style without one its chords
+  // or its bass.
+  $('leadName').textContent=settings.mix.lead?last?.lead||settings.instrument:settings.mix.chords?settings.keysound:settings.low+' bass';
   $('time').textContent=clock(last?.elapsed||0);
   $('bar').textContent='Bar '+(last?.bar||1)+' / 8';
   $('section').textContent=last?last.section+' · '+chordLabel(last):'Groove';
@@ -256,15 +258,36 @@ function atLevel(config,target) {
   return target && config.stages?.master!==false && style!==undefined && Number(target)<style ?
     {...config,drive:gain+(Number(target)-style)/.85} : config;
 }
+// The singers' clips, unpacked and polished as the engine would do it
+// (makeSinger in vocals.js), or only those one song needs. The page gets them
+// ready a clip at a time while it has nothing else to do, so Play need not wait.
+const voices={}, voicePCM=recordingPCM(), voiceMarks=recordingMarks();
+function voiceBank(s) {
+  const result={};
+  if(s && s.vocal!=='Studio') return result;
+  for(const id of s?studioSet(s).family:Object.keys(voicePCM))
+    result[id]=voices[id]??={polished:polishVoice(unpackVoice(voicePCM[id]),voiceMarks[id]?.[1])};
+  return result;
+}
+const whenIdle=window.requestIdleCallback||(task=>setTimeout(()=>task({timeRemaining:()=>1}),30));
+function prepareVoices(deadline) {
+  do {
+    const id=Object.keys(voicePCM).find(id=>!voices[id]);
+    if(!id) return;
+    voices[id]={polished:polishVoice(unpackVoice(voicePCM[id]),voiceMarks[id]?.[1])};
+  } while(deadline.timeRemaining()>15);
+  whenIdle(prepareVoices);
+}
+whenIdle(prepareVoices);
 let cached;
-async function audioSource(ctx,config,update) {
-  if(cached?.rate!==ctx.sampleRate) cached={rate:ctx.sampleRate,bank:makeBank(ctx.sampleRate)};
+async function audioSource(ctx,config,update,opening) {
+  if(cached?.rate!==ctx.sampleRate) cached={rate:ctx.sampleRate,bank:makeBank(ctx.sampleRate,voiceBank())};
   const bank={...cached.bank,samples:await library.bank(ctx.sampleRate),take:await panel.vocals.bank(ctx.sampleRate)};
   if(ctx.audioWorklet) {
     const url=URL.createObjectURL(new Blob([processorSource()],{type:'text/javascript'}));
     try {
       await ctx.audioWorklet.addModule(url);
-      const node=new AudioWorkletNode(ctx,'houser',{numberOfInputs:0,outputChannelCount:[2],processorOptions:{config,bank}});
+      const node=new AudioWorkletNode(ctx,'houser',{numberOfInputs:0,outputChannelCount:[2],processorOptions:{config,bank,opening}});
       node.port.onmessage=event=>{
         if(!event.data.pcm) node.port.postMessage({ack:true});
         update(event.data);
@@ -277,6 +300,7 @@ async function audioSource(ctx,config,update) {
   }
   const node=ctx.createScriptProcessor(2048,0,2);
   const engine=createHouser(ctx.sampleRate,clone(config),update,bank);
+  if(opening) engine.control(clone(opening));
   node.onaudioprocess=({outputBuffer})=>engine.render(outputBuffer.getChannelData(0),outputBuffer.getChannelData(1));
   return {node,control:m=>engine.control(m.take?m:clone(m))};
 }
@@ -287,6 +311,8 @@ async function start() {
     ctx=new AudioContext({latencyHint:'interactive'});
     await ctx.resume();
     const config=panel.resolved();
+    // The engine starts with the panel where it is and with Auto's plan.
+    const opening={...panel.opening(config),dj:modes.plan()};
     const {node,control}=await audioSource(ctx,config,data=>{
       if(data.pcm) return receiveAudio(ctx,data);
       if(session?.ctx!==ctx) return;
@@ -298,11 +324,10 @@ async function start() {
       modes.heard(data,moved);
       if(moved) refresh();
       else update();
-    });
+    },opening);
     const master=ctx.createGain();
     master.gain.value=0;
     session={ctx,node,master,control,config,seed:config.seed,manualSeed:config.manualSeed};
-    control({...panel.opening(config),dj:modes.plan()});
     node.onprocessorerror=()=>{if(session?.node===node) stop('Audio interrupted. Press Play to restart.');};
     ctx.onstatechange=()=>{if(session?.ctx===ctx) $('status').textContent=ctx.state==='running'?'Live':'Interrupted';};
     gain();
@@ -362,6 +387,20 @@ function showExportOptions() {
   const seconds=timed?$('seconds').valueAsNumber:Number($('length').value)*240/exportConfig.bpm;
   if(!Number.isFinite(seconds)) { $('exportStatus').textContent='Enter a length in seconds.';return; }
   $('exportStatus').textContent=seconds.toFixed(2)+' s · '+exportConfig.bpm+' BPM · Seed '+exportConfig.seed;
+  drawCredit();
+}
+// The singers in this file who ask for a credit. A timed Auto DJ track goes
+// through several songs.
+function drawCredit() {
+  const people=new Map();
+  const songs=$('material').value==='timed' && exportSet?modes.songs(exportConfig,exportSet,$('seconds').valueAsNumber):[exportConfig];
+  for(const song of songs) if(song.vocal==='Studio') {
+    const who=studioSet(song).singer;
+    if(mustCredit(who)) people.set(who.work,who);
+  }
+  $('exportCredit').hidden=!people.size || $('format').value==='mid';
+  $('exportCredit').textContent='If you publish this, include: Vocals '+
+    [...people.values()].map(who=>'“'+who.work+'” by '+who.name+', '+who.licence+', '+who.url).join('; ')+'. Edited.';
 }
 function selectLength() {
   const loop=loopSelected();
@@ -391,7 +430,7 @@ function endRender() {
 }
 $('export').onclose=()=>{endRender();resetDownload();};
 function renderWorker() {
-  const code=djSource()+[recordingMap,recordingMarks,recordingPitch,studioSets,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,makeScore,autoMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser,makeWave,renderFile,renderLoop]
+  const code=djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalScript,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,makeScore,autoMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser,makeWave,renderFile,renderLoop]
     .map(fn=>fn.toString()).join('\n')+'\nself.onmessage=e=>postMessage((e.data.loop?renderLoop:renderFile)(e.data,n=>postMessage(n)))';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   try {return new Worker(url);}
@@ -432,7 +471,7 @@ exportForm.onsubmit=event=>{
     worker.onerror=fail;
     const current=worker;
     Promise.all([library.bank(rate),panel.vocals.bank(rate)]).then(([samples,take])=>{
-      if(worker===current) current.postMessage({...params,config:atLevel(params.config,$('level').value),recordings:studioBank(params.dj?null:config),samples,take});
+      if(worker===current) current.postMessage({...params,config:atLevel(params.config,$('level').value),recordings:voiceBank(params.dj?null:config),samples,take});
     }).catch(()=>{if(worker===current) fail();});
   } catch {fail();}
 };

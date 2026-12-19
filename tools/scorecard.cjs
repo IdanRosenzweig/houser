@@ -173,7 +173,7 @@ function notes(name,o) {
     const config=settings(name,seed,o.stages), heard=[], beats=[];
     let step=0;
     const score=core.makeScore(config,(n,bus)=>{ if(bus===4) heard.push(step>>4); },()=>{},info=>beats.push(info));
-    score.control({dj:core.planSet(config,{},{interval:72,mode:'Journey'})});
+    score.control({dj:core.planSet(config,{},{interval:60,mode:'Journey'})});
     for(;step<120*16;step++) score.playStep();
     const change=beats.findIndex(b=>b.restored)>>2;
     if(change<=0) continue;

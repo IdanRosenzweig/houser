@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {configuration,presets,choices,djModes,planSet,setBars,djNames,djPreset,nextTrack,studioSet,makeScore,withModes,compositionBars,
+const {trackLengths,configuration,presets,choices,djModes,planSet,setBars,djNames,djPreset,nextTrack,studioSet,makeScore,withModes,compositionBars,
   makeBank,createHouser,createEngine}=require('../tools/core.cjs');
 
 const config=(name='Deep House')=>({...configuration(name),seed:71});
@@ -27,16 +27,16 @@ function deck(s,plan) {
   return {bar,control:score.control};
 }
 
-test('Auto DJ is opt-in and style durations land on whole phrases within one to two minutes',()=>{
+test('Auto DJ is opt-in and style durations land on the whole phrase nearest each of the six paces',()=>{
   for(const name of Object.keys(presets)) {
     const s=config(name);
     assert.equal(planSet(s).interval,0);
-    for(const interval of [72,90,110]) {
+    for(const interval of trackLengths) {
       const bars=setBars(s.bpm,interval);
       const seconds=bars*240/s.bpm;
-      assert(bars>=40 && bars<=64 && bars%8===0,name);
-      assert(seconds>=60 && seconds<=120,name);
-      assert(Math.abs(seconds-interval)<15,name);
+      assert(bars>=16 && bars<=104 && bars%8===0,name);
+      // The nearest whole phrase: at most half of one away, which is under 9 seconds.
+      assert(Math.abs(seconds-interval)<=960/s.bpm+1e-9,name+' at '+interval+' runs '+seconds);
     }
   }
   const fixed=deck(config());
@@ -103,7 +103,7 @@ test('Auto DJ restores the recorded singer after vocal edits on a named style',(
 test('each incoming style uses its own faders even if the outgoing track had manual levels',()=>{
   const s={...config(),mode:'Custom',vocal:'Off',manualSeed:true};
   for(const id in s.mix) s.mix[id]=0;
-  const plan=planSet(s,{},{interval:72,next:'Hard Party'});
+  const plan=planSet(s,{},{interval:60,next:'Hard Party'});
   const live=deck(s,plan);
   for(const name of plan.queue) {
     live.control({djSkip:true});
@@ -132,7 +132,7 @@ test('Mix next on the same beat as an Auto DJ restore survives a tempo and key r
 test('the advertised styles arrive on time with fresh seeds and distinct recorded hooks',()=>{
   function run() {
     const s=djPreset({...config(),vocal:'Off'});
-    const plan=planSet(s,{},{interval:72});
+    const plan=planSet(s,{},{interval:60});
     const live=deck(s,plan);
     const order=[];
     let expected=plan.queue, now=s.base, previousHook;
@@ -203,7 +203,7 @@ test('each DJ mode plays complete tours within its own tempo and energy range',(
 });
 
 test('every Auto set is explained, stays in its stated range and is made of panel settings',()=>{
-  const sliders={energy:100,swing:40,tone:100,pump:100,space:100,echo:100,width:100};
+  const sliders={energy:100,swing:40,tone:100,pump:100,space:100,echo:100,width:100,dropPower:100};
   const sounds=new Set();
   for(const [mode,set] of Object.entries(djModes)) {
     // A short label for the button and a sentence or two for the page.
@@ -319,7 +319,7 @@ test('a queued style edit or shuffle leaves the playing groove intact and Hold f
 
 test('Mix next glides into the selected tempo over four bars and Composition replays the transition',()=>{
   for(const target of ['Hard Party','Relaxing Beach']) {
-    const s=config(), to=presets[target], plan=planSet(s,{},{interval:110,next:target});
+    const s=config(), to=presets[target], plan=planSet(s,{},{interval:120,next:target});
     const live=deck(s,plan);
     const phrase=Array.from({length:4},live.bar);
     live.control({djSkip:true});
@@ -340,12 +340,12 @@ test('Mix next glides into the selected tempo over four bars and Composition rep
     assert.equal(next.info.bpm,to.bpm);
     assert.equal(next.info.bar,1);
     assert(!next.info.dj.mixing);
-    assert.equal(next.info.dj.beatsLeft,4*setBars(to.bpm,110));
+    assert.equal(next.info.dj.beatsLeft,4*setBars(to.bpm,120));
   }
 });
 
 test('disabling Auto DJ during a mix cancels the handoff and restores the current tempo',()=>{
-  const s=config(),live=deck(s,planSet(s,{},{interval:72,next:'Hard Party'}));
+  const s=config(),live=deck(s,planSet(s,{},{interval:60,next:'Hard Party'}));
   live.bar();
   live.control({djSkip:true});
   assert(live.bar().info.dj.mixing);

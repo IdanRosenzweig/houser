@@ -16,60 +16,60 @@ const djModes={
   Beach:{
     description:'Soft drums and spacious hooks · 112–118 BPM',
     about:'Daytime and unhurried. A soft kit and a wide, roomy mix, with long instrumental stretches between the vocal lines. Five styles at 112–118 BPM.',
-    sound:{kit:'Soft',arrangement:'Drift',delivery:'Sparse',pump:29,space:53,width:79,tone:41},
+    sound:{kit:'Soft',arrangement:'Drift',delivery:'Sparse',pump:29,space:53,width:79,tone:41,dropPower:40},
     tracks:{
       'Relaxing Beach':{bpm:112,energy:24,tone:34,pump:24},
-      'Beach':{bpm:116,energy:36,low:'Velvet',melody:'Lyrical',mix:{clap:64,hats:66}},
+      'Beach':{bpm:116,energy:36,low:'Velvet',melody:'Lyrical'},
       'Deep House':{bpm:114,energy:32,bassPattern:'Flowing',instrument:'Flute'},
       'Afro House':{bpm:118,energy:45,echo:38},
       'Piano House':{bpm:117,energy:40,low:'Velvet',instrument:'Glass',melody:'Echoes',swing:18,
-        mix:{kick:80,clap:64,hats:65,bass:77,chords:76,pad:70}}
+        mix:{kick:78,clap:36,hats:28,bass:44,chords:76,lead:34,pad:44}}
     }
   },
   'After Hours':{
     description:'Deep, dark and sparse · 118–123 BPM',
     about:'The end of the night. Soft drums, sub bass and a dark tone, with long echoes and only an occasional vocal line. Five styles at 118–123 BPM.',
-    sound:{kit:'Soft',arrangement:'Dub',delivery:'Sparse',pump:38,space:50,echo:46,tone:38,width:74},
+    sound:{kit:'Soft',arrangement:'Dub',delivery:'Sparse',pump:38,space:50,echo:46,tone:38,width:74,dropPower:55},
     tracks:{
       'Deep House':{bpm:120,energy:50,low:'Sub',bassPattern:'Roll'},
       'Relaxing Party':{bpm:118,energy:44,instrument:'Glass'},
-      'Acid House':{bpm:122,energy:57,instrument:'Glass',mix:{bass:76}},
-      'Tech House':{bpm:123,energy:60,keysound:'Organ',instrument:'Glass',mix:{kick:88}},
+      'Acid House':{bpm:122,energy:57},
+      'Tech House':{bpm:123,energy:60,keysound:'Organ',mix:{kick:88,chords:44}},
       'Garage':{bpm:121,energy:54,low:'Sub',keysound:'Tines',swing:24}
     }
   },
   Sunset:{
     description:'Warm keys and syncopated grooves · 119–125 BPM',
     about:'Between Beach and Party. Warm keys and syncopated grooves, with the singer trading a hook and answering lines. Five styles at 119–125 BPM.',
-    sound:{arrangement:'Auto',delivery:'Hook',pump:46,space:44,tone:57},
+    sound:{arrangement:'Auto',delivery:'Hook',pump:46,space:44,tone:57,dropPower:65},
     tracks:{
       'Afro House':{bpm:122,energy:65,keysound:'Piano'},
       'Beach':{bpm:119,energy:52,instrument:'Wood'},
       'Deep House':{bpm:121,energy:59,instrument:'Coastal',scale:'Dorian'},
-      'Garage':{bpm:125,energy:69,keysound:'Tines',instrument:'Organ',swing:30},
-      'Piano House':{bpm:124,energy:70,low:'Rubber',instrument:'Brass'}
+      'Garage':{bpm:125,energy:69,keysound:'Tines',swing:30},
+      'Piano House':{bpm:124,energy:70,low:'Rubber'}
     }
   },
   Tribal:{
     description:'Percussion up front and tresillo bass · 120–126 BPM',
     about:'Percussion up front. Tresillo bass lines under wooden and flute leads, a wide mix, and the vocal cut into rhythmic chops. Five styles at 120–126 BPM.',
-    sound:{delivery:'Chops',pump:46,space:46,echo:42,tone:56,width:80},
+    sound:{delivery:'Chops',pump:46,space:46,echo:42,tone:56,width:80,dropPower:75},
     tracks:{
-      'Afro House':{bpm:122,energy:68,mix:{perc:95}},
-      'Hard Beach':{bpm:126,energy:80,bassPattern:'Tresillo',mix:{perc:94}},
-      'Tech House':{bpm:125,energy:78,low:'Rubber',bassPattern:'Tresillo',keysound:'Strings',instrument:'Wood',mix:{perc:90}},
-      'Deep House':{bpm:120,energy:62,low:'Rubber',bassPattern:'Tresillo',instrument:'Flute',melody:'Chants',mix:{perc:88}},
-      'Beach':{bpm:121,energy:60,kit:'Soft',low:'Rubber',bassPattern:'Tresillo',instrument:'Wood',mix:{perc:90}}
+      'Afro House':{bpm:122,energy:68,mix:{perc:85}},
+      'Hard Beach':{bpm:126,energy:80,bassPattern:'Tresillo',mix:{lead:50}},
+      'Tech House':{bpm:125,energy:78,low:'Rubber',bassPattern:'Tresillo',keysound:'Strings',instrument:'Wood',mix:{perc:88,chords:40,lead:48}},
+      'Deep House':{bpm:120,energy:62,low:'Rubber',bassPattern:'Tresillo',instrument:'Flute',melody:'Chants',mix:{perc:80,lead:50}},
+      'Beach':{bpm:121,energy:60,kit:'Soft',low:'Rubber',bassPattern:'Tresillo',instrument:'Wood',mix:{perc:70}}
     }
   },
   Jackin:{
     description:'Swing, organ bass and piano stabs · 123–128 BPM',
     about:'Old-school house. The Jack kit with plenty of swing, organ bass and piano stabs, bright and dry, with full sung hooks. Five styles at 123–128 BPM.',
-    sound:{kit:'Jack',arrangement:'Auto',delivery:'Hook',pump:44,space:26,echo:24,tone:64},
+    sound:{kit:'Jack',arrangement:'Auto',delivery:'Hook',pump:44,space:26,echo:24,tone:64,dropPower:75},
     tracks:{
       'Piano House':{bpm:125,energy:78,low:'Organ',swing:24},
       'Garage':{bpm:127,energy:76,keysound:'Piano'},
-      'Acid House':{bpm:126,energy:74,keysound:'Piano',swing:20},
+      'Acid House':{bpm:126,energy:74,keysound:'Piano',swing:20,mix:{chords:52}},
       'Deep House':{bpm:123,energy:66,low:'Organ',bassPattern:'Shuffle',keysound:'Stab',swing:28},
       'Party':{bpm:128,energy:80,low:'Organ',keysound:'Stab',instrument:'Organ',swing:22}
     }
@@ -77,23 +77,23 @@ const djModes={
   Underground:{
     description:'Rolling bass and dub echoes · 124–130 BPM',
     about:'A dark club room. The Jack kit, rolling bass and dub echoes, with the vocal cut into short chops. Five styles at 124–130 BPM.',
-    sound:{kit:'Jack',arrangement:'Dub',delivery:'Chops',echo:49,space:30,tone:54},
+    sound:{kit:'Jack',arrangement:'Dub',delivery:'Chops',echo:49,space:30,tone:54,dropPower:80},
     tracks:{
-      'Acid House':{bpm:128,energy:80,tone:67,mix:{bass:71}},
-      'Tech House':{bpm:130,energy:83,kit:'Hard',instrument:'Glass'},
+      'Acid House':{bpm:128,energy:80,tone:67},
+      'Tech House':{bpm:130,energy:83,kit:'Hard'},
       'Garage':{bpm:129,energy:77,low:'Sub'},
       'Deep House':{bpm:124,energy:66,low:'Sub',bassPattern:'Roll',keysound:'Stab',delivery:'Sparse'},
-      'Afro House':{bpm:126,energy:74,low:'Acid',keysound:'Organ',melody:'Echoes',mix:{bass:71}}
+      'Afro House':{bpm:126,energy:74,low:'Acid',keysound:'Organ',melody:'Echoes',mix:{bass:45}}
     }
   },
   Party:{
     description:'Hard kicks and big drops · 128–134 BPM',
     about:'Peak time. A hard kit, heavy pumping and a form that keeps heading for the next big drop. Six styles at 128–134 BPM.',
-    sound:{kit:'Hard',arrangement:'Drops',pump:74,space:24},
+    sound:{kit:'Hard',arrangement:'Drops',pump:74,space:24,dropPower:95},
     tracks:{
       'Hard Party':{bpm:134,energy:96,pump:80},
       'Tech House':{bpm:132,energy:92,tone:76},
-      'Acid House':{bpm:131,energy:90,tone:79,delivery:'Chops',mix:{bass:80}},
+      'Acid House':{bpm:131,energy:90,tone:79,delivery:'Chops'},
       'Garage':{bpm:133,energy:88,swing:27,pump:62},
       'Piano House':{bpm:128,energy:83,low:'Organ',bassPattern:'Driving'},
       'Party':{bpm:130,energy:87,keysound:'Stab',instrument:'Piano'}
@@ -106,19 +106,32 @@ function djNames(mode) {
 
 // Queue decisions use a separate random stream. Editing the upcoming songs
 // cannot change a single drum, chord, vocal or articulation in this song.
+// The paces Auto can keep and the lengths a track can be planned for, in
+// seconds. Earlier versions stored 72 and 110 for about one and two minutes.
+const trackLengths=[30,60,90,120,150,180];
+function trackLength(seconds) {
+  seconds={72:60,110:120}[seconds]||seconds;
+  return trackLengths.includes(seconds)?seconds:0;
+}
 function setBars(bpm,interval) {
   if(!interval) return 0;
-  // Complete at least the first drop. Round to whole eight-bar phrases,
-  // even when a custom tempo places the target in the middle of a chorus.
-  return 8*Math.min(Math.floor(bpm/16),Math.max(5,Math.round(interval*bpm/1920)));
+  // Whole eight-bar phrases, two at the least: one to arrive in and one to
+  // play, even when a custom tempo places the target inside a phrase.
+  return 8*Math.max(2,Math.round(interval*bpm/1920));
 }
 
 function planSet(s,previous={},action={}) {
   const interval=action.interval??previous.interval??0;
-  if(![72,90,110].includes(interval)) return {interval:0,queue:[]};
+  if(!trackLengths.includes(interval)) return {interval:0,queue:[]};
   const selected=action.mode??previous.mode;
   const mode=Object.hasOwn(djModes,selected)?selected:'Journey';
   const names=djNames(mode);
+  // The hooks sung so far, the latest first, so the set does not repeat one.
+  let sung=action.sung||previous.sung;
+  if(wholeBank(s) && s.vocal==='Studio') {
+    const id=studioSet(s).id;
+    sung=[id,...(sung||[]).filter(old=>old!==id)].slice(0,40);
+  }
   if(previous.mode!==mode) previous={};
   s=djPreset(s,s.base,mode);
   const changed=s.base!==previous.base;
@@ -171,7 +184,7 @@ function planSet(s,previous={},action={}) {
     }
     queue.push(best);reserve(best);
   }
-  return {base:s.base,mode,interval,queue,recent,salt,played:[...played]};
+  return {base:s.base,mode,interval,queue,recent,salt,played:[...played],...(sung && {sung})};
 }
 
 // The DJ chooses a recorded hook and the style's phrasing from the very
@@ -193,7 +206,8 @@ function djPreset(s,name=s.base,mode='Journey') {
 function nextTrack(s,plan) {
   const to=djPreset(s,plan.queue[0],plan.mode);
   to.seed=(Math.imul(s.seed^0x3a4cb927,0x9e3779b1)+plan.salt)>>>0;
-  if(s.vocal==='Studio') {
+  if(wholeBank(s)) to.seed=freshSeed(to,plan.sung||[],to.seed);
+  else if(s.vocal==='Studio') {
     const last=studioSet(s).id;
     for(let i=0;i<8 && studioSet(to).id===last;i++) to.seed=(Math.imul(to.seed,1664525)+1013904223)>>>0;
   }
@@ -204,6 +218,6 @@ function nextTrack(s,plan) {
 // bank and pure scheduling functions. Keep the audio bank out of this code.
 function djSource() {
   return 'const presets='+JSON.stringify(presets)+',djModes='+JSON.stringify(djModes)+
-    ',stageNames='+JSON.stringify(stageNames)+',stageDefault='+JSON.stringify(stageDefault)+',loudness='+JSON.stringify(loudness)+';\n'+
+    ',trackLengths='+JSON.stringify(trackLengths)+',stageNames='+JSON.stringify(stageNames)+',stageDefault='+JSON.stringify(stageDefault)+',loudness='+JSON.stringify(loudness)+';\n'+
     [stages,configuration,djNames,setBars,planSet,djPreset,nextTrack].map(fn=>fn.toString()).join('\n')+'\n';
 }

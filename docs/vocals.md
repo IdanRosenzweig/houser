@@ -31,13 +31,42 @@ The first vocal engine could put words on chord tones, but its vowels sounded el
 
 ## How Houser arranges a singer
 
-Auto DJ starts every track with **Recorded singer**. Houser groups [131 recordings by Mandy Jones](recordings.md) into 29 vocal sets. Opening the vocal editor hands control back to you. In Manual, changing the singer or muting the vocal leaves the selected style and saved Custom mix intact. In **Edit vocals**, choose **Do You Feel It** and **Hook**. Press **Preview** to hear a question and a separately sung answer. Press **Use hook** to hear the exchange in the mix. There are three takes of the answer, so the melody or emphasis can change even when the words stay the same.
+Auto DJ starts every track with **Recorded singer**. Houser groups [334 recordings](recordings.md) into 63 vocal sets. Mandy Jones sings 49 of them. The rest are by Donnie Ozone, Ashes and Dreams, copperhead's four-voice group, and a Spanish and an English speaking voice. Opening the vocal editor hands control back to you. In Manual, changing the singer or muting the vocal leaves the selected style and saved Custom mix intact. In **Edit vocals**, choose **Do You Feel It** and **Hook**. Press **Preview** to hear a question and a separately sung answer. Press **Use hook** to hear the exchange in the mix. There are three takes of the answer, so the melody or emphasis can change even when the words stay the same.
 
-**Auto** uses the seed, key and style to favor a set close to the singer’s original register. The [player](../studio.js) adjusts pitch and tempo independently by matching and crossfading short sections of the waveform. It preserves the singer’s timing within the beat, including pickups. Large pitch shifts can change the character of the voice. Check the semitone shift in the editor when choosing a set by hand.
+### How a hook is chosen
 
-The [arranger](../vocals.js) can choose between neighboring bars by checking which chord fits an accented note better. It can hint at the hook with a short phrase, give a longer line space in the break and let the drums lead the drop for at least two bars. Dub leaves the voice out. Hold keeps the backing in place while the vocal choices keep advancing. **Sparse** leaves longer gaps. **Chops** can put a fragment a beat ahead of the full reply.
+The opening hook comes from an algorithm, not a fixed list per style. Each set is marked with the kinds of house it suits, which leaves 22 to 34 sets for a style. The song's **seed** picks one of them, so the same seed and style always give the same hook. The song then moves to that singer's key, and the recording plays at the pitch it was sung.
 
-The score favors fresh words and alternate takes. After a line starts, it reserves the whole performance plus half a beat before another automatic entry. The [mixer](../engine.js) lowers the lead, chords and pad under the voice, with the biggest reduction on the lead. More of the line’s ending goes to the tempo delay. Mute Voice to hear the same instrumental without that dip.
+What changes from play to play is the seed. Unless you lock it in Settings, each Play and each change of style draws a new one. Houser remembers the last 40 hooks played on this device and gives you one that is not among them. When a style has run out, the one heard longest ago comes back first. Between two it has not used, it prefers another singer and another group of songs, because sets recorded together share their verses. Auto DJ plans its tracks by the same rule. Before this, changing style by hand kept the seed, so each style came back with the same hook all session.
+
+If you set a key by hand, the hook has to lie within two semitones of it. The [player](../studio.js) adjusts pitch and tempo independently by matching and crossfading short sections of the waveform. It preserves the singer’s timing within the beat, including pickups.
+
+The [arranger](../vocals.js) picks one hook for the track and builds the rest from it. In a longer track, every second groove brings another hook by the same singer in the same key, where there is one, and the first hook returns after it. Lines that belong together are sung in order, such as *When I'm moving down the street* and *And I'm rocking to the beat*. Sung lines by one singer get doubles and a harmony. Spoken ones get the double only, and the group recording, which is already in harmony, gets neither. Each eight-bar phrase follows a script of one letter a bar:
+
+| Letter | What sounds |
+| --- | --- |
+| H | The hook |
+| R | Its reply, the same one often enough to be remembered |
+| V | A new line by the same singer in the same key |
+| S | The hook's own syllables, spread over the bar |
+| c | A four-bar riff of syllables cut from the hook or, every other phrase, from another line, each moved to the nearest note of the chord |
+| t | The last word of the line before, echoed |
+| a | Nobody sings. The chords answer in the rhythm of the hook |
+
+| Section | Hook delivery | Chops delivery |
+| --- | --- | --- |
+| Hook | `HaRtHaVt`, `VVVVHaRt`, `VVRtHaVV` or `HtVVRaVt` | `HcacHctc`, then `SccaH.Rc` |
+| Breakdown | `H.R.V.R.` | `H.R.V.R.` |
+| Drop, on a word that lands on the downbeat | `ScHaRcHt` | `.ccaHcct` |
+| Drop, opened by the hook itself | `HaRtHaVt` | |
+| Second half of a long drop | `VVVVHaRt` or `VVRtHaVV` | `cccaHcct` |
+| Dub | `t...t..t` | `c..tc..t` |
+
+The voice rests through the build. A reversed vowel then pulls into one more line, timed backwards so that its last word lands on the drop. In every second groove with a big drop, a short line fills the gap instead and the hook opens the drop. The band stops in the gap. The singer does not.
+
+Two sources shaped this. Attack Magazine's breakdown of [Disclosure's *Bang That*](https://www.attackmagazine.com/technique/deconstructed/disclosure-bang-that/) shows a hook stated in full at the drop, then swapped for chops of itself while instruments answer. The second was a finished track made from the same recordings, measured bar by bar: its voice sounds in about two thirds of all sixteenths, about 7 loudness units (LU) under the music in the drops. Houser's used to sound in 31 to 47% and sit as much as 17 LU under the drop. It now sounds in 40 to 53% of a track with Hook or Chops, and sits 3 to 10 LU under the drop depending on the style. No published bar map of *Free Your Mind* turned up, so none of these scripts is a copy of it.
+
+Compression, a soft drive and doubled copies keep the voice in front. While it sings, the lead plays softer and the chords thin out. Mute Voice to hear the same instrumental at its full level.
 
 ## Using your own words
 
@@ -47,16 +76,19 @@ The score favors fresh words and alternate takes. After a line starts, it reserv
 
 ## Try a reproducible arrangement
 
-Select **Piano House**, enter seed **71** in Settings and choose *Lose Your Mind* under **Recorded singer** with **Hook** phrasing. The first 40 bars at 125 BPM take 76.8 seconds.
+Select **Piano House**, enter seed **71** in Settings and choose *Lose Your Mind* under **Recorded singer** with **Hook** phrasing. The first 56 bars at 125 BPM take 107.5 seconds.
 
 | Bars | Section starts | Listen for |
 | --- | --- | --- |
-| 1–8 | 0:00 | A two-beat hint in bar 2. The lead has most of the next seven bars to itself. |
-| 9–16 | 0:15.36 | The full line crosses into bar 10. A separately sung reply arrives in bar 11. |
-| 17–24 | 0:30.72 | The line comes back in bar 19. Compare the short ad-lib in bar 22 with the earlier reply. |
-| 25–28 | 0:46.08 | The drums drop out. The reply has a different weight over exposed piano. |
-| 29–32 | 0:53.76 | The opening fragment returns in bar 30. Its tail recedes into the build. |
-| 33–40 | 1:01.44 | Kick and bass return first. The singer waits four bars, then brings back the complete hook. |
+| 1–8 | 0:00 | The last word of the hook, through a telephone band. Then its syllables, then the whole line in bar 5. |
+| 9–16 | 0:15.36 | Hook, reply, hook, a new line. The last word echoes between them. |
+| 17–24 | 0:30.72 | The hook is doubled and joined by a harmony. Cut syllables answer it. |
+| 25–36 | 0:46.08 | The drums drop out and the singer does not go down with them. |
+| 37–40 | 1:09.12 | The voice rests while the build rises. The full line returns in bar 40. |
+| 41–48 | 1:16.80 | Its last word lands with the kick and bass. A bar of cut syllables, then the hook again in bar 43. |
+| 49–56 | 1:32.16 | Four new lines in four bars, then the hook over its own cuts. |
+
+Over 144 bars of every style, a track now has about 12 different lines where it had 8 or 9, and its most-sung line comes 12 times where it came 18.
 
 During playback, turn on **Auto DJ → Journey**, choose **Hard Beach** in **Up next** and click **Mix next**. When the new track arrives, switch off Auto DJ, enter the same seed and select *Into the Night*. This set uses a more intimate delivery. Listen for the sung exchange at 15 and 19 seconds, then the long line over the breakdown at 46 seconds. Compare the spacing with the original 136 BPM take in the [source manifest](recordings.md). The words still sit on their original beats at 125 BPM.
 

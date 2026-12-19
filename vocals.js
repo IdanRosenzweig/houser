@@ -136,6 +136,12 @@ function studioLine(s,section,b,loopBars,cue,session,role,state) {
   if(!pool.length && loopBars && !b) {
     pool=session.tag.filter(fits);
     if(!pool.length) pool=session.answer.filter(fits);
+    if(!pool.length) pool=session.ids.filter(fits);
+    if(!pool.length) {
+      // Nothing this singer recorded is short enough: the hook's last word.
+      const id=session.call[0], pieces=vocalCuts(id), [start,length]=pieces.at(-1);
+      return [[0,map[id].words.split(' ').at(-1),.4,0,Math.min(room-4,length*s.bpm/15),0,.6,{id,shift:session.shift,bpm:map[id].bpm,chop:[start,0]}]];
+    }
   }
   if(!cue && !loopBars) {
     // Let a hook recur, but give short embellishments a longer rest.
@@ -246,6 +252,211 @@ function vocalPlan(s,section,b,bar,loopBars,cue=false,state={turn:0,clock:0},bar
   });
 }
 
+// The "vocals" stage writes the recorded singer's part here, in place of
+// vocalPlan. One hook carries the song. Each eight-bar phrase has a script of
+// one letter a bar:
+//   H the hook      R its reply       V a new line from the same singer
+//   T a short tag   S the hook's own syllables, spread over the bar
+//   c a riff of cut syllables, tuned to the chord     t its last word, echoed
+//   a nobody sings: the chords answer in the rhythm of the hook
+// The drop's script follows the kind of drop.
+function vocalData() {
+  return vocalData.all??={map:recordingMap(),marks:recordingMarks(),pitch:recordingPitch(),cuts:{}};
+}
+// The syllables of a clip as [start in 10 ms, length in seconds, MIDI pitch or 0].
+function vocalCuts(id) {
+  const {map,marks,pitch,cuts}=vocalData();
+  if(cuts[id]) return cuts[id];
+  const clip=map[id], track=pitch[id]||'', end=clip.steps*1500/clip.bpm;
+  const starts=(marks[id]?.[4]||[]).filter(at=>at<end-6);
+  if(!starts.length) starts.push(0);
+  return cuts[id]=starts.map((at,i)=>{
+    const to=starts[i+1]??end, heard=[];
+    for(let k=at+3;k<Math.min(to,at+28);k++) { const v=parseInt(track.substr(2*k,2),16); if(v) heard.push(v); }
+    heard.sort((a,b)=>a-b);
+    return [at,(to-at)/100,heard.length>3?30+heard[heard.length>>1]/4:0];
+  });
+}
+function vocalScript(s,c,long) {
+  const cuts=s.delivery==='Chops', sparse=s.delivery==='Sparse', way=c.turn+(c.groove&1);
+  const pick=(...list)=>list[way%list.length];
+  switch(c.section) {
+    case 'Groove':
+      if(c.mixin) return '......St';
+      if(sparse) return '....R...';
+      if(c.opening) return 't.S.H..t';
+      return cuts?pick('..S.c..t','..c.H..t'):long?pick('..S.H...','..R...St'):pick('..S.H..t','V.V.H..t');
+    case 'Hook':
+      if(c.repeat%4===3) return cuts?'...c...t':'...t...t';
+      if(sparse) return pick('H...R...','H...V...');
+      return cuts?pick('HcacHctc','SccaH.Rc'):long?pick('H..cR..t','V..aH..t','R..tV..c'):pick('HaRtHaVt','VVVVHaRt','VVRtHaVV','HtVVRaVt');
+    case 'Response':
+      if(sparse) return 'R.......';
+      return cuts?pick('cRcacVct','ccRaccVt'):long?'V...R..t':pick('VVRaV.Vt','RtVVRaVt');
+    case 'Dub': return sparse?'........':cuts?'c..tc..t':'t...t..t';
+    case 'Lift':
+      if(sparse) return 'H...R...';
+      return cuts?pick('HcRcHcRt','HccaHcct'):long?pick('H..cR..t','R..cH..t'):pick('HaRtHaRt','HcRtHcVt');
+    case 'Break':
+    case 'Build':
+      // The last phrase of a breakdown has four bars before its build.
+      if(!c.long) return (sparse?c.first?'H...':'R...':long?c.first?'H...':'R...':c.first?'H.R.':'R.V.')+'....';
+      return sparse?pick('H.......','V.......'):long?pick('H...R...','V...H...'):pick('H.R.V.R.','V.V.R.H.');
+    case 'Drop': {
+      if(sparse) return c.run%2?'........':'..H.....';
+      if(c.shape==='Fake-out' && !c.run) return cuts?'.Hc.accH':long?'.H..cR..':'.HaRtHaV';
+      if(cuts) return c.run%2?'cccaHcct':'.ccaHcct';
+      if(c.run%2) return long?'R..cH..t':c.groove&1?'VVVVHaRt':'VVRtHaVV';
+      if(c.gapped) return long?'H..aR..t':'HaRtHaVt';
+      if(long) return '.cH..aR.';
+      return ['Anthem','Slam','Half-time'].includes(c.shape)?'.cHaRtHa':'ScHaRcHt';
+    }
+  }
+  return '........';
+}
+// A long track has more than one song in it. Every second time round, the same
+// singer brings another hook in the same key, and the first one returns between.
+function vocalTheme(s,groove) {
+  const set=studioSet(s), turn=groove-1;
+  if(!(turn&1) || !set.partners.length) return set;
+  const at=Math.imul(s.seed^0x5bd1e995,0x9e3779b1)>>>7;
+  return studioSet({...s,sessionId:set.partners[(at+(turn>>1))%set.partners.length]});
+}
+// One bar of the part: {events, answer}. c is what the score knows of the bar,
+// state the singer's memory. state.busy is how many sixteenths of this bar the
+// line before it still needs.
+function vocalSong(s,c,state) {
+  const set=vocalTheme(s,c.groove), {map,marks}=vocalData(), events=[];
+  const cuts=s.delivery==='Chops', sparse=s.delivery==='Sparse';
+  const roll=(a,n)=>(Math.imul(s.seed^Math.imul(a+1,0x9e3779b1),0x45d9f3b)>>>8)%n;
+  const hook=set.call[roll(3,set.call.length)], H=map[hook];
+  const reach=id=>map[id].offset+map[id].steps, long=reach(hook)>27;
+  const take=id=>({id,shift:set.shift,bpm:map[id].bpm});
+  let busy=state.busy||0, answer=null;
+  const peak=c.section==='Drop' || c.section==='Lift', quiet=c.section==='Break' || c.section==='Build';
+  function sing(id,level,send,start=map[id].offset,extra={},steps=map[id].steps) {
+    const at=Math.floor(start);
+    events.push([at,map[id].words,level,0,steps,(start-at)*15/s.bpm,send,{...take(id),...extra}]);
+    busy=start+steps;
+    state.words=map[id].words; state.last=id;
+    state.heard={...state.heard,[id]:state.clock};
+  }
+  // A slice of a clip. Pitched ones move to the nearest note of the chord, or
+  // to the one above or below it, by a fourth at the most.
+  function slice(id,k,at,gate,level,{way=null,pan=0,send=.2,thin=false,back=false}={}) {
+    if(!c.chops || at>=16) return;
+    const [start,length,midi]=vocalCuts(id)[k];
+    let move=0;
+    if(way!==null && midi) {
+      const own=midi+set.shift, near=[];
+      for(let d=-5;d<=5;d++) if(c.bar.notes.some(n=>(Math.round(own)+d-n)%12===0)) near.push(d);
+      near.sort((a,b)=>Math.abs(a)-Math.abs(b));
+      const up=near.filter(d=>d>near[0]).sort((a,b)=>a-b), down=near.filter(d=>d<near[0]).sort((a,b)=>b-a);
+      move=(way>0?up[0]:way<0?down[0]:near[0])??near[0]??0;
+    }
+    const steps=Math.min(gate,back?gate:length*s.bpm/15), whole=Math.floor(at);
+    events.push([whole,'chop',level,0,steps,(at-whole)*15/s.bpm+(whole%2?c.late:0),send,
+      {...take(id),chop:[start,move],pan,...(thin?{thin}:null),...(back?{back}:null)}]);
+  }
+  // The syllable the last word of a line starts on.
+  function lastCut(id) {
+    const cuts=vocalCuts(id), at=(marks[id]?.[0]??0)*1500/map[id].bpm;
+    return cuts.reduce((best,[start],k)=>Math.abs(start-at)<Math.abs(cuts[best][0]-at)?k:best,0);
+  }
+  const syllables=vocalCuts(hook), tail=lastCut(hook);
+  function line(letter,b,script) {
+    const next=[...script].findIndex((x,i)=>i>b && 'HRVT'.includes(x));
+    const room=next<0?(8-b)*16+4:(next-b)*16+(script[next]==='H'?H.offset:5);
+    if(letter==='H') {
+      // A second statement in the phrase may be the singer's other take.
+      const other=set.call.find(id=>id!==hook);
+      const id=other && script.indexOf('H')<b && reach(other)<=room && map[other].offset>=busy?other:hook;
+      if(map[id].offset>=busy) return id;
+      return map[hook].offset+1>=busy?hook:null;
+    }
+    // The second half of a sentence follows its first half.
+    const follow=set.continuation.length && !set.then[state.last] && set.bridge.includes(state.last)?set.continuation[0]:set.then[state.last];
+    const after=id=>script[next]==='H' || !set.then[id]?room:room+map[set.then[id]].offset-5;
+    if(follow && state.clock-state.heard[state.last]<3 && map[follow].offset+1.5>=busy && reach(follow)<=after(follow)) return follow;
+    const pool=letter==='R'?set.answer:letter==='T'?set.tag:set.verse;
+    let best=null, high=-Infinity;
+    const ends=new Set(Object.values(set.then));
+    for(const [i,id] of (letter==='V'?pool:[...pool,...set.tag]).entries()) {
+      const clip=map[id];
+      if(clip.offset<busy || reach(id)>after(id) || clip.words===state.words || clip.words===H.words) continue;
+      const rest=Math.min(96,state.clock-(state.heard?.[id]??-99));
+      // A verse waits until the singer has been through most of the others.
+      if(letter==='V' && rest<Math.min(32,2*pool.length)) continue;
+      let fit=0;
+      if(letter==='V' && ends.has(id) && Object.keys(set.then).some(head=>set.then[head]===id && pool.includes(head))) continue;
+      if(set.then[id] && (next<0 || script[next]==='H')) fit=-.9;
+      if(clip.pitch!==null) {
+        const chord=c.bars[(b+Math.floor((clip.offset+.65*clip.steps)/16))%c.bars.length];
+        const d=chord.notes.map(n=>(n-clip.pitch-set.shift+36)%12);
+        fit+=d.includes(0)?1:d.includes(1)||d.includes(11)?-.8:0;
+      }
+      const score=fit+rest/24+(i<pool.length?.6:0)+roll(c.turn*31+b*7+i,100)/120;
+      if(score>high) { high=score; best=id; }
+    }
+    return best;
+  }
+  const script=vocalScript(s,c,long), letter=script[c.b];
+  if(c.section==='Build' && !sparse) {
+    // The line is timed backwards from the drop. Its last word lands on the
+    // downbeat, or on the beat the band leaves empty when the hook itself
+    // opens the drop. A reversed vowel pulls into the line. Nothing else is
+    // sung in a build: a syllable repeated faster each bar was tried here and
+    // was taken out, as too much voice before a drop.
+    const short=[...set.answer,...set.tag].filter(id=>map[id].steps<14 && (marks[id]?.[0]??9)<12);
+    const id=c.gapped && short.length?short[roll(c.groove+17,short.length)]:hook, last=marks[id]?.[0]??0;
+    const start=(c.gapped && id!==hook?60:64)-last;
+    const bar=4+Math.floor(start/16), at=((start%16)+16)%16;
+    if(c.b===bar && busy<=at+.5) {
+      const room=c.gapped && id!==hook?64+H.offset-.4-start:Infinity;
+      sing(id,.46,.34,at,{...(set.choir?null:{double:true}),...(set.harmonize?{lead:true}:null)},Math.min(map[id].steps,room));
+    }
+    const pull=c.b===bar && at>=5?at:c.b===bar-1 && at<5?16+at:0;
+    if(pull) slice(id,0,Math.max(0,pull-6),Math.min(6,pull),.3,{back:true,send:.6});
+  } else if('HRVT'.includes(letter)) {
+    const id=line(letter,c.b,script);
+    if(id) {
+      const main=id===hook || set.call.includes(id), full=peak || c.section==='Hook';
+      const after=script[c.b+1], open=!after || '.a'.includes(after);
+      sing(id,(main?.45:.42)*(c.section==='Groove'?.92:1),quiet?.8:open?.62:.4,Math.max(map[id].offset,Math.min(busy,map[id].offset+1)),
+        {...(full && main && !set.choir?{double:true}:null),...(main && set.harmonize?{lead:true}:null),...(c.opening && c.b<4?{thin:true}:null)});
+    }
+    // The second time round the cut-up riff plays on under the hook.
+    if(letter==='H' && peak && c.bigger && !sparse) for(const [k,q] of [7,10,14].entries()) if(q>H.offset+4)
+      slice(hook,(k+c.groove)%syllables.length,q,1.5,.11,{way:[0,1,0][k],pan:k%2?.75:-.75,send:.4});
+  } else if(letter==='S') {
+    // After a word that landed on the downbeat the slices wait for beat 3.
+    const spots=busy>1?[8,10,12,14]:[[0,3,6,10],[2,5,8,12],[0,4,7,10]][roll(c.groove+5,3)];
+    const count=Math.min(4,syllables.length);
+    spots.filter(q=>q>=busy-2).forEach((q,k,all)=>slice(hook,k%count,q,Math.min(3.6,(all[k+1]??16)-q-.1),.36,{pan:k%2?.2:-.2,send:k===all.length-1?.7:.2,thin:!!c.opening}));
+  } else if(letter==='c') {
+    // A riff of four bars: a call, an answer, the call with other syllables,
+    // and an answer that climbs. Its rhythm belongs to the groove.
+    const at=c.b&3, cells=[[[2,5,10,13],[2,5,7,10]],[[0,3,6,10],[0,3,6,12,14]],[[3,6,11,14],[3,6,10]],[[0,6,8,14],[2,6,8,12]],[[2,7,10],[2,7,10,12,14]]];
+    const cell=at===3?[2,5,8,10,12,14]:cells[roll(c.groove+11,cells.length)][at&1];
+    const tune=at===3?[-1,0,0,1,1,1]:[[0,0,1,0,-1],[0,1,0,-1,0],[0,0,-1,0,1]][(roll(c.groove+13,3)+(at&1))%3];
+    // Every other phrase the riff is made of another line.
+    const others=[hook,...set.answer,...set.verse].filter(id=>vocalCuts(id).length>2), source=c.turn&1 && others.length?others[roll(c.turn+37,others.length)]:hook;
+    const pieces=vocalCuts(source), first=roll(c.groove+19,pieces.length)+(at===2?1:0);
+    cell.filter(q=>q>=busy).forEach((q,k,all)=>slice(source,(first+[0,0,1,0,1,2][k])%pieces.length,q,Math.min(2.4,(all[k+1]??16)-q-.1),
+      (cuts||peak?.31:.25)*[1,.84,.94,.88,1,1][k],{way:tune[k],pan:[-.45,.45,-.2,.3,0,0][k],send:k===all.length-1?.6:.24}));
+  } else if(letter==='t') {
+    const spots=c.section==='Dub'?[4]:[[8,11,14],[6,9,12],[4,10]][roll(c.turn+23,3)];
+    const said=c.section!=='Dub' && state.last && set.family.includes(state.last) && state.clock-(state.heard?.[state.last]??-9)<4?state.last:hook;
+    spots.filter(q=>q>=busy).forEach((q,k)=>slice(said,lastCut(said),q,c.section==='Dub'?6:2.6,.3*[1,.8,.62][k],{pan:[0,.5,-.5][k],send:.5+.2*k,thin:!!c.opening && c.b<4}));
+  } else if(letter==='a' && busy<9) {
+    const steps=[...new Set(syllables.map(([at])=>Math.round(H.offset+at*H.bpm/1500)%16))].filter(q=>q>=busy && q<15).sort((x,y)=>x-y);
+    const apart=steps.filter((q,i)=>!i || q-steps[i-1]>1);
+    if(apart.length>1) answer=Object.fromEntries(apart.slice(0,5).map((q,i,all)=>[q,i===all.length-1?3.4:Math.min(1.8,all[i+1]-q-.2)]));
+  }
+  state.busy=Math.max(0,busy-16);
+  return {events,answer,until:busy};
+}
+
 // Original additive singing voice. Formants describe the vowel independently
 // of the fundamental. Interpolate spectral envelopes at control rate and
 // synthesize only partials below Nyquist. Noise has its own moving passband.
@@ -265,8 +476,16 @@ function polishVoice(samples,level=-14.5) {
     for(let i=0;i<n;i++) { const v=b0*x[i]+b1*x1+b2*x2-a1*y1-a2*y2; x2=x1; x1=x[i]; y2=y1; y1=v; y[i]=v; }
     return y;
   };
-  // 1. High-pass at 100 Hz.
+  // 1. High-pass at 100 Hz, then 2.5 dB out of the boxy range at 360 Hz,
+  // made up in the level of the whole clip.
   run(section(100,.707,true),samples,out);
+  const energy=()=>{ let e=0; for(let i=0;i<n;i++) e+=out[i]*out[i]; return e; };
+  const whole=energy();
+  run((()=>{
+    const A=10**(-2.5/40), w=2*Math.PI*360/rate, a=Math.sin(w)/2, c=Math.cos(w), norm=1/(1+a/A);
+    return [(1+a*A)*norm,-2*c*norm,(1-a*A)*norm,-2*c*norm,(1-a/A)*norm];
+  })(),Float32Array.from(out),out);
+  const boxy=Math.sqrt(whole/(energy()||1));
   // 2. De-esser. When the band above 5.5 kHz carries more than its share of
   // the signal, that band alone is turned down, by 9 dB at most.
   const hiss=run(section(5500,.707,true),out,new Float32Array(n));
@@ -293,7 +512,7 @@ function polishVoice(samples,level=-14.5) {
   for(let i=0;i<n;i+=441) { const v=local(i); if(v>loudest*1e-3) { sum+=v; count++; } }
   const average=sum/Math.max(1,count), ease=1-Math.exp(-1/(rate*.08));
   // 4. The clip's level. Every clip lands on the same sung level.
-  const match=Math.min(2,Math.max(.5,10**((-14.5-level)/20)));
+  const match=boxy*Math.min(2,Math.max(.5,10**((-14.5-level)/20)));
   let ride=1, peak=0;
   for(let i=0;i<n;i++) {
     if((i&63)===0) {
@@ -469,12 +688,13 @@ function makeSinger(rate,bank,polish=false) {
       live[9]+=thinTop*(x-live[8]-live[9]);
       x=1.5*live[9];
     }
-    // Peak compressor: 3:1 above -15 dBFS, 3 dB of make-up.
+    // Compressor: 3.7:1 above -20 dBFS with 5 dB of make-up. Then a soft
+    // drive, which thickens the voice and rounds off what peaks remain.
     const peak=Math.abs(x);
     live[0]+=(peak>live[0]?up:down)*(peak-live[0]);
-    if((head&7)===0) live[1]=live[0]>.178?1.41*(.178/live[0])**.667:1.41;
+    if((head&7)===0) live[1]=live[0]>.1?1.78*(.1/live[0])**.73:1.78;
     live[2]+=.01*(live[1]-live[2]);
-    x*=live[2];
+    x=Math.tanh(2.4*x*live[2])/2;
     const y=lift[0]*x+lift[1]*live[3]+lift[2]*live[4]-lift[3]*live[5]-lift[4]*live[6];
     live[4]=live[3]; live[3]=x; live[6]=live[5]; live[5]=y;
     copies[head&4095]=y;
@@ -492,7 +712,7 @@ function makeSinger(rate,bank,polish=false) {
   }
   // The chops stage: up to four slices of a clip at once, each read from a
   // syllable's start at its own speed, beside whatever the singer is doing.
-  const cuts=Array.from({length:4},()=>({data:null,pos:0,speed:1,t:0,length:0,level:0,l:1,r:1,send:0}));
+  const cuts=Array.from({length:4},()=>({data:null,pos:0,speed:1,t:0,length:0,level:0,l:1,r:1,send:0,thin:false,back:false,low:0,band:0}));
   let cutting=false, turn=0;
   function chop() {
     let l=0, r=0, send=0;
@@ -503,9 +723,15 @@ function makeSinger(rate,bank,polish=false) {
       cutting=true;
       if(t<0) continue;
       const i=Math.floor(c.pos);
-      if(t>=c.length || i+1>=c.data.length) { c.data=null; continue; }
-      const edge=Math.min(1,t/(rate*.003),(c.length-t-1)/(rate*.02));
-      const x=(c.data[i]+(c.pos-i)*(c.data[i+1]-c.data[i]))*c.level*edge*edge*(3-2*edge);
+      if(t>=c.length || i<0 || i+1>=c.data.length) { c.data=null; continue; }
+      const edge=c.back?Math.min((t/c.length)**2,(c.length-t-1)/(rate*.006)):Math.min(1,t/(rate*.003),(c.length-t-1)/(rate*.02));
+      let x=(c.data[i]+(c.pos-i)*(c.data[i+1]-c.data[i]))*c.level*(c.back?edge:edge*edge*(3-2*edge));
+      if(c.thin) {
+        c.low+=thinLow*(x-c.low);
+        c.band+=thinTop*(x-c.low-c.band);
+        x=1.5*c.band;
+      }
+      if(polish) x=Math.tanh(3.2*x)/2;
       c.pos+=c.speed;
       l+=x*c.l; r+=x*c.r;
       if(c.send>send) send=c.send;
@@ -517,13 +743,20 @@ function makeSinger(rate,bank,polish=false) {
     if(take?.chop) {
       const clip=bank.recordings[take.id];
       if(!clip) return;
-      const c=cuts[turn++&3], pan=turn%2?-.3:.3;
+      const c=cuts[turn++&3], pan=take.pan??(turn%2?-.3:.3);
       c.data=clip.polished||clip.left;
       c.pos=take.chop[0]*441;
       c.speed=44100/rate*2**((take.shift+take.chop[1])/12);
       c.t=-Math.round(rate*lag);
       c.length=Math.max(1,Math.round(gate*frames));
       c.level=gain; c.send=send;
+      c.thin=!!take.thin; c.back=!!take.back; c.low=c.band=0;
+      // A reversed slice ends on the syllable's attack.
+      if(c.back) {
+        c.pos=Math.min(c.data.length-2,c.pos+c.length*c.speed);
+        c.length=Math.min(c.length,Math.floor((c.pos-take.chop[0]*441)/c.speed));
+        c.speed=-c.speed;
+      }
       c.l=Math.sqrt(1-pan); c.r=Math.sqrt(1+pan);
       cutting=true;
       return;

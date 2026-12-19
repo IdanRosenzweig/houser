@@ -18,13 +18,13 @@ function modeView(panel) {
 
   const savedDJ=readSetting(storage+'-dj');
   const savedMode=readSetting(storage+'-dj-mode');
-  const savedPace=savedDJ||readSetting(storage+'-pace');
+  const savedPace=trackLength(savedDJ||readSetting(storage+'-pace'));
   // `auto`: Auto is at the panel. `dj`: its plan, the style of set, the pace
   // and the queue. `skipPending`: Mix next was pressed and Auto has not
   // begun the mix yet.
-  let auto=[72,90,110].includes(savedDJ), plannedSeed, skipPending=false;
+  let auto=!!trackLength(savedDJ), plannedSeed, skipPending=false;
   let dj={mode:Object.hasOwn(djModes,savedMode)?savedMode:'Journey',
-    interval:[72,90,110].includes(savedPace)?savedPace:90};
+    interval:savedPace||90};
   const plan=()=>auto?dj:null;
 
   function change(action) {
@@ -45,7 +45,7 @@ function modeView(panel) {
         const restart=!!action.mode || config.base!==original.base || config.djMode!==original.djMode;
         const moved=panel.move(config,restart);
         const previous=dj.base===config.base && plannedSeed===config.seed?dj:{};
-        dj=planSet(moved.change?.config||panel.resolved(),previous,{interval:dj.interval,mode});
+        dj=planSet(moved.change?.config||panel.resolved(),previous,{interval:dj.interval,mode,sung:panel.hooks});
         send({dj,...moved});
       } else {
         if(auto) dj=planSet(panel.resolved(),dj,action);
@@ -78,6 +78,16 @@ function modeView(panel) {
     if(moved && auto && data.dj) dj=data.dj;
   }
   function stopped() { skipPending=false; }
+  // The songs Auto would go through from this one in so many seconds.
+  function songs(config,set,seconds) {
+    const list=[config];
+    while((seconds-=setBars(config.bpm,set.interval)*240/config.bpm)>0) {
+      config=vocalKey(nextTrack(config,set));
+      set=planSet(config,set);
+      list.push(config);
+    }
+    return list;
+  }
 
   for(const [mode,{description}] of Object.entries(djModes)) {
     const button=document.createElement('button');
@@ -149,7 +159,7 @@ function modeView(panel) {
       beatsLeft:skipPending?16:synced?live.beatsLeft:4*setBars(settings.bpm,dj.interval)});
   }
 
-  const view={get auto() { return auto; },plan,takeOver,sent,heard,stopped,draw};
+  const view={get auto() { return auto; },plan,songs,takeOver,sent,heard,stopped,draw};
   panel.seat(view);
   // Older sessions could have a custom mix or an instrumental opening,
   // even with a named style active. Normalize both before the first Play.

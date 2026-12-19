@@ -1,7 +1,7 @@
 'use strict';
 
 // The control panel as the page shows it: the styles, the mixer, the drum
-// grid, Remix, the sound sliders, the cues, the vocals and the Settings
+// grid, Remix, the sound sliders, the drops, the cues, the vocals and the Settings
 // dialog, with the parameters they set. It is the page's half of the panel
 // the score and engine are (score.js): a control here changes a parameter
 // and sends the engine the command that does the same to the music.
@@ -32,8 +32,8 @@ function controlPanel() {
     if(valid(object.seed,0,4294967295)) config.seed=object.seed;
     if(object.mode==='Custom') {
       config.mode='Custom';
-      for(const [id,values] of Object.entries(choices)) if(values.includes(object[id])) config[id]=object[id];
-      for(const [id,max] of Object.entries({bpm:145,tonic:11,swing:40,energy:100,tone:100,space:100,pump:100,echo:100,width:100})) {
+      for(const [id,values] of Object.entries({...choices,...dropChoices})) if(values.includes(object[id])) config[id]=object[id];
+      for(const [id,max] of Object.entries({bpm:145,tonic:11,swing:40,energy:100,tone:100,space:100,pump:100,echo:100,width:100,dropPower:100})) {
         if(valid(object[id],id==='bpm'?100:0,max)) config[id]=object[id];
       }
     }
@@ -74,8 +74,11 @@ function controlPanel() {
   // How long a track is meant to run, in seconds as Auto's paces are, or 0
   // when there is no plan. A track that will be left early brings its first
   // drop forward so the drop is not cut short.
-  const lengths=[72,90,110];
-  let length=lengths.includes(readSetting(storage+'-length'))?readSetting(storage+'-length'):0;
+  // The hooks heard here lately, the latest first. It outlives a reload, so a
+  // new song starts with one you have not just heard.
+  const ids=new Set(studioSets(settings).map(set=>set.id));
+  let hooks=[readSetting(storage+'-hooks')].flat().filter(id=>ids.has(id)).slice(0,40);
+  let length=trackLength(readSetting(storage+'-length'));
   // Commands sent that have not landed yet. The engine acts on the bar line
   // and reports back; `revision` numbers the changes so a report can be
   // matched to the one it answers.
@@ -94,12 +97,27 @@ function controlPanel() {
   // else the one the next Play will use. `draw` picks that one now, so a
   // stopped page can already show its hook and its score.
   function seed(draw) {
-    if(draw && !session && settings.seed===null) previewSeed??=randomSeed();
+    if(draw && !session && settings.seed===null) previewSeed??=newSeed();
     return settings.seed??session?.seed??previewSeed;
+  }
+  // A seed for another song, with a hook not sung here lately.
+  const newSeed=()=>freshSeed({...settings,seed:0},hooks,randomSeed());
+  // A style chosen by hand is another song, unless Settings locks the seed.
+  function newSong() {
+    if(settings.seed!==null) return;
+    previewSeed=newSeed();
+    if(session) session.seed=previewSeed;
+  }
+  function sang(config) {
+    if(config.vocal!=='Studio') return;
+    const {id}=studioSet(config);
+    if(hooks[0]===id) return;
+    hooks=[id,...hooks.filter(old=>old!==id)].slice(0,40);
+    try { localStorage.setItem(storage+'-hooks',JSON.stringify(hooks)); } catch {}
   }
   // The parameters as the engine takes them, seed and vocals settled.
   function resolved() {
-    return vocals.resolve({...clone(settings),manualSeed:settings.seed!==null,seed:seed()??randomSeed()});
+    return vocals.resolve({...clone(settings),manualSeed:settings.seed!==null,seed:seed()??newSeed()});
   }
   function save() {
     if(settings.mode==='Custom') custom=withVocals(clone(settings));
@@ -116,9 +134,10 @@ function controlPanel() {
   function prepareChange(restart,mix=false) {
     pending=pending||restart;
     if(pending) { holding=queued=false;jump=''; }
-    if(settings.seed===null && session.manualSeed) session.seed=randomSeed();
+    if(settings.seed===null && session.manualSeed) session.seed=newSeed();
     const config=resolved();
     session.seed=config.seed;session.manualSeed=config.manualSeed;
+    sang(config);
     const bars=trackBars(config);
     return {config,restart:pending,id:++revision,...(restart && mix?{mix:true,...(bars && {trackBars:bars})}:null)};
   }
@@ -157,11 +176,13 @@ function controlPanel() {
   function heard(data) {
     if(queued && !data.move && data.groove>(last?.groove||1)) queued=false;
     if(data.revision===revision) pending=false;
-    if(jump===data.section) jump='';
+    // A build-up starts with four bars of breakdown.
+    if(jump===data.section || jump==='Build' && data.section==='Break' && data.bar===1) jump='';
     if(!data.restored || data.revision!==revision) return false;
     const {manualSeed,seed,...config}=data.restored;
     session.seed=seed;session.manualSeed=manualSeed;
     session.config=data.restored;
+    sang(data.restored);
     holding=queued=false;jump='';
     settings={...config,seed:manualSeed?seed:null};
     save();
@@ -171,7 +192,7 @@ function controlPanel() {
   // sends its own beside the engine.
   const trackBars=config=>length && !operator.auto?setBars(config.bpm,length):undefined;
   function setLength(seconds) {
-    length=lengths.includes(seconds)?seconds:0;
+    length=trackLength(seconds);
     try { localStorage.setItem(storage+'-length',JSON.stringify(length)); } catch {}
     $('trackLength').value=length;
   }
@@ -180,6 +201,7 @@ function controlPanel() {
   // Play: the commands that put a new engine where the panel is.
   function opening(config) {
     previewSeed=null;
+    sang(config);
     const bars=trackBars(config);
     return {mask:mask(),filter,...(bars && {trackBars:bars})};
   }
@@ -207,13 +229,15 @@ function controlPanel() {
     btn.onclick=()=>{
       if(name===settings.mode && !operator.auto && !settings.djMode) return;
       settings=withVocals(configuration(name),settings);
+      newSong();
       configure(true,arrive==='Mix');
     };
     $('modes').append(btn);
   }
   $('custom').onclick=()=>{
-    if(!custom || settings.mode==='Custom') {openSettings();return;}
+    if(!custom || settings.mode==='Custom') {showSettings();return;}
     settings=withVocals(clone(custom),settings);
+    newSong();
     configure(true,arrive==='Mix');
   };
 
@@ -234,13 +258,21 @@ function controlPanel() {
     mute.onclick=()=>{touch();mutedParts^=1<<i;solos&=~(1<<i);syncSwitches();};
     solo.onclick=()=>{touch();solos^=1<<i;mutedParts&=~(1<<i);syncSwitches();};
     const change=value=>{
-      drawSlider(id,value);
+      drawFader(id,value);
       live({mix:{...settings.mix,[id]:value}});
     };
     $(id).oninput=e=>change(e.target.valueAsNumber);
     $(id).ondblclick=()=>change(defaults().mix[id]);
     return {strip,mute,solo,meter:strip.querySelector('.meter')};
   });
+  // A part at 0 is one the style does without. It says so, and its fader
+  // brings it in.
+  function drawFader(id,value) {
+    drawSlider(id,value);
+    if(!value) $(id+'Value').textContent='Off';
+    $(id).setAttribute('aria-valuetext',value?String(value):'Off');
+    strips[channels.indexOf(id)].strip.classList.toggle('unused',!value);
+  }
   function syncSwitches() {
     const active=mask();
     strips.forEach(({strip,mute,solo},i)=>{
@@ -273,7 +305,7 @@ function controlPanel() {
     live(values);syncSliders();
   };
   function syncSliders() {
-    for(const id of channels) drawSlider(id,settings.mix[id]);
+    for(const id of channels) drawFader(id,settings.mix[id]);
     for(const id of Object.keys(macros)) drawSlider(id,id==='filter'?filter:settings[id],id==='swing'?' ms':'%');
   }
 
@@ -310,15 +342,7 @@ function controlPanel() {
     });
   }
   $('clearGrid').onclick=()=>{live({grid:Array.from({length:4},()=>Array(16).fill(0))});drawPattern();};
-  const panels={mixer:'mixer',pattern:'sequencer',remix:'remix'};
-  for(const [tab,id] of Object.entries(panels)) {
-    $(tab+'Tab').onclick=()=>{
-      for(const [other,panel] of Object.entries(panels)) {
-        $(panel).hidden=panel!==id;
-        press($(other+'Tab'),other===tab);
-      }
-    };
-  }
+  $('resetGrid').onclick=()=>{live({grid:null});drawPattern();};
   function changeParts(variants) {
     settings.variants=variants;
     settings.mode='Custom';
@@ -351,13 +375,60 @@ function controlPanel() {
       output.value=n?'Take '+(n+1)+' / '+counts[id]:'Original';
     }
   }
+  $('resetParts').onclick=()=>changeParts({bass:0,chords:0,lead:0});
   $('resetMix').onclick=()=>{
-    if(!$('remix').hidden) {changeParts({bass:0,chords:0,lead:0});return;}
-    if(!$('sequencer').hidden) {live({grid:null});drawPattern();return;}
     mutedParts=solos=0;syncSwitches();
     live({mix:defaults().mix});
     syncSliders();
   };
+
+  // -- Drops ---------------------------------------------------------------
+  // Parameters like the rest, heard from the next note. What the score plans
+  // with them comes back in each beat report.
+  for(const name of dropChoices.dropStyle) {
+    const button=document.createElement('button');
+    button.textContent=name;
+    button.dataset.drop=name;
+    button.title=dropStyles[name];
+    button.onclick=()=>{live({dropStyle:name});drawDrops();};
+    $('dropStyles').append(button);
+  }
+  const dropSelects=['dropEvery','dropBars','dropBuild'];
+  for(const id of dropSelects) $(id).onchange=()=>{live({[id]:$(id).value});drawDrops();};
+  const strength=value=>{live({dropPower:value});drawSlider('dropPower',value);};
+  $('dropPower').oninput=e=>strength(e.target.valueAsNumber);
+  $('dropPower').ondblclick=()=>strength(defaults().dropPower);
+  $('resetDrops').onclick=()=>{
+    const preset=defaults();
+    live(Object.fromEntries(['dropPower',...Object.keys(dropChoices)].map(id=>[id,preset[id]])));
+    drawDrops();
+  };
+  function cueDrop(name) {
+    touch();
+    holding=queued=false;
+    jump=name;
+    send({jump});update();
+  }
+  $('buildNow').onclick=()=>cueDrop('Build');
+  $('dropNow').onclick=()=>cueDrop('Drop');
+  function drawDrops() {
+    for(const button of $('dropStyles').children) press(button,button.dataset.drop===settings.dropStyle);
+    $('dropAbout').textContent=dropStyles[settings.dropStyle];
+    for(const id of dropSelects) $(id).value=settings[id];
+    drawSlider('dropPower',settings.dropPower);
+  }
+  function drawDropStatus() {
+    const drop=session && !pending ? last?.stage?.drop : null, on=last?.section==='Drop';
+    // Auto moves on when the track's time is up, before a drop planned later.
+    const leaving=operator.auto && drop?.in*4>last?.dj?.beatsLeft;
+    const bars=n=>n+(n===1?' bar':' bars');
+    $('dropStatus').textContent=!session?'':jump==='Drop'?'Drop on the next bar':
+      jump==='Build'?'Build-up from the next bar':!drop||leaving?
+      (holding?'Held, no drop coming':leaving?'No more drops before the next track':pending?'':'No drops planned'):
+      on?drop.style+' drop · bar '+Math.min(drop.bar,drop.bars)+' of '+drop.bars:
+      'Next: '+drop.style+' in '+bars(drop.in);
+    for(const button of $('dropStyles').children) button.classList.toggle('playing',on && button.dataset.drop===drop?.style);
+  }
 
   // -- Cues ----------------------------------------------------------------
   $('hold').onclick=()=>{holding=!holding;queued=false;jump='';send({hold:holding});update();};
@@ -375,30 +446,41 @@ function controlPanel() {
   // -- Settings ------------------------------------------------------------
   $('key').replaceChildren(...keys.map((key,i)=>new Option(key,i)));
   for(const [id,values] of Object.entries(choices)) $(id).replaceChildren(...values.map(name=>new Option(name,name)));
-  function fields(s) {
-    $('tempo').value=s.bpm;$('key').value=s.tonic;$('seed').value=s.seed??'';
+  // The fields are a panel of their own and take effect as they change. A
+  // number someone is still typing is left alone unless `typed` is true.
+  function fields(s,typed=false) {
+    for(const [id,value] of [['tempo',s.bpm],['seed',s.seed??'']]) if(typed || $(id)!==document.activeElement) $(id).value=value;
+    $('key').value=s.tonic;
     for(const id of Object.keys(choices)) $(id).value=s[id];
   }
-  function openSettings(focus) {
-    if(busy) return;
+  function drawSettings() {
     fields(settings);
-    $('hint').textContent=settings.base+(session?' · Changes land on the next bar.':' · Build a custom sound.')+
-      (settings.vocal==='Studio'?' With a recorded singer, the song plays in the key the line was sung in.':'');
-    $('currentSeed').textContent=session?'Session seed '+session.seed:'A blank seed starts a fresh set.';
-    $('useSeed').hidden=!session;
-    $('config').showModal();
-    if(focus) $(focus).focus();
+    for(const field of $('config').querySelectorAll('input,select')) field.disabled=busy;
+    $('resetParams').disabled=busy;
+    $('hint').textContent=[session?'Changes land on the next bar.':'',
+      settings.vocal==='Studio'?'With a recorded singer, the song plays in the key the line was sung in.':''].filter(Boolean).join(' ');
+    $('currentSeed').textContent=settings.seed!=null?'The seed is locked: the same settings play the same track.':
+      session?'Session seed '+session.seed:'A blank seed starts a fresh set.';
+    $('useSeed').hidden=!session || settings.seed!=null;
   }
-  $('settings').onclick=$('editCustom').onclick=()=>openSettings();
-  $('tempoButton').onclick=()=>openSettings('tempo');
-  $('keyButton').onclick=()=>openSettings('key');
-  $('useSeed').onclick=()=>{$('seed').value=session.seed;};
-  $('resetParams').onclick=()=>fields(defaults());
-  $('config').querySelector('form').onsubmit=()=>{
+  function showSettings(focus='tempo') {
+    $('setup').scrollIntoView({behavior:'smooth',block:'center'});
+    if(!busy) $(focus).focus({preventScroll:true});
+  }
+  $('editCustom').onclick=()=>showSettings();
+  $('tempoButton').onclick=()=>showSettings('tempo');
+  $('keyButton').onclick=()=>showSettings('key');
+  $('useSeed').onclick=()=>{$('seed').value=session.seed;applySettings();};
+  $('resetParams').onclick=()=>{fields(defaults(),true);applySettings();};
+  $('config').onchange=applySettings;
+  function applySettings() {
     const values={bpm:$('tempo').valueAsNumber, tonic:Number($('key').value),
       seed:$('seed').value===''?null:$('seed').valueAsNumber};
+    // A tempo or seed out of range is put back as it was.
+    if(!Number.isInteger(values.bpm) || values.bpm<100 || values.bpm>145 ||
+       values.seed!==null && !(Number.isInteger(values.seed) && values.seed>=0 && values.seed<=4294967295)) return fields(settings,true);
     for(const id of Object.keys(choices)) values[id]=$(id).value;
-    if(!Object.keys(values).some(k=>values[k]!==settings[k])) return;
+    if(!Object.keys(values).some(k=>values[k]!==settings[k])) return drawSettings();
     if(values.bassPattern!==settings.bassPattern) settings.variants.bass=0;
     if(values.melody!==settings.melody) settings.variants.lead=0;
     Object.assign(settings,values,{mode:'Custom'});
@@ -415,13 +497,17 @@ function controlPanel() {
     });
     $('back').disabled=!active || !last?.canBack || waiting;
     $('hold').disabled=$('break').disabled=!active||pending;
+    $('buildNow').disabled=$('dropNow').disabled=!active||pending;
+    $('buildNow').classList.toggle('active',jump==='Build'||last?.section==='Build');
+    $('dropNow').classList.toggle('active',jump==='Drop');
+    drawDropStatus();
     $('next').disabled=!active||pending||queued;
     $('hardNext').disabled=!active;
     press($('hold'),holding);
     const quiet=['Break','Build'].includes(last?.section);
     $('fill').disabled=!active||pending||quiet;
     $('fillHint').textContent=quiet?'Snare fills resume when the beat returns.':'Play a short snare roll at the end of this bar.';
-    $('breakHint').textContent=quiet?'Bring the kick and bass back on the next bar.':'Cut the kick and bass for eight bars, starting next bar.';
+    $('breakHint').textContent=quiet?'Bring the kick and bass back on the next bar.':'Cut the kick and bass on the next bar, then build to a drop.';
     $('break').querySelector('span').textContent=quiet?'Drop':'Break';
     $('break').classList.toggle('active',!!jump||quiet);
     $('fill').classList.toggle('active',Boolean(last?.fill));
@@ -430,14 +516,15 @@ function controlPanel() {
   // Every control, from the parameters: after a change of style, a mode's
   // move, Play or Stop.
   function sync() {
-    $('settings').disabled=$('editCustom').disabled=$('trackLength').disabled=busy;
-    drawStyles();syncSliders();syncSwitches();drawPattern();drawVariations();
+    $('editCustom').disabled=$('trackLength').disabled=busy;
+    drawStyles();drawSettings();syncSliders();drawDrops();syncSwitches();drawPattern();drawVariations();
     vocals.sync();
   }
 
   const panel={
     get settings() { return settings; },
     get filter() { return filter; },
+    get hooks() { return hooks; },
     get cues() { return {revision,pending,holding,queued,jump}; },
     mask,seed,resolved,save,touch,configure,seat,move,setLength,trackBars,heard,opening,stopped,draw,sync
   };

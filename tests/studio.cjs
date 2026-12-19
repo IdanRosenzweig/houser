@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
-const {presets,configuration,withVocals,studioSets,studioSet,studioPlayer,recordingMap,makeBank,makeScore,compositionBars,
+const {presets,configuration,withVocals,studioSets,studioSet,studioPlayer,recordingMap,makeBank,makeScore,compositionBars,stages,stageNames,
   renderFile,renderLoop}=require('../tools/core.cjs');
 
 const config={...configuration(),seed:71};
@@ -69,12 +69,16 @@ test('manual vocal choices follow the player independently of the custom instrum
 });
 
 test('automatic singing can reach every hook from the factory styles',()=>{
-  const reachable=new Set();
-  for(const name of Object.keys(presets)) {
-    const s=configuration(name);
-    for(let seed=0;seed<160;seed++) reachable.add(studioSet({...s,seed}).id);
+  const all=studioSets(config);
+  assert.equal(all.length,63);
+  for(const [on,expected] of [[[],all.filter(set=>!set.later)],[stageNames,all]]) {
+    const reachable=new Set();
+    for(const name of Object.keys(presets)) {
+      const s={...configuration(name),stages:stages(on)};
+      for(let seed=0;seed<300;seed++) reachable.add(studioSet({...s,seed}).id);
+    }
+    assert.deepEqual([...reachable].sort(),expected.map(set=>set.id).sort());
   }
-  assert.deepEqual(reachable,new Set(studioSets(config).map(set=>set.id)));
 });
 
 test('presets vary the sung lines, leave instrumental space and never retrigger over a phrase',()=>{
@@ -174,6 +178,11 @@ test('all studio sets have complete answers, keep pickups and fit short loops',(
       const first=lines.filter(l=>l.step<loopBars*16);
       checkGaps(lines);
       assert(first.length && first.every(l=>l.end<=loopBars*16));
+      // A few songs have no line that fits one bar. Their hook's last word does.
+      if(loopBars===1 && set.ids.every(id=>map[id].offset+map[id].steps>16)) {
+        assert(set.lines.some(line=>line.endsWith(first[0].label)),set.id);
+        continue;
+      }
       const clip=set.ids.find(id=>map[id].words===first[0].label &&
         Math.abs(map[id].offset-first[0].start)<1e-4 && Math.abs(map[id].steps+first[0].start-first[0].end)<1e-4);
       assert(clip,set.id+' lost a pickup or cut a word at '+loopBars+' bars');

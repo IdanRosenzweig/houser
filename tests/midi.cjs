@@ -98,7 +98,10 @@ for(const name of Object.keys(presets)) {
   assert.deepEqual(config,original);
   const tracks=decode(bytes,64,config.bpm);
   assert.deepEqual(Object.keys(tracks),['Houser','Drums','Bass','Chords','Lead','Pad','Voice']);
-  for(const part of ['Drums','Bass','Chords','Lead','Pad']) assert(tracks[part].notes.length>0);
+  // A part the style does without has a track and no notes.
+  for(const part of ['Drums','Bass','Chords','Lead','Pad']) {
+    assert.equal(tracks[part].notes.length>0,part==='Drums' || config.mix[part.toLowerCase()]>0,name+' '+part);
+  }
   assert.equal(tracks.Drums.notes[0].key,36);
   assert.equal(tracks.Drums.notes[0].start,0);
   assert(new Set(tracks.Bass.notes.map(n=>n.vel)).size>1);
@@ -133,6 +136,7 @@ for(const bars of [1,2,4,8]) {
 // A one-bar Tech loop opens on a full hook even though the arranged intro
 // leaves the lead and pad out. The export must leave the session unchanged.
 const tech={...configuration('Tech House'),seed:23};
+tech.mix={...tech.mix,lead:60,pad:40};
 const hook=decode(makeMidi({config:tech,bars:1,loop:true}),1,tech.bpm);
 assert(hook.Lead.notes.length && hook.Pad.notes.length);
 assert.equal(tech.loopBars,undefined);

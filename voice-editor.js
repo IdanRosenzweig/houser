@@ -6,6 +6,16 @@ const vocabulary=voiceWords();
 const validLine=line=>typeof line==='string' && line.length<=48 &&
   line.split(' ').length<=5 && line.split(' ').every(word=>Object.hasOwn(vocabulary,word));
 
+// Who sang a recording and on what terms. Those under CC BY ask to be named
+// wherever the music is published.
+const mustCredit=who=>who.licence.startsWith('CC BY');
+function voiceCredit(who) {
+  const link=document.createElement('a');
+  link.href=who.url;link.target='_blank';link.rel='noopener';
+  link.textContent='“'+who.work+'”';
+  return [link,' · '+who.licence+(mustCredit(who)?'. Credit the singer if you publish the track.':'. No credit needed.')];
+}
+
 // One of the control panel's controls (panel.js): it edits the vocal
 // parameters and, like every control, takes the panel over when touched.
 function vocalEditor(panel) {
@@ -36,7 +46,7 @@ function vocalEditor(panel) {
     const title=!enabled?'Instrumental':singer?studio().title:recorded?active?.name||'Recording':cap(panel.settings.hook||auto());
     $('hookText').textContent=title;
     $('hookText').title=title+' · Edit vocals';
-    $('hookMode').textContent=enabled?(singer?'Mandy Jones':recorded?'Recording':panel.settings.timbre)+' · '+panel.settings.delivery:'';
+    $('hookMode').textContent=enabled?(singer?studio().singer.name:recorded?'Recording':panel.settings.timbre)+' · '+panel.settings.delivery:'';
     $('newHook').hidden=recorded || !enabled;
     $('cueVoice').hidden=$('cueVoice').disabled=!session || !enabled;
     for(const id of ['voiceSwitch','editVoice','newHook','hookText']) $(id).disabled=busy;
@@ -57,11 +67,10 @@ function vocalEditor(panel) {
     return choices[randomSeed()%choices.length];
   }
   function nextSession(current) {
-    // Prefer a different performance near its native pitch. The full list is
-    // still available in the picker for deliberate transposition.
-    const options=studioSets(panel.settings).filter(item=>item.id!==current);
-    const near=options.filter(item=>Math.abs(item.shift)<=2);
-    return (near.length?near[randomSeed()%near.length]:options[0])?.id||current;
+    // One made for this style that has not been sung lately. The full list is
+    // in the picker.
+    const config={...panel.settings,sessionId:''};
+    return studioSet({...config,seed:freshSeed(config,[current,...panel.hooks],randomSeed())}).id;
   }
   $('newHook').onclick=()=>commit(panel.settings.vocal==='Studio'?
     {sessionId:nextSession(studio().id)}:{hook:nextLine(panel.settings.hook||auto())});
@@ -91,8 +100,11 @@ function vocalEditor(panel) {
     $('synthFields').hidden=$('toneField').hidden=source()!=='Synth';
     $('recordingFields').hidden=$('pitchField').hidden=!recorded;
     if(singer) {
-      const {lines,shift}=studio(picker.value);
-      $('studioPitch').textContent=shift?(shift>0?'+':'')+shift+' semitone'+(Math.abs(shift)===1?'':'s'):'Original pitch';
+      const {lines,shift,singer:who}=studio(picker.value);
+      $('studioSinger').textContent=who.name;
+      $('studioCredit').replaceChildren(...voiceCredit(who));
+      // The song moves to the singer's key, unless it is told to stay put.
+      $('studioPitch').textContent=shift && panel.settings.stages?.vocalkey===false?(shift>0?'+':'')+shift+' semitone'+(Math.abs(shift)===1?'':'s'):'Original pitch';
       $('studioLines').textContent=[...new Set(lines)].join(' · ');
     }
     const locked=!!recorder||loading;
@@ -125,7 +137,12 @@ function vocalEditor(panel) {
     draft=active;
     $('voiceSource').value=enabledSource();
     picker.replaceChildren(new Option('Auto · '+studio('').title,''),
-      ...studioSets(panel.settings).map(item=>new Option(item.title,item.id)));
+      ...Object.entries(Object.groupBy(studioSets(panel.settings),item=>item.singer.name.split(' feat.')[0])).map(([name,items])=>{
+        const group=document.createElement('optgroup');
+        group.label=name;
+        group.append(...items.sort((a,b)=>a.title<b.title?-1:1).map(item=>new Option(item.title,item.id)));
+        return group;
+      }));
     picker.value=panel.settings.sessionId;
     $('timbre').value=panel.settings.timbre;
     $('delivery').value=panel.settings.delivery;
@@ -177,7 +194,7 @@ function vocalEditor(panel) {
         preview={stop:()=>resolve(null)};
         job.onmessage=e=>{if(typeof e.data!=='number') resolve(e.data);};
         job.onerror=reject;
-        job.postMessage({rate,recordings:studioBank(config),take:clip,mask:256,filter:0,bars:config.vocal==='Studio'?4:config.delivery==='Sparse'?2:3,
+        job.postMessage({rate,recordings:voiceBank(config),take:clip,mask:256,filter:0,bars:config.vocal==='Studio'?4:config.delivery==='Sparse'?2:3,
           config:{...config,audition:true}});
       });
       const audio=wav && await ctx.decodeAudioData(await wav.arrayBuffer());

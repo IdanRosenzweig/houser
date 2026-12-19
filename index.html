@@ -46,7 +46,6 @@
     <div class="right">
       <button id="theme" aria-label="Switch theme"><i data-icon="moon"></i></button>
       <button id="guide" aria-label="Guide"><i data-icon="book"></i><span>Guide</span></button>
-      <button id="settings"><i data-icon="settings"></i>Settings</button>
     </div>
   </header>
   <div class="top">
@@ -57,8 +56,8 @@
         <div class="status"><span id="lamp"></span><span id="status">Ready</span><span class="pipe"></span><time id="time">00:00</time></div>
         <h2 id="title">Deep House</h2>
         <div class="metadata">
-          <button id="tempoButton" title="Change tempo"><i data-icon="tempo"></i><span id="bpm"></span></button>
-          <span class="pipe"></span><button id="keyButton" title="Change key"><i data-icon="note"></i><span id="tonality"></span></button>
+          <button id="tempoButton" title="Change tempo in Settings"><i data-icon="tempo"></i><span id="bpm"></span></button>
+          <span class="pipe"></span><button id="keyButton" title="Change key in Settings"><i data-icon="note"></i><span id="tonality"></span></button>
           <span class="pipe"></span><span id="leadName"></span>
         </div>
       </div>
@@ -119,15 +118,18 @@
     <div id="djDrive" role="group" aria-label="Who operates the control panel">
       <span>Mode</span>
       <button id="manualDJ" aria-pressed="true" title="You operate the control panel">Manual</button>
-      <button id="autoDJ" aria-pressed="false" aria-controls="djModes djQueue djInterval djActions" title="An algorithm operates the control panel and mixes between styles every 1–2 minutes">Auto</button>
+      <button id="autoDJ" aria-pressed="false" aria-controls="djModes djQueue djInterval djActions" title="An algorithm operates the control panel and mixes between styles every 30 seconds to 3 minutes">Auto</button>
       <button id="aiDJ" aria-pressed="false" aria-disabled="true" aria-describedby="aiSoon" title="Coming soon: an AI you connect operates the control panel, deciding what to play, when to switch and how to keep the set varied">AI<b id="aiSoon" class="soon">Soon</b></button>
     </div>
     <div id="djModes" hidden role="group" aria-label="Auto style" aria-describedby="djAbout"></div>
     <p id="djAbout" hidden></p>
     <select id="djInterval" hidden disabled aria-label="Time per style" title="Time per style">
-      <option value="72">~1 min</option>
+      <option value="30">~30 sec</option>
+      <option value="60">~60 sec</option>
       <option value="90" selected>~90 sec</option>
-      <option value="110">~2 min</option>
+      <option value="120">~120 sec</option>
+      <option value="150">~150 sec</option>
+      <option value="180">~180 sec</option>
     </select>
     <ol id="djQueue" hidden aria-label="Upcoming styles">
       <li class="djFirst">
@@ -164,39 +166,89 @@
     <div class="preset-track" id="modes"></div>
     <div class="styleSide">
       <div class="custom">
-        <button id="custom" data-mode="Custom">Custom</button><button id="editCustom" title="Edit current sound" aria-label="Edit current sound"><i data-icon="pencil"></i></button>
+        <button id="custom" data-mode="Custom">Custom</button><button id="editCustom" title="Go to Settings for the current sound" aria-label="Go to Settings for the current sound"><i data-icon="pencil"></i></button>
       </div>
       <label id="trackLengthField" title="How long you plan to stay on a track. A short track brings its first drop forward so the drop is not cut off. It counts from a track's first bar: on Play, or when a style is mixed in.">Length
         <select id="trackLength" aria-label="Track length">
           <option value="0" selected>Open</option>
-          <option value="72">~1 min</option>
+          <option value="30">~30 sec</option>
+          <option value="60">~60 sec</option>
           <option value="90">~90 sec</option>
-          <option value="110">~2 min</option>
+          <option value="120">~120 sec</option>
+          <option value="150">~150 sec</option>
+          <option value="180">~180 sec</option>
         </select>
       </label>
     </div>
   </section>
   <div class="workbench">
-    <section class="panel channels">
-      <div class="line panelHead">
-        <div class="views"><button id="mixerTab" aria-pressed="true">Mixer</button><button id="patternTab" aria-pressed="false">Drums</button><button id="remixTab" aria-pressed="false">Remix</button></div>
-        <button id="resetMix" class="slim"><i data-icon="reset"></i>Reset</button>
-      </div>
-      <div id="mixer"></div>
-      <div id="sequencer" hidden>
-        <div class="grid" id="grid"></div>
+    <section class="panel channels" aria-labelledby="mixerHeading">
+      <div class="line panelHead"><h3 id="mixerHeading">Mixer</h3><button id="resetMix" class="slim" aria-label="Reset mixer"><i data-icon="reset"></i>Reset</button></div>
+      <div class="scroller" role="group" aria-label="Mixer channels"><div id="mixer"></div></div>
+    </section>
+    <section class="panel beats" aria-labelledby="drumsHeading">
+      <div class="line panelHead"><h3 id="drumsHeading">Drums</h3><button id="resetGrid" class="slim" aria-label="Reset drums"><i data-icon="reset"></i>Reset</button></div>
+      <div id="sequencer">
+        <div class="scroller" role="group" aria-label="Drum steps"><div class="grid" id="grid"></div></div>
         <div class="patternHelp"><span>Click to cycle rest, light, hit and accent.</span><button id="editSamples">Samples</button><button id="clearGrid">Clear</button></div>
       </div>
-      <div id="remix" hidden>
+    </section>
+    <section class="panel parts" aria-labelledby="remixHeading">
+      <div class="line panelHead"><h3 id="remixHeading">Remix</h3><button id="resetParts" class="slim" aria-label="Reset remix"><i data-icon="reset"></i>Reset</button></div>
+      <div id="remix">
         <p>Change one part on the next bar. The harmony and other parts stay in place.</p>
-        <div id="variations"></div>
+        <div class="scroller" role="group" aria-label="Parts"><div id="variations"></div></div>
       </div>
     </section>
     <section class="panel sound">
       <div class="line panelHead"><h3>Sound</h3><button id="resetSound" class="slim"><i data-icon="reset"></i>Reset</button></div>
-      <div id="macros"></div>
+      <div class="scroller" role="group" aria-label="Sound sliders"><div id="macros"></div></div>
     </section>
   </div>
+  <section class="panel drops" aria-labelledby="dropHeading">
+    <div class="line panelHead">
+      <h3 id="dropHeading">Drops</h3>
+      <span id="dropStatus"></span>
+      <button id="resetDrops" class="slim" aria-label="Reset drops"><i data-icon="reset"></i>Reset</button>
+    </div>
+    <div id="dropStyles" role="group" aria-label="Drop style"></div>
+    <p id="dropAbout" aria-live="polite"></p>
+    <div class="dropControls">
+      <div class="param" title="How hard a drop hits: how far the music is held back before it, how deep the silence is, and how big the landing sounds">
+        <label for="dropPower">Strength</label><input type="range" id="dropPower" min="0" max="100"><output id="dropPowerValue" for="dropPower"></output>
+      </div>
+      <label title="How often a track builds to a drop">How often
+        <select id="dropEvery">
+          <option value="None">No drops</option>
+          <option value="Rare">Rare</option>
+          <option value="Normal">Normal</option>
+          <option value="Often">Often</option>
+          <option value="Constant">Constant</option>
+        </select>
+      </label>
+      <label title="How long the drop lasts before the groove moves on">Drop length
+        <select id="dropBars">
+          <option value="Auto">Auto</option>
+          <option value="4">4 bars</option>
+          <option value="8">8 bars</option>
+          <option value="16">16 bars</option>
+          <option value="32">32 bars</option>
+        </select>
+      </label>
+      <label title="How long the breakdown and build-up before the drop last">Build-up
+        <select id="dropBuild">
+          <option value="Auto">Auto</option>
+          <option value="8">8 bars</option>
+          <option value="16">16 bars</option>
+          <option value="24">24 bars</option>
+        </select>
+      </label>
+      <div class="dropCues">
+        <button id="buildNow" title="Start an eight-bar build-up on the next bar, then drop">Build up</button>
+        <button id="dropNow" title="Drop on the next bar, with no build-up">Drop now</button>
+      </div>
+    </div>
+  </section>
   <section class="panel perform" aria-labelledby="cueHeading">
     <h3 id="cueHeading">Live cues</h3>
     <div>
@@ -207,6 +259,24 @@
       <button id="break" aria-describedby="breakHint" aria-keyshortcuts="D"><i data-icon="break"></i><span>Break</span><kbd aria-hidden="true">D</kbd></button>
       <span id="breakHint"></span>
     </div>
+  </section>
+  <section class="panel setup" id="setup" aria-labelledby="settingsHeading">
+    <div class="line panelHead"><h3 id="settingsHeading">Settings</h3><button id="resetParams" class="slim" aria-label="Reset settings to the style's own"><i data-icon="reset"></i>Reset</button></div>
+    <div class="fields" id="config">
+      <label>Tempo (BPM)<input type="number" min="100" max="145" id="tempo"></label>
+      <label>Key<select id="key"></select></label>
+      <label>Scale<select id="scale"></select></label>
+      <label>Drum kit<select id="kit"></select></label>
+      <label>Bass sound<select id="low"></select></label>
+      <label>Bass rhythm<select id="bassPattern"></select></label>
+      <label>Chord sound<select id="keysound"></select></label>
+      <label>Harmony<select id="harmony"></select></label>
+      <label>Lead sound<select id="instrument"></select></label>
+      <label>Melody<select id="melody"></select></label>
+      <label>Arrangement<select id="arrangement"></select></label>
+      <label>Seed<input id="seed" type="number" placeholder="Random" min="0" max="4294967295"></label>
+    </div>
+    <div class="line setupFoot"><small id="hint"></small><span class="line"><small id="currentSeed"></small><button type="button" id="useSeed">Use seed</button></span></div>
   </section>
   </section>
   <section class="panel recording">
@@ -232,8 +302,9 @@
         <button id="suggestSession" type="button" aria-label="New hook"><i data-icon="shuffle"></i><span>New hook</span></button>
       </div>
       <div class="studioInfo" aria-live="polite">
-        <div class="line"><strong><i data-icon="mic"></i>Mandy Jones</strong><span id="studioPitch"></span></div>
+        <div class="line"><strong><i data-icon="mic"></i><span id="studioSinger"></span></strong><span id="studioPitch"></span></div>
         <div id="studioLines"></div>
+        <div id="studioCredit"></div>
       </div>
     </div>
     <div id="synthFields" hidden>
@@ -264,28 +335,6 @@
     </div>
   </form>
 </dialog>
-<dialog id="config">
-  <form method="dialog">
-    <div class="line"><h2>Sound settings</h2><button type="button" class="close" aria-label="Close"><i data-icon="close"></i></button></div>
-    <p id="hint"></p>
-    <div class="fields">
-      <label>Tempo (BPM)<input required type="number" min="100" max="145" id="tempo"></label>
-      <label>Key<select id="key"></select></label>
-      <label>Scale<select id="scale"></select></label>
-      <label>Drum kit<select id="kit"></select></label>
-      <label>Bass sound<select id="low"></select></label>
-      <label>Bass rhythm<select id="bassPattern"></select></label>
-      <label>Chord sound<select id="keysound"></select></label>
-      <label>Harmony<select id="harmony"></select></label>
-      <label>Lead sound<select id="instrument"></select></label>
-      <label>Melody<select id="melody"></select></label>
-      <label>Arrangement<select id="arrangement"></select></label>
-      <label>Seed<input id="seed" type="number" placeholder="Random" min="0" max="4294967295"></label>
-    </div>
-    <div class="line" id="seedInfo"><small id="currentSeed"></small><button type="button" id="useSeed">Use seed</button></div>
-    <div class="line"><button type="button" id="resetParams" class="slim"><i data-icon="reset"></i>Preset defaults</button><button class="primary">Apply settings</button></div>
-  </form>
-</dialog>
 <dialog id="samples">
   <div class="line"><h2>Drum samples</h2><button class="close" aria-label="Close"><i data-icon="close"></i></button></div>
   <p>Load a drum hit up to four seconds long. WAV is recommended. Samples stay on this device, apply across presets and clear on reload.</p>
@@ -299,10 +348,25 @@
   <h3>Direct the band</h3>
   <p>Landscape reacts to the low end. Spectrum measures the stereo output. Composition shows the score before the mixer. Pick a chord to inspect a bar, select a track to read its notes or drum hits, and press Follow to return to playback.</p>
   <p><kbd>H</kbd> holds this groove. <kbd>N</kbd> moves on at the next eight-bar phrase. <kbd>Shift N</kbd> cuts to a new groove immediately. <kbd>B</kbd> recalls an earlier one.</p>
-  <p>Every style builds to a drop. Listen for a beat of space before the kick and bass return. Under Live cues, press Break (<kbd>D</kbd>) to start an eight-bar breakdown on the next bar. The button changes to Drop. Press it to bring the beat back early on the next bar. Fill (<kbd>F</kbd>) adds a short snare roll near the end of the bar. Both cues switch Auto DJ to Manual.</p>
+  <p>Every style builds to a drop. Listen for a beat of space before the kick and bass return. Under Live cues, press Break (<kbd>D</kbd>) to start a breakdown on the next bar. The button changes to Drop. Press it to bring the beat back early on the next bar. Fill (<kbd>F</kbd>) adds a short snare roll near the end of the bar. Both cues switch Auto DJ to Manual.</p>
+  <h3>Shape the drops</h3>
+  <p>The Drops box sets how every drop is played. Strength is how hard it hits: a strong drop holds the music before it further back, deepens the silence and lands with a bigger impact. How often, Drop length and Build-up plan the track. The line beside the heading counts down to the next drop and names its kind.</p>
+  <ul class="sets">
+    <li><b>Auto</b> lets the style pick, and changes the kind from one drop to the next.</li>
+    <li><b>Classic</b> lands with beat and bass alone, then brings back chords, lead and pad one by one.</li>
+    <li><b>Slam</b> brings everything in on the first beat.</li>
+    <li><b>Anthem</b> opens into wide sustained chords and the full hook.</li>
+    <li><b>Bassline</b> gives four bars to a heavier bass riff with short chord answers.</li>
+    <li><b>Rolling</b> runs a nonstop sixteenth bass under shakers.</li>
+    <li><b>Stutter</b> chops the chord into sixteenths, then kick and bass hit with it.</li>
+    <li><b>Half-time</b> drops the beat to half speed for four bars.</li>
+    <li><b>Drums</b> leaves the congas, rims and kick almost alone.</li>
+    <li><b>Fake-out</b> plays one hit, a bar of silence, then the real drop.</li>
+  </ul>
+  <p>To try a kind at once, choose it while the music plays and press Drop now. Build up gives you eight bars of tension first. Changing anything in the box switches Auto to Manual.</p>
   <h3>The control panel and the modes</h3>
-  <p>Everything under Control panel makes the music: the vocals, the styles, the mixer, the drums, Remix, the sound sliders and the live cues, with tempo, key and instruments in Settings. A mode decides who operates it, and makes no music of its own.</p>
-  <p>In Manual you operate the panel. In Auto an algorithm does, mixing from style to style, and you can watch the controls move. AI is coming soon and cannot be chosen yet: an AI you connect will operate the same panel. Anything a mode does you can do by hand. All 12 styles are on the panel, and with Mix chosen beside Styles a style you pick comes in under the one playing, as it does in Auto. With Cut it starts on the next bar. Length, under Custom, is how long you plan to stay on a track. Left Open, a track takes its time and its first drop comes at bar 33 to 49. Set to about a minute, the drop moves up to bar 25 so you can leave after it. It counts from a track's first bar, on Play or when a style is mixed in, and it is the same thing as Auto's pace.</p>
+  <p>Everything under Control panel makes the music: the vocals, the styles, the mixer, the drums, Remix, the sound sliders, the drops and the live cues, with tempo, key and instruments in Settings. A mode decides who operates it, and makes no music of its own.</p>
+  <p>In Manual you operate the panel. In Auto an algorithm does, mixing from style to style, and you can watch the controls move. AI is coming soon and cannot be chosen yet: an AI you connect will operate the same panel. Anything a mode does you can do by hand. All 12 styles are on the panel, and with Mix chosen beside Styles a style you pick comes in under the one playing, as it does in Auto. With Cut it starts on the next bar. Length, under Custom, is how long you plan to stay on a track. Left Open, a track takes its time and its first drop comes at bar 33 to 49. Set to about a minute, the drop moves up to bar 25 and the track ends on it. Half a minute is a groove and its hook, with no room for a drop. It counts from a track's first bar, on Play or when a style is mixed in, and it is the same thing as Auto's pace.</p>
   <h3>Mix a longer set</h3>
   <p>Choose Auto and pick a set. A set is a style of DJ set: which of the 12 styles it visits, how fast, and how each one is dressed. The line beside the Mode selector describes the set you chose.</p>
   <ul class="sets">
@@ -316,16 +380,20 @@
     <li><b>Party</b> is peak time: a hard kit, heavy pumping and a form that keeps heading for the next big drop. 128–134 BPM.</li>
   </ul>
   <p>Changing the set's style resets the queue. Auto keeps the current style if it fits and adapts its tempo, instruments and arrangement on the next bar. Otherwise it picks a new opening style.</p>
-  <p>Auto DJ changes styles about every one to two minutes. Choose a pace and use Up next to pick the next style, or shuffle the queue. Mix next starts a four-bar transition. Hold pauses the countdown.</p>
+  <p>Auto DJ changes styles every 30 seconds to 3 minutes. Choose one of six paces, from ~30 sec to ~180 sec, and use Up next to pick the next style, or shuffle the queue. Mix next starts a four-bar transition. Hold pauses the countdown.</p>
   <p>Touching the control panel puts you back in Manual. Choose Auto again to restore the current style’s mix, clear channel mutes, solos and the filter, and restart the countdown. Choose Custom to recall your edits. Monitor volume, recording and view changes leave Auto DJ running.</p>
   <h3>Arrange the vocals</h3>
-  <p>Auto DJ turns on recorded vocals by Mandy Jones. Using any vocal control, including opening the editor, returns you to Manual. Vocal edits keep the current style selected and stay separate from Custom. In Edit vocals, Auto picks a vocal set for the track. Choose a set to keep it, or try New hook for a different one. Preview plays the voice alone. Use hook brings it into a live set on the next bar.</p>
-  <p>Try Sparse for longer instrumental passages, Hook for a call and reply, or Chops for rhythmic cuts. To use your own words, choose My recording for a microphone take or audio file. Synth voice sings a line of up to five words from the word list.</p>
+  <p>Auto DJ turns on the recorded singers. Using any vocal control, including opening the editor, returns you to Manual. Vocal edits keep the current style selected and stay separate from Custom. In Edit vocals, Auto picks a vocal set for the track. Each Play and each new style brings one you have not heard lately, unless you lock the seed in Settings. Choose a set to keep it, or try New hook for a different one. Preview plays the voice alone. Use hook brings it into a live set on the next bar.</p>
+  <p>One hook carries each track. Hook repeats it with replies and verses from the same singer, and gives some passages back to the band. Sparse keeps only a line here and there. Chops turns the hook's syllables into a riff tuned to the chords. The voice rests through the build, then one line leads into the drop. To use your own words, choose My recording for a microphone take or audio file. Synth voice sings a line of up to five words from the word list.</p>
   <p>Press <kbd>V</kbd> or Cue hook during a set to call the full line on the next bar. Solo Voice in the mixer to hear it against silence. Select Voice in Composition to see the words and notes. WAV includes the performance. MIDI carries lyrics and notes or cues for a recording.</p>
+  <h3>The singers</h3>
+  <p>Mandy Jones sings most of the 63 sets, from the free Producer Space packs. The two speaking voices come from the same publisher. None of these need a credit.</p>
+  <p>These singers share their work on ccMixter under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, cut into phrases here: <a href="https://ccmixter.org/people/donnieozone" target="_blank" rel="noopener">Donnie Ozone</a>, Ashes and Dreams, with Liv Mircea on one song (<a href="https://ccmixter.org/people/DustyZonda" target="_blank" rel="noopener">DustyZonda</a>), and <a href="https://ccmixter.org/files/copperhead/38503" target="_blank" rel="noopener">copperhead with SackJo22, Snowflake and Stan Michael</a>. If you publish a track they sing on, credit them. Export shows the line to copy, and Edit vocals names the singer.</p>
   <h3>Shape the sound</h3>
+  <p>Each style has its own mixer. A part that reads Off is one the style does without: Acid House is drums, a 303 and a voice, and Tech House has no lead or pad. Raise its fader to bring the part in.</p>
   <p>Mute or solo parts with M and S. In Drums, edit a row to take over its rhythm. The other rows keep evolving. Choose Samples for local kick, clap and hat sounds. In Remix, use the arrows to audition a new bass line, chord rhythm or lead. Reset restores all three original parts.</p>
   <p>Set Width to zero to hear the mix in mono. Filter sweeps from low-pass to high-pass. Double-click a slider to restore its default. Use the moon or sun in the header to switch themes.</p>
-  <p>Custom recalls your last edit. Use the pencil to edit any preset. Lock a seed in Settings to reproduce the opening of a set.</p>
+  <p>Custom recalls your last edit. The pencil jumps to Settings, the last panel of the control panel, where a change to any preset takes effect as you make it. Enter a seed there to reproduce the opening of a set.</p>
   <h3>Keep a take</h3>
   <p>Record captures your live moves before monitor volume and mute. Export → Timed track renders a WAV in seconds and follows the Auto DJ queue from a fresh start. Performance, Loop and multitrack MIDI stay in one style. Download before closing the dialog.</p>
   <h3>Coming soon</h3>
@@ -345,6 +413,7 @@
       <label id="sampleRate">Sample rate<select id="rate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></label>
     </div>
     <p id="exportStatus" role="status">Stereo · 24-bit WAV</p>
+    <p id="exportCredit" hidden></p>
     <div class="line"><a id="saveExport" hidden>Download WAV</a><button class="primary" id="bounce">Render WAV</button></div>
   </form>
 </dialog>

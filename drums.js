@@ -286,12 +286,11 @@ function makeDrums(rate, variants = false) {
       return body(tone+.5*tick(noise()*noiseGain)*exp(-t*900));
     },.0003,.012);
   }
-  if(!variants) return bank;
   // Three more takes of each stroke that repeats within a bar. Every take
   // has its own noise and slightly different tuning, damping and, for claps,
   // hand timing, so two strokes in a row are never the same recording.
   const off=amount=>1+amount*noise();
-  for(let take=1;take<4;take++) {
+  if(variants) for(let take=1;take<4;take++) {
     const tag='~'+take;
     bronze('Open'+tag,0.40,0.090*off(.05),4280*off(.01),6600*off(.01),21,0.156,[[3250*off(.006),0.089,0.018],[6070*off(.006),0.12,0.01]]);
     bronze('Closed'+tag,0.115,0.016*off(.05),4420*off(.01),7050*off(.01),17,0.15,[[2770*off(.006),0.14,0.004],[5360*off(.006),0.2,0.007]]);
@@ -303,6 +302,24 @@ function makeDrums(rate, variants = false) {
     clap('JackClap'+tag,980*off(.01),0.34,hands([[0,1.1],[11,1.0],[23,1.04],[34,0.83]]),0.052*off(.05),0.15);
     conga('LowConga'+tag,174*off(.007),0.085*off(.05),0.59*off(.08));
     conga('HighConga'+tag,237*off(.007),0.059*off(.05),0.96*off(.08));
+  }
+  // Two sounds for the moment a drop lands. Boom is a sine that falls from
+  // the kick's knock to its floor. Blast is a burst of air with a dark tail,
+  // the size of the room the drop opens into.
+  {
+    hit('Boom',1.25,t=>{
+      const turns=41*t+58*(1-exp(-t*9))/9;
+      return sin(tau*turns)*exp(-t*2.7)+.16*sin(tau*2*turns)*exp(-t*7);
+    },.003,.2);
+    const thin=filter(170,.7,'high');
+    let a=0,b=0;
+    hit('Blast',1.5,t=>{
+      const g=tan(PI*min(.4,(620+8200*exp(-t*5.5))/rate));
+      const n=noise()*noiseGain;
+      const band=(a+g*(n-b))/(1+g*(g+1.2)), low=b+g*band;
+      a=2*band-a;b=2*low-b;
+      return thin(low+.35*band)*(exp(-t*13)+.42*exp(-t*3.1));
+    },.0012,.25);
   }
   return bank;
 }
