@@ -387,20 +387,6 @@ function showExportOptions() {
   const seconds=timed?$('seconds').valueAsNumber:Number($('length').value)*240/exportConfig.bpm;
   if(!Number.isFinite(seconds)) { $('exportStatus').textContent='Enter a length in seconds.';return; }
   $('exportStatus').textContent=seconds.toFixed(2)+' s · '+exportConfig.bpm+' BPM · Seed '+exportConfig.seed;
-  drawCredit();
-}
-// The singers in this file who ask for a credit. A timed Auto DJ track goes
-// through several songs.
-function drawCredit() {
-  const people=new Map();
-  const songs=$('material').value==='timed' && exportSet?modes.songs(exportConfig,exportSet,$('seconds').valueAsNumber):[exportConfig];
-  for(const song of songs) if(song.vocal==='Studio') {
-    const who=studioSet(song).singer;
-    if(mustCredit(who)) people.set(who.work,who);
-  }
-  $('exportCredit').hidden=!people.size || $('format').value==='mid';
-  $('exportCredit').textContent='If you publish this, include: Vocals '+
-    [...people.values()].map(who=>'“'+who.work+'” by '+who.name+', '+who.licence+', '+who.url).join('; ')+'. Edited.';
 }
 function selectLength() {
   const loop=loopSelected();
@@ -430,7 +416,7 @@ function endRender() {
 }
 $('export').onclose=()=>{endRender();resetDownload();};
 function renderWorker() {
-  const code=djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalScript,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,makeScore,autoMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser,makeWave,renderFile,renderLoop]
+  const code=djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,makeScore,autoMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser,makeWave,renderFile,renderLoop]
     .map(fn=>fn.toString()).join('\n')+'\nself.onmessage=e=>postMessage((e.data.loop?renderLoop:renderFile)(e.data,n=>postMessage(n)))';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   try {return new Worker(url);}

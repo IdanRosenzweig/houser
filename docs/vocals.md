@@ -31,11 +31,11 @@ The first vocal engine could put words on chord tones, but its vowels sounded el
 
 ## How Houser arranges a singer
 
-Auto DJ starts every track with **Recorded singer**. Houser groups [334 recordings](recordings.md) into 63 vocal sets. Mandy Jones sings 49 of them. The rest are by Donnie Ozone, Ashes and Dreams, copperhead's four-voice group, and a Spanish and an English speaking voice. Opening the vocal editor hands control back to you. In Manual, changing the singer or muting the vocal leaves the selected style and saved Custom mix intact. In **Edit vocals**, choose **Do You Feel It** and **Hook**. Press **Preview** to hear a question and a separately sung answer. Press **Use hook** to hear the exchange in the mix. There are three takes of the answer, so the melody or emphasis can change even when the words stay the same.
+Auto DJ starts every track with **Recorded singer**. Houser groups [266 recordings](recordings.md) into 58 vocal sets, all sung by Mandy Jones. Beside her hooks and sung replies, the sets hold a few of her shouts ("Come on", "Oh yeah", "Woo-hoo"), which answer a hook or lead into a drop. Opening the vocal editor hands control back to you. In Manual, changing the singer or muting the vocal leaves the selected style and saved Custom mix intact. In **Edit vocals**, choose **Do You Feel It** and **Hook**. Press **Preview** to hear a question and a separately sung answer. Press **Use hook** to hear the exchange in the mix. There are three takes of the answer, so the melody or emphasis can change even when the words stay the same.
 
 ### How a hook is chosen
 
-The opening hook comes from an algorithm, not a fixed list per style. Each set is marked with the kinds of house it suits, which leaves 22 to 34 sets for a style. The song's **seed** picks one of them, so the same seed and style always give the same hook. The song then moves to that singer's key, and the recording plays at the pitch it was sung.
+The opening hook comes from an algorithm, not a fixed list per style. Each set is marked with the kinds of house it suits, which leaves 19 to 31 sets for a style. The song's **seed** picks one of them, so the same seed and style always give the same hook. The song then moves to that singer's key, and the recording plays at the pitch it was sung.
 
 What changes from play to play is the seed. Unless you lock it in Settings, each Play and each change of style draws a new one. Houser remembers the last 40 hooks played on this device and gives you one that is not among them. When a style has run out, the one heard longest ago comes back first. Between two it has not used, it prefers another singer and another group of songs, because sets recorded together share their verses. Auto DJ plans its tracks by the same rule. Before this, changing style by hand kept the seed, so each style came back with the same hook all session.
 
@@ -67,6 +67,20 @@ The voice rests through the build. A reversed vowel then pulls into one more lin
 Two sources shaped this. Attack Magazine's breakdown of [Disclosure's *Bang That*](https://www.attackmagazine.com/technique/deconstructed/disclosure-bang-that/) shows a hook stated in full at the drop, then swapped for chops of itself while instruments answer. The second was a finished track made from the same recordings, measured bar by bar: its voice sounds in about two thirds of all sixteenths, about 7 loudness units (LU) under the music in the drops. Houser's used to sound in 31 to 47% and sit as much as 17 LU under the drop. It now sounds in 40 to 53% of a track with Hook or Chops, and sits 3 to 10 LU under the drop depending on the style. No published bar map of *Free Your Mind* turned up, so none of these scripts is a copy of it.
 
 Compression, a soft drive and doubled copies keep the voice in front. While it sings, the lead plays softer and the chords thin out. Mute Voice to hear the same instrumental at its full level.
+
+## The singer's controls
+
+The second row of the Vocals panel holds what the arranger otherwise decides by itself. Each control starts at the arranger's own choice, so a track nobody has touched sings exactly as described above. A change lands on the next bar, is kept with your settings, and follows you from style to style. **Reset** returns every control to its start.
+
+| Control | Choices | What it changes |
+| --- | --- | --- |
+| Sings in | Grooves, Hooks, Breakdowns, Build-ups, Drops | Switch a part off and the singer sits it out. A line already begun runs to its end. Grooves include the opening and the dub passages. Build-ups hold the line that lands its last word on the drop. Drops include the lifts |
+| Lines | Hook, replies and verses · Hook only | Hook only leaves the bars of the replies and verses to the band. The cut syllables still play |
+| Layers | Doubling, Harmonies, Second hook | Doubling is the second take under the hook where the track is full. Harmonies are the third above and below at the peaks and into the drop. Second hook is the other hook by the same singer that a long track brings in every other time round |
+| Cut syllables | 0 to 150% | The level of every syllable cut from a sung line: the riffs, the echoed last word and the reversed vowel before a drop. At 0 there are none |
+| Echo | 0 to 200% | How much of the voice is sent to the echo |
+
+These controls reach the recorded singer's arranger. They rest while the source is the synth voice or your own recording, and Auto DJ arranges its own tracks without them. The band plays the same notes whatever you set here: only the voice changes.
 
 ## Using your own words
 

@@ -6,14 +6,12 @@ const vocabulary=voiceWords();
 const validLine=line=>typeof line==='string' && line.length<=48 &&
   line.split(' ').length<=5 && line.split(' ').every(word=>Object.hasOwn(vocabulary,word));
 
-// Who sang a recording and on what terms. Those under CC BY ask to be named
-// wherever the music is published.
-const mustCredit=who=>who.licence.startsWith('CC BY');
+// Who sang a recording and on what terms.
 function voiceCredit(who) {
   const link=document.createElement('a');
   link.href=who.url;link.target='_blank';link.rel='noopener';
   link.textContent='“'+who.work+'”';
-  return [link,' · '+who.licence+(mustCredit(who)?'. Credit the singer if you publish the track.':'. No credit needed.')];
+  return [link,' · '+who.licence+'. No credit needed.'];
 }
 
 // One of the control panel's controls (panel.js): it edits the vocal
@@ -50,7 +48,49 @@ function vocalEditor(panel) {
     $('newHook').hidden=recorded || !enabled;
     $('cueVoice').hidden=$('cueVoice').disabled=!session || !enabled;
     for(const id of ['voiceSwitch','editVoice','newHook','hookText']) $(id).disabled=busy;
+    // How the singer is arranged. It is the recorded singer's arranger these
+    // controls reach, so they rest with a synth voice or a personal recording.
+    const ctl=voiceControls(panel.settings), off=busy || !singer;
+    for(const button of $('voiceParts').children) { press(button,!ctl.rest.includes(button.dataset.part)); button.disabled=off; }
+    for(const button of $('voiceLayers').children) { press(button,ctl[button.dataset.layer]); button.disabled=off; }
+    $('voiceLines').value=ctl.lines;
+    for(const id of ['Cuts','Echo']) {
+      if($('voice'+id)!==document.activeElement) $('voice'+id).value=ctl[id.toLowerCase()];
+      fill($('voice'+id));
+      $('voice'+id).disabled=off;
+    }
+    $('voiceLines').disabled=off;
+    $('resetVoice').disabled=off || !panel.settings.voice;
+    $('voiceNote').hidden=singer;
+    $('voiceNote').textContent=singer?'':!enabled?'Turn Vocals on to arrange the singer.':'These arrange the recorded singer. Choose Recorded singer in Edit vocals to use them.';
+    $('voiceControls').classList.toggle('idle',!singer);
   }
+  // One change to the singer's arrangement. Only what differs from the
+  // arranger's own choice is kept, and it lands on the next bar.
+  function arrange(change) {
+    const next={...voiceControls(panel.settings),...change}, plain=voiceControls(), kept={};
+    for(const key in next) if(JSON.stringify(next[key])!==JSON.stringify(plain[key])) kept[key]=next[key];
+    if(Object.keys(kept).length) panel.settings.voice=kept;
+    else delete panel.settings.voice;
+    panel.configure(false);
+  }
+  for(const button of $('voiceParts').children) button.onclick=()=>{
+    const rest=voiceControls(panel.settings).rest, part=button.dataset.part;
+    arrange({rest:rest.includes(part)?rest.filter(name=>name!==part):[...rest,part]});
+  };
+  for(const button of $('voiceLayers').children) button.onclick=()=>arrange({[button.dataset.layer]:!voiceControls(panel.settings)[button.dataset.layer]});
+  $('voiceLines').onchange=()=>arrange({lines:$('voiceLines').value});
+  // A slider shows its value beside it and fills its track up to the thumb.
+  function fill(slider) {
+    $(slider.id+'Value').value=slider.value+'%';
+    slider.style.setProperty('--value',100*slider.value/slider.max+'%');
+  }
+  for(const id of ['Cuts','Echo']) {
+    $('voice'+id).oninput=()=>fill($('voice'+id));
+    $('voice'+id).onchange=()=>arrange({[id.toLowerCase()]:$('voice'+id).valueAsNumber});
+    $('voice'+id).ondblclick=()=>arrange({[id.toLowerCase()]:100});
+  }
+  $('resetVoice').onclick=()=>arrange(voiceControls());
   function commit(values) {
     Object.assign(panel.settings,values,{voiceEdited:true});
     panel.configure(false);
@@ -137,12 +177,7 @@ function vocalEditor(panel) {
     draft=active;
     $('voiceSource').value=enabledSource();
     picker.replaceChildren(new Option('Auto · '+studio('').title,''),
-      ...Object.entries(Object.groupBy(studioSets(panel.settings),item=>item.singer.name.split(' feat.')[0])).map(([name,items])=>{
-        const group=document.createElement('optgroup');
-        group.label=name;
-        group.append(...items.sort((a,b)=>a.title<b.title?-1:1).map(item=>new Option(item.title,item.id)));
-        return group;
-      }));
+      ...studioSets(panel.settings).sort((a,b)=>a.title<b.title?-1:1).map(item=>new Option(item.title,item.id)));
     picker.value=panel.settings.sessionId;
     $('timbre').value=panel.settings.timbre;
     $('delivery').value=panel.settings.delivery;

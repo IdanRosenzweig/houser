@@ -41,7 +41,7 @@ test('the built-in bank contains distinct, finite recordings and the session pic
     hashes.add(createHash('sha256').update(left).digest('hex'));
   }
   assert.equal(hashes.size,Object.keys(recordingMap()).length,'Duplicate or missing recording');
-  assert(hashes.size>=131,'Incomplete recording bank');
+  assert.equal(hashes.size,266,'Incomplete recording bank');
   const sessions=studioSets(config);
   assert(sessions.length>=29);
   for(const set of sessions) {
@@ -70,7 +70,7 @@ test('manual vocal choices follow the player independently of the custom instrum
 
 test('automatic singing can reach every hook from the factory styles',()=>{
   const all=studioSets(config);
-  assert.equal(all.length,63);
+  assert.equal(all.length,58);
   for(const [on,expected] of [[[],all.filter(set=>!set.later)],[stageNames,all]]) {
     const reachable=new Set();
     for(const name of Object.keys(presets)) {

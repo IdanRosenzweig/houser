@@ -3,7 +3,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {presets,configuration,makeScore,compositionBars,stages,stageNames,studioSet,studioSets,studioChoices,freshSeed,planSet,nextTrack,vocalTheme,vocalKey,vocalCuts,recordingMap,recordingMarks,
-  studioBank,makeBank,createHouser}=require('../tools/core.cjs');
+  studioBank,makeBank,createHouser,voiceControls,withVocals}=require('../tools/core.cjs');
 const full=(name,seed=21,more={})=>({...configuration(name),seed,stages:stages(stageNames),...more});
 const map=recordingMap(), marks=recordingMarks();
 function sing(config,bars,act=()=>{}) {
@@ -82,12 +82,12 @@ test('the build hands the voice to the drop, on the downbeat or in the gap befor
           assert(lines.some(e=>e.bar===b),name+' ends its build in the gap with no hook to open the drop');
         }
       }
-      // The cuts speed up towards it.
-      const build=k=>cuts.filter(e=>e.bar===b-4+k && e.take.thin).length;
-      assert(build(1)>=build(0),name);
-      // And the hook is sung inside the first eight bars.
+      // No syllable is stuttered on the way in.
+      assert(!cuts.some(e=>e.bar>=b-4 && e.bar<b && e.take.thin),name);
+      // And the hook is sung inside the first eight bars, or into them: a
+      // hook of more than two bars starts that far before its last word lands.
       const own=new Set(vocalTheme(vocalKey(full(name,seed)),info.groove).call);
-      assert(lines.some(e=>own.has(e.take.id) && e.bar>=b-1 && e.bar<b+8),name+' seed '+seed+' drop without its hook');
+      assert(lines.some(e=>own.has(e.take.id) && e.end>b*16 && e.bar<b+8),name+' seed '+seed+' drop without its hook');
     });
   }
   assert(landed+gapped>=.9*drops,landed+' landed and '+gapped+' gapped of '+drops);
@@ -156,7 +156,7 @@ test('the voice stays up in the breakdown and in the gap, at any block size',()=
 test('a style goes through all its hooks before one returns, by hand and in Auto',()=>{
   for(const name of Object.keys(presets)) {
     const choices=studioChoices(full(name)).length, heard=[];
-    assert(choices>=20,name+' has '+choices+' hooks');
+    assert(choices>=19,name+' has '+choices+' hooks');
     for(let i=0,seed=5;i<Math.min(choices,40);i++) {
       seed=freshSeed(full(name),heard,seed+i);
       const {id}=studioSet(full(name,seed));
@@ -174,7 +174,7 @@ test('a style goes through all its hooks before one returns, by hand and in Auto
       plan=planSet(s,plan);
     }
     assert.equal(new Set(heard).size,20,mode+' repeats a hook');
-    assert(singers.size>=4,mode+' has '+singers.size+' singers');
+    assert.deepEqual([...singers],['Mandy Jones'],mode);
   }
 });
 
@@ -192,13 +192,14 @@ test('a long track brings a second song from the same singer, in the same key',(
   assert(changed>20);
 });
 
-test('every clip names its singer, and those who ask for a credit can be given one',()=>{
+test('every clip names its singer, and all of them are Mandy Jones, who asks for no credit',()=>{
   const {recordingSingers}=require('../tools/core.cjs'), singers=recordingSingers();
   for(const id in map) {
     const who=singers[id.split('-')[0]];
-    assert(who?.name && who.work && /^https:/.test(who.url) && /^CC(0| BY)/.test(who.licence),id);
+    assert(who?.name==='Mandy Jones' && who.work && /^https:/.test(who.url) && who.licence==='CC0 1.0',id);
   }
-  assert(new Set(studioSets(full('Beach')).map(set=>set.singer.name)).size>=7);
+  assert.deepEqual([...new Set(studioSets(full('Beach')).map(set=>set.singer.name))],['Mandy Jones']);
+  assert.equal(Object.keys(map).length,266);
   for(const set of studioSets(full('Beach'))) assert(set.call.length && set.answer.length && set.verse.length>=2,set.id);
 });
 
@@ -212,4 +213,105 @@ test('clips polished ahead by the page sound exactly as the engine would make th
   };
   const a=take(clips), b=take(ready);
   assert(a.every((v,i)=>v===b[i]) && a.some(v=>Math.abs(v)>.1));
+});
+
+// ---- The Vocals box: how the singer is arranged, as a person can set it.
+const voiced=(name,seed,voice,more={})=>full(name,seed,{...more,...(voice?{voice}:null)});
+const strip=take=>take.events.filter(e=>e.bus!==8).map(e=>[e.at,e.name,e.bus,e.level,e.note]);
+
+test('the singer controls default to the arranger\'s own choices and reject anything else',()=>{
+  const plain={rest:[],lines:'All',double:true,harmony:true,second:true,cuts:100,echo:100};
+  assert.deepEqual(voiceControls(),plain);
+  assert.deepEqual(voiceControls({voice:{rest:'Drop',lines:'Loud',double:0,cuts:151,echo:-1,more:1}}),{...plain,double:true});
+  assert.deepEqual(voiceControls({voice:{rest:['Drop','Chorus','Groove'],lines:'Hook',double:false,harmony:false,second:false,cuts:0,echo:200}}),
+    {rest:['Groove','Drop'],lines:'Hook',double:false,harmony:false,second:false,cuts:0,echo:200});
+  // Saying nothing, or saying only the defaults, plays the same notes.
+  for(const name of ['Deep House','Tech House']) {
+    const a=sing(full(name,25),64).events, b=sing(voiced(name,25,{}),64).events, c=sing(voiced(name,25,plain),64).events;
+    assert.deepEqual(b,a);
+    assert.deepEqual(c,a);
+  }
+  // The arrangement follows its owner to another style, whether or not they chose the hook too.
+  assert.deepEqual(withVocals(configuration('Garage'),{voice:{echo:150}}).voice,{echo:150});
+  assert.deepEqual(withVocals(configuration('Garage'),{voice:{echo:150},voiceEdited:true,vocal:'Studio',delivery:'Hook'}).voice,{echo:150});
+  assert(!('voice' in withVocals({...configuration('Garage'),voice:{echo:150}})));
+});
+
+test('the singer sits out the parts of a track that are switched off, and only those',()=>{
+  const parts={Groove:['Groove','Dub'],Hook:['Hook','Response'],Break:['Break'],Build:['Build'],Drop:['Drop','Lift']};
+  for(const name of ['Deep House','Piano House','Tech House']) {
+    const all=sing(full(name,25),112), heard=section=>all.lines.concat(all.cuts).some(e=>all.beats[e.bar].section===section);
+    for(const [part,sections] of Object.entries(parts)) {
+      if(!sections.some(heard)) continue;
+      const take=sing(voiced(name,25,{rest:[part]}),112), voice=take.lines.concat(take.cuts);
+      for(const e of voice) assert(!sections.includes(take.beats[e.bar].section),name+' sings in a '+take.beats[e.bar].section+' at bar '+(e.bar+1)+' with '+part+' off');
+      assert(voice.length,name+' is silent with only '+part+' off');
+      // The form of the track is the same: only the voice left.
+      assert.deepEqual(take.beats.map(b=>b.section),all.beats.map(b=>b.section));
+    }
+    const none=sing(voiced(name,25,{rest:Object.keys(parts)}),112);
+    assert.equal(none.lines.length+none.cuts.length,0,name);
+  }
+});
+
+test('Hook only sings the hook and leaves its replies and verses to the band',()=>{
+  for(const name of ['Deep House','Piano House','Garage','Party']) for(const seed of [21,71]) {
+    const config=voiced(name,seed,{lines:'Hook',second:false}), set=studioSet(vocalKey(config));
+    const calls=new Set(set.call.map(id=>map[id].words));
+    const take=sing(config,112), all=sing(voiced(name,seed,{second:false}),112);
+    assert(take.lines.length>3,name);
+    for(const e of take.lines) assert(calls.has(e.name),name+' seed '+seed+' sings "'+e.name+'" at bar '+(e.bar+1));
+    assert(all.lines.some(e=>!calls.has(e.name)),name+' has no replies to leave out');
+    assert(take.lines.length<all.lines.length,name);
+  }
+});
+
+test('doubling, harmonies and the second hook each switch off alone',()=>{
+  let partners=0, doubled=0, joined=0;
+  // A spoken hook takes no harmony.
+  for(const name of ['Deep House','Piano House','Garage','Party']) {
+    const all=sing(full(name,21),112), count=(take,flag)=>take.lines.filter(e=>e.take[flag]).length;
+    doubled+=count(all,'double'); joined+=count(all,'harmony');
+    const single=sing(voiced(name,21,{double:false}),112);
+    assert.equal(count(single,'double'),0,name);
+    assert.equal(single.lines.length,all.lines.length);
+    assert.equal(count(single,'harmony'),count(all,'harmony'));
+    const dry=sing(voiced(name,21,{harmony:false}),112);
+    assert.equal(count(dry,'harmony'),0,name);
+    assert.equal(count(dry,'double'),count(all,'double'));
+    // The band plays the same notes whatever is layered on the voice.
+    assert.deepEqual(strip(single),strip(all));
+    assert.deepEqual(strip(dry),strip(all));
+    const config=vocalKey(full(name,21)), family=new Set(studioSet(config).family);
+    if(vocalTheme(config,2).id===studioSet(config).id) continue;
+    partners++;
+    assert.equal(vocalTheme(vocalKey(voiced(name,21,{second:false})),2).id,studioSet(config).id);
+    const one=sing(voiced(name,21,{second:false}),112);
+    for(const e of one.lines.concat(one.cuts)) assert(family.has(e.take.id),name+' brings another hook at bar '+(e.bar+1));
+  }
+  assert(partners>0,'no style had a second hook to switch off');
+  assert(doubled>8 && joined>8,doubled+' doubles and '+joined+' harmonies to switch off');
+  assert.equal(sing(voiced('Deep House',21,{harmony:false}),112).lines.filter(e=>e.take.harmony).length,0);
+});
+
+test('the cut syllables and the echo follow their sliders, and nothing else moves',()=>{
+  for(const name of ['Deep House','Acid House','Hard Party']) {
+    const all=sing(full(name,25),96);
+    assert(all.cuts.length>8,name+' has '+all.cuts.length+' cuts');
+    const none=sing(voiced(name,25,{cuts:0}),96), half=sing(voiced(name,25,{cuts:50}),96), loud=sing(voiced(name,25,{cuts:150}),96);
+    assert.equal(none.cuts.length,0,name);
+    assert.deepEqual(none.lines,all.lines);
+    assert.equal(half.cuts.length,all.cuts.length);
+    half.cuts.forEach((e,i)=>assert(Math.abs(e.level-all.cuts[i].level/2)<1e-9));
+    loud.cuts.forEach((e,i)=>assert(Math.abs(e.level-all.cuts[i].level*1.5)<1e-9));
+    assert.deepEqual(half.lines,all.lines);
+    const dry=sing(voiced(name,25,{echo:0}),96), wet=sing(voiced(name,25,{echo:200}),96);
+    const voice=take=>take.events.filter(e=>e.bus===8);
+    assert(voice(all).some(e=>e.accent>.5),name);
+    assert(voice(dry).every(e=>e.accent===0),name+' still echoes');
+    voice(wet).forEach((e,i)=>assert(Math.abs(e.accent-Math.min(1.25,2*voice(all)[i].accent))<1e-9,name));
+    // Only the send moved: the same lines at the same levels.
+    assert.deepEqual(voice(dry).map(e=>[e.at,e.name,e.level,e.gate]),voice(all).map(e=>[e.at,e.name,e.level,e.gate]));
+    assert.deepEqual(strip(dry),strip(all));
+  }
 });

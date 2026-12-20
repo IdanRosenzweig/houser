@@ -108,7 +108,7 @@
   </section>
   <aside id="jam" class="panel" aria-labelledby="jamHeading">
     <h2 id="jamHeading"><i data-icon="jam"></i>Jam <b class="soon">Soon</b></h2>
-    <p>Connect this Houser to other Houser instances over the network and play one set together, in sync.</p>
+    <p>Connect this Houser to other Houser instances and play together, in sync.</p>
     <ol id="jamSeats" aria-hidden="true"><li>This Houser</li><li class="open">Open seat</li><li class="open">Open seat</li></ol>
     <button id="jamStart" disabled>Start a jam</button>
     <small>Not available yet. Nothing connects.</small>
@@ -154,6 +154,37 @@
     <button id="cueVoice" title="Cue the full line on the next bar (V)" aria-label="Cue vocal hook" hidden><i data-icon="mic"></i><span>Cue hook</span></button>
     <button id="newHook" title="New hook" aria-label="New hook"><i data-icon="shuffle"></i></button>
     <button id="editVoice" aria-label="Edit vocals"><i data-icon="pencil"></i><span>Edit vocals</span></button>
+    <div id="voiceControls" role="group" aria-label="How the singer is arranged">
+      <div class="voiceGroup">
+        <span class="voiceLabel" id="voicePartsLabel">Sings in</span>
+        <div class="chips" id="voiceParts" role="group" aria-labelledby="voicePartsLabel">
+          <button data-part="Groove" aria-pressed="true" title="The opening, the grooves and the dub passages">Grooves</button>
+          <button data-part="Hook" aria-pressed="true" title="The hook and response sections">Hooks</button>
+          <button data-part="Break" aria-pressed="true" title="The breakdowns, where the drums drop out">Breakdowns</button>
+          <button data-part="Build" aria-pressed="true" title="The line that leads into a drop and lands its last word on it">Build-ups</button>
+          <button data-part="Drop" aria-pressed="true" title="The drops and lifts">Drops</button>
+        </div>
+      </div>
+      <label class="voiceGroup" title="Whether the singer answers the hook with replies and verses, or sings the hook alone and leaves those bars to the band"><span class="voiceLabel">Lines</span>
+        <select id="voiceLines"><option value="All">Hook, replies and verses</option><option value="Hook">Hook only</option></select>
+      </label>
+      <div class="voiceGroup">
+        <span class="voiceLabel" id="voiceLayersLabel">Layers</span>
+        <div class="chips" id="voiceLayers" role="group" aria-labelledby="voiceLayersLabel">
+          <button data-layer="double" aria-pressed="true" title="Double-track the hook where the track is full">Doubling</button>
+          <button data-layer="harmony" aria-pressed="true" title="Add a third above and below at the peaks and into the drop">Harmonies</button>
+          <button data-layer="second" aria-pressed="true" title="On a long track, bring in a second hook by the same singer every other time round">Second hook</button>
+        </div>
+      </div>
+      <label class="voiceGroup voiceSlide" title="Level of the syllables cut from the sung lines and played as a rhythm. At 0 there are none"><span class="voiceLabel">Cut syllables</span>
+        <input type="range" id="voiceCuts" min="0" max="150" step="5" value="100"><output id="voiceCutsValue">100%</output>
+      </label>
+      <label class="voiceGroup voiceSlide" title="How much of the voice is sent to the echo"><span class="voiceLabel">Echo</span>
+        <input type="range" id="voiceEcho" min="0" max="200" step="5" value="100"><output id="voiceEchoValue">100%</output>
+      </label>
+      <button id="resetVoice" class="slim" aria-label="Reset the singer's arrangement"><i data-icon="reset"></i>Reset</button>
+      <small id="voiceNote" hidden></small>
+    </div>
   </section>
   <section class="presets" aria-labelledby="styles">
     <div class="styleHead">
@@ -383,12 +414,12 @@
   <p>Auto DJ changes styles every 30 seconds to 3 minutes. Choose one of six paces, from ~30 sec to ~180 sec, and use Up next to pick the next style, or shuffle the queue. Mix next starts a four-bar transition. Hold pauses the countdown.</p>
   <p>Touching the control panel puts you back in Manual. Choose Auto again to restore the current style’s mix, clear channel mutes, solos and the filter, and restart the countdown. Choose Custom to recall your edits. Monitor volume, recording and view changes leave Auto DJ running.</p>
   <h3>Arrange the vocals</h3>
+  <p>The second row of the Vocals box arranges the recorded singer: which parts of the track it sings in, whether it sings replies and verses or the hook alone, the doubling, harmonies and second hook, the level of the cut syllables, and the echo. Each starts at the arranger's own choice, and a change lands on the next bar.</p>
   <p>Auto DJ turns on the recorded singers. Using any vocal control, including opening the editor, returns you to Manual. Vocal edits keep the current style selected and stay separate from Custom. In Edit vocals, Auto picks a vocal set for the track. Each Play and each new style brings one you have not heard lately, unless you lock the seed in Settings. Choose a set to keep it, or try New hook for a different one. Preview plays the voice alone. Use hook brings it into a live set on the next bar.</p>
   <p>One hook carries each track. Hook repeats it with replies and verses from the same singer, and gives some passages back to the band. Sparse keeps only a line here and there. Chops turns the hook's syllables into a riff tuned to the chords. The voice rests through the build, then one line leads into the drop. To use your own words, choose My recording for a microphone take or audio file. Synth voice sings a line of up to five words from the word list.</p>
   <p>Press <kbd>V</kbd> or Cue hook during a set to call the full line on the next bar. Solo Voice in the mixer to hear it against silence. Select Voice in Composition to see the words and notes. WAV includes the performance. MIDI carries lyrics and notes or cues for a recording.</p>
-  <h3>The singers</h3>
-  <p>Mandy Jones sings most of the 63 sets, from the free Producer Space packs. The two speaking voices come from the same publisher. None of these need a credit.</p>
-  <p>These singers share their work on ccMixter under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, cut into phrases here: <a href="https://ccmixter.org/people/donnieozone" target="_blank" rel="noopener">Donnie Ozone</a>, Ashes and Dreams, with Liv Mircea on one song (<a href="https://ccmixter.org/people/DustyZonda" target="_blank" rel="noopener">DustyZonda</a>), and <a href="https://ccmixter.org/files/copperhead/38503" target="_blank" rel="noopener">copperhead with SackJo22, Snowflake and Stan Michael</a>. If you publish a track they sing on, credit them. Export shows the line to copy, and Edit vocals names the singer.</p>
+  <h3>The singer</h3>
+  <p>Mandy Jones sings all 58 sets, from the free <a href="https://producerspace.com/" target="_blank" rel="noopener">Producer Space</a> packs. They are under CC0, so a track you publish needs no credit.</p>
   <h3>Shape the sound</h3>
   <p>Each style has its own mixer. A part that reads Off is one the style does without: Acid House is drums, a 303 and a voice, and Tech House has no lead or pad. Raise its fader to bring the part in.</p>
   <p>Mute or solo parts with M and S. In Drums, edit a row to take over its rhythm. The other rows keep evolving. Choose Samples for local kick, clap and hat sounds. In Remix, use the arrows to audition a new bass line, chord rhythm or lead. Reset restores all three original parts.</p>
@@ -397,7 +428,7 @@
   <h3>Keep a take</h3>
   <p>Record captures your live moves before monitor volume and mute. Export → Timed track renders a WAV in seconds and follows the Auto DJ queue from a fresh start. Performance, Loop and multitrack MIDI stay in one style. Download before closing the dialog.</p>
   <h3>Coming soon</h3>
-  <p>Jam, in the box beside the player, will connect this Houser to other Houser instances over the network and keep them in sync. It is separate from the styles and the DJ modes. The box is a preview for now, and nothing connects.</p>
+  <p>Jam, in the box beside the player, will connect this Houser to other Houser instances and keep them in sync. It is separate from the styles and the DJ modes. The box is a preview for now, and nothing connects.</p>
 </dialog>
 <dialog id="export">
   <form method="dialog">
@@ -413,7 +444,6 @@
       <label id="sampleRate">Sample rate<select id="rate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></label>
     </div>
     <p id="exportStatus" role="status">Stereo · 24-bit WAV</p>
-    <p id="exportCredit" hidden></p>
     <div class="line"><a id="saveExport" hidden>Download WAV</a><button class="primary" id="bounce">Render WAV</button></div>
   </form>
 </dialog>

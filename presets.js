@@ -136,6 +136,10 @@ function withVocals(config,selection) {
     if(source[key]===undefined) delete result[key];
     else result[key]=source[key];
   }
+  // How the singer is arranged goes wherever its owner goes, whether or not
+  // they also chose the hook.
+  if(selection?.voice) result.voice=selection.voice;
+  else delete result.voice;
   // A personal recording is measured again at the destination tempo.
   delete result.takeSteps;
   delete result.cutSteps;

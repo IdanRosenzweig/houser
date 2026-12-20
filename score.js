@@ -941,14 +941,14 @@ function makeScore(initial, hit, apply, beat, preview=null) {
             const [, , level, , , , send, take]=event, next=event.slice();
             if(!take) return event;
             if(section==='Break') { next[2]=level*1.1; next[6]=Math.max(send,.85); }
-            else if(peak || section==='Hook') next[7]={...take,double:true};
+            else if((peak || section==='Hook') && voiceControls(s).double) next[7]={...take,double:true};
             return next;
           });
         }
       }
       // The harmonies stage: a line sung at a peak, or into the drop, is
       // joined by a third above and a third below.
-      if(A && s.vocal==='Studio') vocalEvents=vocalEvents.map(event=>{
+      if(A && s.vocal==='Studio' && voiceControls(s).harmony) vocalEvents=vocalEvents.map(event=>{
         const take=event[7];
         return take && !take.thin && !take.chop && (written?take.lead && (peak || build):peak || build && event[4]>8) ? [...event.slice(0,7),{...take,harmony:true}] : event;
       });

@@ -37,6 +37,9 @@ function controlPanel() {
         if(valid(object[id],id==='bpm'?100:0,max)) config[id]=object[id];
       }
     }
+    // The singer's arrangement, with anything that is not a setting left out.
+    const voice=voiceControls(object), plain=voiceControls();
+    for(const key in voice) if(JSON.stringify(voice[key])!==JSON.stringify(plain[key])) (config.voice??={})[key]=voice[key];
     // Manual vocal choices can accompany any style, including a named one.
     if(object.voiceEdited || object.mode==='Custom' || object.vocal!=='Studio' || object.sessionId) {
       if(['Sparse','Hook','Chops'].includes(object.delivery)) config.delivery=object.delivery;

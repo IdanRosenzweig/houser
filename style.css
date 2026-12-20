@@ -578,6 +578,22 @@ kbd{font:12px var(--mono);padding:2px 5px;background:var(--paper);border:1px sol
 #hookText{display:block;font-size:16px;letter-spacing:-.025em;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:0 5px}
 #hookText:hover{color:var(--purple)}
 #hookMode{font:11px var(--mono);color:var(--muted);margin-right:auto;white-space:nowrap}
+/* How the singer is arranged: a second row of the Vocals box. */
+.hookStrip{flex-wrap:wrap}
+#voiceControls{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-top:2px;padding:11px 2px 2px;border-top:1px solid var(--line)}
+.voiceGroup{display:flex;align-items:center;gap:8px;min-width:0}
+.voiceLabel{font-size:12px;font-weight:550;color:var(--muted);white-space:nowrap}
+#voiceControls .chips{display:flex;flex-wrap:wrap;gap:4px}
+#voiceControls .chips button{min-height:28px;padding:0 9px;border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:550;color:var(--muted)}
+#voiceControls .chips button:hover:not(:disabled){background:var(--hover)}
+#voiceControls .chips button[aria-pressed=true]{background:var(--selected);border-color:var(--selected);color:var(--on-selected)}
+#voiceControls select{height:28px;border-radius:7px;border:1px solid var(--border);background:var(--field);padding:0 6px;font-size:12px}
+.voiceSlide input{width:104px}
+.voiceSlide output{font:11px var(--mono);color:var(--muted);min-width:36px;text-align:right}
+#resetVoice{margin-left:auto}
+#voiceNote{flex:1 1 100%;font-size:12px;color:var(--muted)}
+#voiceControls.idle .voiceGroup{opacity:.5}
+
 #newHook{padding:0;min-width:34px;color:var(--muted)}
 #cueVoice{color:var(--purple);padding:0 8px}
 #cueVoice[aria-pressed=true]{background:var(--lavender)}
@@ -593,7 +609,6 @@ kbd{font:12px var(--mono);padding:2px 5px;background:var(--paper);border:1px sol
 #studioLines{margin-top:8px;line-height:1.55;font-size:14px}
 #studioCredit{margin-top:8px;color:var(--muted);font-size:12px;line-height:1.5}
 #studioCredit a{color:inherit}
-#exportCredit{font-size:12px;line-height:1.5;user-select:all;overflow-wrap:anywhere}
 #lineChoices,#wordList,.voiceActions{display:flex;flex-wrap:wrap;gap:6px}
 #vocalEditor :is(#lineChoices,#wordList) button{min-height:29px;font-size:12px;border-color:var(--line);padding:0 10px;border-radius:18px}
 #wordBank{margin-top:14px;color:var(--purple)}

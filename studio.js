@@ -70,31 +70,21 @@ function studioSets(s) {
     set('memory','In Your Memory','ebm',3,['Deep','Coast','Afro'],[3],[4],[7,5],[0,1,2]),
     set('old','Free From the Old','em',4,['Afro','Deep','Coast'],[0,3],[6],[7],[1,2,4,5]),
     set('youllknow','What Makes You Feel Alive','am',9,['Deep','Coast','Piano'],[6],[7],[0],[5]),
-    // Other singers. Their names and licences are in recordingSingers().
-    set('onmyway','On My Way','om_125',null,['Tech','Piano','Garage','Acid','Deep'],[0,1],[2],[2],[3,5,7,9,11,13,15],[4,6,8,10,12,14,16]),
-    set('house','Everybody’s House','eh_128',null,['Deep','Tech','Afro','Garage','Acid'],[0],[1],[4,7],[5,6,2,3,8,9]),
-    set('watch','Don’t Watch the DJ','dw_128',null,['Tech','Acid','Garage'],[0,1],[2],[4,9],[3,5,6,7,8,10]),
-    set('believe','I Believe','ib_125',9,['Piano','Deep','Coast','Afro','Garage'],[0,2],[1,3],[13],[4,5,6,10,11]),
-    set('future','The Future Is Changing','ib_125',9,['Afro','Deep','Piano','Tech'],[7],[12],[13],[8,9]),
-    set('hang','Hang Low','hl_125',4,['Coast','Deep','Afro'],[0,2],[3,4],[1],[5,6,7,8]),
-    set('uphere','Only Up From Here','mm_121',1,['Piano','Coast','Garage','Afro'],[0,1,2],[7],[3],[8]),
-    set('multiply','The Music Is Multiplying','mm_121',1,['Tech','Piano','Deep','Acid'],[4],[5,6],[3],[7,8]),
-    set('conmigo','Baila Conmigo','sd_124',null,['Afro','Tech','Coast','Garage'],[0],[1,3],[2,20],[21,11]),
-    set('fuego','En Fuego','sd_124',null,['Afro','Tech','Acid'],[4],[7,6],[5,8],[0,2]),
-    set('cielo','Estrellas en el Cielo','sd_124',null,['Coast','Afro','Deep'],[9],[10,13],[19],[12,11]),
-    set('corazon','En Mi Corazón','sd_124',null,['Coast','Afro','Deep'],[14],[15,16],[18],[17,12]),
-    set('areyou','Are You Ready for This','sh_126',null,['Tech','Acid'],[0,1],[2,3],[4,14],[5,12]),
-    set('justhow','Just How I Like It','sh_126',null,['Tech','Acid','Garage'],[6,7],[8,9],[10,11],[13,5]));
+    // More of her: hooks that stood unused, with the shouts and short
+    // replies recorded beside them.
+    set('here','Here We Are Together','e_128',1,['Coast','Deep','Piano'],[0],[41,42],[1],[46,48]),
+    set('lose','Lose Yourself','e_128',1,['Tech','Acid','Garage','Piano'],[19,20],[30],[27],[10]),
+    set('putit','Put It On Me','ab_124',8,['Tech','Acid','Garage'],[45],[48,31],[8,42],[34,44]),
+    set('drink','Drink It Up','e_125',4,['Tech','Acid','Garage','Piano'],[5],[3],[8],[17,14]),
+    set('comeon','Come On, Come On','fs_122',6,['Acid','Tech','Garage','Afro'],[4],[14,13],[2,73],[49,53]),
+    set('heybaby','Hey Baby','f_124',5,['Garage','Deep','Piano'],[11],[1,36],[22],[20,21]),
+    set('real','What’s Real Anymore','gm',7,['Coast','Deep','Piano'],[3],[2],[8,7],[5,1]),
+    set('crashing','Crashing Over Me','ebj',0,['Coast','Afro','Deep'],[3],[2],[5,6],[1,0]),
+    set('see','Do You See','ebm',3,['Deep','Coast','Afro'],[6],[3,4],[7,5],[0,1,2]));
   sets.forEach((own,i)=>{ own.later=i>=first; });
   // Halves of a sentence: after the first, the second.
   const chain=(group,...ids)=>ids.slice(1).map((id,i)=>[group+'-'+ids[i],group+'-'+id]);
-  const then=Object.fromEntries([...[3,5,7,9,11,13,15].flatMap(i=>chain('om_125',i,i+1)),
-    ...chain('ib_125',0,1),...chain('ib_125',2,3),...chain('ib_125',4,5,6),...chain('ib_125',8,9),...chain('ib_125',10,11),
-    ...chain('hl_125',6,7),...chain('mm_121',4,5),...chain('eh_128',2,3),...chain('eh_128',4,8),...chain('eh_128',5,6),
-    ...chain('dw_128',3,4,5,6,7),...chain('dw_128',8,9,10),...chain('em',1,2),...chain('em',4,5),...chain('ebm',0,1,2),...chain('am',5,6,7)]);
-  // A part sung by several people at once gets no doubles or harmonies, and a
-  // spoken one has no tune to harmonize.
-  const choir=group=>group==='mm_121';
+  const then=Object.fromEntries([...chain('em',1,2),...chain('em',4,5),...chain('ebm',0,1,2),...chain('am',5,6,7)]);
   // What the same singer recorded in the same key for the group's other
   // songs. The verses draw on it. Titles that name their song stay out.
   for(const own of sets) {
@@ -103,7 +93,8 @@ function studioSets(s) {
     const kin=sets.filter(other=>other!==own && other.group===group && other.spoken===own.spoken);
     own.verse=[...new Set([...own.bridge,...own.continuation,...own.answer,...own.tag,
       ...kin.flatMap(other=>[...other.bridge,...other.answer,...other.tag])])].filter(id=>!taken.has(map[id].words));
-    own.then=then; own.choir=choir(group); own.harmonize=!own.choir && !(own.spoken && own.later);
+    // A spoken part has no tune to harmonize.
+    own.then=then; own.harmonize=!(own.spoken && own.later);
     own.partners=kin.filter(other=>other.profiles.some(name=>own.profiles.includes(name))).map(other=>other.id);
     own.family=[...new Set([...own.ids,...own.verse,...kin.flatMap(other=>other.call)])];
   }
@@ -123,8 +114,7 @@ function studioPick(seed,count) { return (Math.imul(seed^0x4123ab,0x9e3779b1)>>>
 // A seed for a new song, made from the one given, whose hook has not been sung
 // lately. heard lists the hooks sung so far, the latest first. A hook not heard
 // yet comes before any other, then the one heard longest ago. Between equals,
-// another group of songs is better than the same one, whose verses are shared,
-// and so is another singer.
+// another group of songs is better than the same one, whose verses are shared.
 function freshSeed(s,heard,seed) {
   const open=studioChoices(s);
   if(s.vocal!=='Studio' || s.sessionId || open.length<2) return seed;
@@ -133,7 +123,7 @@ function freshSeed(s,heard,seed) {
   let best=0, low=Infinity;
   open.forEach((set,i)=>{
     const age=heard.indexOf(set.id), near=before.findIndex(other=>other.group===set.group);
-    const cost=(age<0?0:200-age)+(near<0?0:(5-near)*3)+(before[0]?.singer.name===set.singer.name?2:0)+4*draw();
+    const cost=(age<0?0:200-age)+(near<0?0:(5-near)*3)+4*draw();
     if(cost<low) { low=cost; best=i; }
   });
   while(studioPick(seed,open.length)!==best) draw();

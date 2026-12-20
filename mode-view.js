@@ -78,16 +78,6 @@ function modeView(panel) {
     if(moved && auto && data.dj) dj=data.dj;
   }
   function stopped() { skipPending=false; }
-  // The songs Auto would go through from this one in so many seconds.
-  function songs(config,set,seconds) {
-    const list=[config];
-    while((seconds-=setBars(config.bpm,set.interval)*240/config.bpm)>0) {
-      config=vocalKey(nextTrack(config,set));
-      set=planSet(config,set);
-      list.push(config);
-    }
-    return list;
-  }
 
   for(const [mode,{description}] of Object.entries(djModes)) {
     const button=document.createElement('button');
@@ -159,7 +149,7 @@ function modeView(panel) {
       beatsLeft:skipPending?16:synced?live.beatsLeft:4*setBars(settings.bpm,dj.interval)});
   }
 
-  const view={get auto() { return auto; },plan,songs,takeOver,sent,heard,stopped,draw};
+  const view={get auto() { return auto; },plan,takeOver,sent,heard,stopped,draw};
   panel.seat(view);
   // Older sessions could have a custom mix or an instrumental opening,
   // even with a named style active. Normalize both before the first Play.

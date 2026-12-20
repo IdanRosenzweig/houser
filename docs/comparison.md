@@ -53,7 +53,7 @@ A leap can be a good hook. The test identifies accidental changes due to transpo
 
 For more variation in actual timbre, the [local sample loader](../samples.js) accepts kick, clap, closed hat and open hat replacements. It decodes from the original at the requested rate, trims leading silence, smooths the edges and applies linked stereo gain. It centers kicks and retains stereo for the other hits. A replacement plays through the same accents, hat choke, mixer, effects and recording path.
 
-Houser’s presets use [334 recorded phrases](recordings.md), 227 of them by Mandy Jones and the rest by other singers and speakers. The [vocal arranger](vocals.md) chooses related lines for the hook, replies and breakdown, leaving room for the instruments between them. The player adjusts tempo and pitch independently. Try holding the groove and listening for changes in the singer’s entrances while the backing stays familiar.
+Houser’s presets use [266 recorded phrases](recordings.md), all sung by Mandy Jones. The [vocal arranger](vocals.md) chooses related lines for the hook, replies and breakdown, leaving room for the instruments between them. The player adjusts tempo and pitch independently. Try holding the groove and listening for changes in the singer’s entrances while the backing stays familiar.
 
 ## Where the comparison stops
 

@@ -314,11 +314,28 @@ function vocalScript(s,c,long) {
   }
   return '........';
 }
+// How the recorded singer is arranged, as someone can set it in the Vocals
+// box. `s.voice` holds what they changed. Every default is the arranger's own
+// choice, so a config that says nothing sings exactly as it did before these
+// controls existed.
+//   rest     parts of a track the singer sits out: Groove, Hook, Break, Build, Drop
+//   lines    'All', or 'Hook' for the hook without its replies and verses
+//   double   the hook is double-tracked where the track is full
+//   harmony  a third above and below at the peaks
+//   second   a long track brings a second hook by the same singer
+//   cuts     level of the cut syllables, in percent. 0 leaves them out
+//   echo     how much of the voice goes to the echo, in percent
+function voiceControls(s) {
+  const v=s?.voice||{}, level=(x,max)=>Number.isInteger(x) && x>=0 && x<=max?x:100;
+  return {rest:['Groove','Hook','Break','Build','Drop'].filter(part=>Array.isArray(v.rest) && v.rest.includes(part)),
+    lines:v.lines==='Hook'?'Hook':'All',double:v.double!==false,harmony:v.harmony!==false,second:v.second!==false,
+    cuts:level(v.cuts,150),echo:level(v.echo,200)};
+}
 // A long track has more than one song in it. Every second time round, the same
 // singer brings another hook in the same key, and the first one returns between.
 function vocalTheme(s,groove) {
   const set=studioSet(s), turn=groove-1;
-  if(!(turn&1) || !set.partners.length) return set;
+  if(!(turn&1) || !set.partners.length || !voiceControls(s).second) return set;
   const at=Math.imul(s.seed^0x5bd1e995,0x9e3779b1)>>>7;
   return studioSet({...s,sessionId:set.partners[(at+(turn>>1))%set.partners.length]});
 }
@@ -334,9 +351,18 @@ function vocalSong(s,c,state) {
   const take=id=>({id,shift:set.shift,bpm:map[id].bpm});
   let busy=state.busy||0, answer=null;
   const peak=c.section==='Drop' || c.section==='Lift', quiet=c.section==='Break' || c.section==='Build';
+  // What someone set in the Vocals box. A part of the track the singer sits
+  // out has no voice at all, and a line already begun runs to its end.
+  const ctl=voiceControls(s), cutLevel=ctl.cuts/100;
+  const echo=send=>ctl.echo===100?send:Math.min(1.25,send*ctl.echo/100);
+  if(ctl.rest.includes({Groove:'Groove',Dub:'Groove',Hook:'Hook',Response:'Hook',Break:'Break',Build:'Build',Drop:'Drop',Lift:'Drop'}[c.section])) {
+    state.busy=Math.max(0,busy-16);
+    return {events,answer,until:busy};
+  }
   function sing(id,level,send,start=map[id].offset,extra={},steps=map[id].steps) {
     const at=Math.floor(start);
-    events.push([at,map[id].words,level,0,steps,(start-at)*15/s.bpm,send,{...take(id),...extra}]);
+    if(!ctl.double) delete extra.double;
+    events.push([at,map[id].words,level,0,steps,(start-at)*15/s.bpm,echo(send),{...take(id),...extra}]);
     busy=start+steps;
     state.words=map[id].words; state.last=id;
     state.heard={...state.heard,[id]:state.clock};
@@ -344,7 +370,7 @@ function vocalSong(s,c,state) {
   // A slice of a clip. Pitched ones move to the nearest note of the chord, or
   // to the one above or below it, by a fourth at the most.
   function slice(id,k,at,gate,level,{way=null,pan=0,send=.2,thin=false,back=false}={}) {
-    if(!c.chops || at>=16) return;
+    if(!c.chops || at>=16 || !cutLevel) return;
     const [start,length,midi]=vocalCuts(id)[k];
     let move=0;
     if(way!==null && midi) {
@@ -355,7 +381,7 @@ function vocalSong(s,c,state) {
       move=(way>0?up[0]:way<0?down[0]:near[0])??near[0]??0;
     }
     const steps=Math.min(gate,back?gate:length*s.bpm/15), whole=Math.floor(at);
-    events.push([whole,'chop',level,0,steps,(at-whole)*15/s.bpm+(whole%2?c.late:0),send,
+    events.push([whole,'chop',level*cutLevel,0,steps,(at-whole)*15/s.bpm+(whole%2?c.late:0),echo(send),
       {...take(id),chop:[start,move],pan,...(thin?{thin}:null),...(back?{back}:null)}]);
   }
   // The syllable the last word of a line starts on.
@@ -400,7 +426,8 @@ function vocalSong(s,c,state) {
     }
     return best;
   }
-  const script=vocalScript(s,c,long), letter=script[c.b];
+  // With the hook alone, the bars of its replies and verses are left empty.
+  const written=vocalScript(s,c,long), script=ctl.lines==='Hook'?written.replace(/[RVT]/g,'.'):written, letter=script[c.b];
   if(c.section==='Build' && !sparse) {
     // The line is timed backwards from the drop. Its last word lands on the
     // downbeat, or on the beat the band leaves empty when the hook itself
@@ -408,12 +435,12 @@ function vocalSong(s,c,state) {
     // sung in a build: a syllable repeated faster each bar was tried here and
     // was taken out, as too much voice before a drop.
     const short=[...set.answer,...set.tag].filter(id=>map[id].steps<14 && (marks[id]?.[0]??9)<12);
-    const id=c.gapped && short.length?short[roll(c.groove+17,short.length)]:hook, last=marks[id]?.[0]??0;
+    const id=c.gapped && short.length && ctl.lines!=='Hook'?short[roll(c.groove+17,short.length)]:hook, last=marks[id]?.[0]??0;
     const start=(c.gapped && id!==hook?60:64)-last;
     const bar=4+Math.floor(start/16), at=((start%16)+16)%16;
     if(c.b===bar && busy<=at+.5) {
       const room=c.gapped && id!==hook?64+H.offset-.4-start:Infinity;
-      sing(id,.46,.34,at,{...(set.choir?null:{double:true}),...(set.harmonize?{lead:true}:null)},Math.min(map[id].steps,room));
+      sing(id,.46,.34,at,{double:true,...(set.harmonize?{lead:true}:null)},Math.min(map[id].steps,room));
     }
     const pull=c.b===bar && at>=5?at:c.b===bar-1 && at<5?16+at:0;
     if(pull) slice(id,0,Math.max(0,pull-6),Math.min(6,pull),.3,{back:true,send:.6});
@@ -423,7 +450,7 @@ function vocalSong(s,c,state) {
       const main=id===hook || set.call.includes(id), full=peak || c.section==='Hook';
       const after=script[c.b+1], open=!after || '.a'.includes(after);
       sing(id,(main?.45:.42)*(c.section==='Groove'?.92:1),quiet?.8:open?.62:.4,Math.max(map[id].offset,Math.min(busy,map[id].offset+1)),
-        {...(full && main && !set.choir?{double:true}:null),...(main && set.harmonize?{lead:true}:null),...(c.opening && c.b<4?{thin:true}:null)});
+        {...(full && main?{double:true}:null),...(main && set.harmonize?{lead:true}:null),...(c.opening && c.b<4?{thin:true}:null)});
     }
     // The second time round the cut-up riff plays on under the hook.
     if(letter==='H' && peak && c.bigger && !sparse) for(const [k,q] of [7,10,14].entries()) if(q>H.offset+4)
