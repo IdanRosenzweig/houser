@@ -61,28 +61,43 @@ h1{display:flex;align-items:center;gap:11px;font-size:29px;letter-spacing:-1.4px
 .perform button:hover:not(:disabled),#render:hover{background:var(--hover)}
 .deck,.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 2px 3px #27271e06}
 .deck{overflow:hidden}
-/* Jam sits beside the deck. It is a preview of a feature that is not built. */
+/* Jam sits beside the deck: who is in it and how to get in. */
 .top{display:grid;grid-template-columns:minmax(0,1fr) 212px;gap:16px}
 #jam{display:flex;flex-direction:column;gap:12px;padding:18px 16px 14px;min-width:0}
 #jam h2{display:flex;align-items:center;gap:8px;font-size:19px;letter-spacing:-.03em}
 #jam h2 :is(i,svg){width:21px;height:21px;color:var(--purple)}
-#jam h2 .soon{margin-left:auto;color:var(--purple)}
 #jam p{font-size:13px;line-height:1.45;color:var(--muted)}
-#jamSeats{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px}
-#jamSeats li{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--field)}
+#jamLine:empty{display:none}
+#jamSeats{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px;overflow-y:auto;max-height:190px}
+#jamSeats li{display:grid;grid-template-columns:7px minmax(0,1fr);align-items:center;gap:2px 8px;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--field)}
 #jamSeats li:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--purple)}
-#jamSeats .open{border-style:dashed;background:none;color:var(--subtle)}
-#jamSeats .open:before{background:none;border:1px solid currentColor}
-#jamStart{margin-top:auto;border:1px solid var(--line);background:var(--field)}
-#jam small{font-size:11px;color:var(--subtle);text-align:center}
+#jamSeats span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:560}
+#jamSeats :is(small,select){grid-column:2;min-width:0;font-size:12px;color:var(--muted)}
+#jamSeats select{width:100%;height:28px;border:1px solid var(--border);border-radius:6px;background:var(--card);padding:0 4px;color:var(--ink)}
+#jamButtons{margin-top:auto;display:grid;gap:7px}
+#jamButtons button{border:1px solid var(--border);background:var(--field);min-height:36px}
+#jamButtons button:hover{background:var(--hover)}
+#jamDialog label{display:block;font-size:13px;font-weight:500;margin-top:14px}
+#jamDialog :is(textarea,label input){display:block;width:100%;margin-top:6px;padding:9px 10px;border-radius:8px;border:1px solid var(--border);background:var(--field);color:inherit;font:13px var(--mono);resize:vertical;overflow-wrap:anywhere}
+#jamDialog label input{font:14px inherit;font-family:inherit;height:39px}
+#jamDialog button:not(.close){min-height:38px;padding:0 15px;margin-top:9px}
+#jamDialog button:not(.close,.primary){border:1px solid var(--border)}
+#jamDialog summary{cursor:pointer;font-size:14px;font-weight:560;margin-top:14px}
+#jamDialog small{display:block;font-size:12px;line-height:1.45;color:var(--muted)}
+#jamRoomCode{display:block;font:600 34px var(--mono);letter-spacing:.16em;text-align:center;padding:14px 0;border-radius:12px;background:var(--score);color:var(--purple);user-select:all}
+#jamNote{min-height:21px;margin:12px 0 8px;font-size:13px}
+#jamNote.error{color:var(--accent);font-weight:560}
 @media(max-width:1080px){
   .top{grid-template-columns:minmax(0,1fr);gap:12px}
-  #jam{flex-direction:row;align-items:center;gap:14px;padding:10px 16px}
+  #jam{flex-flow:row wrap;align-items:center;gap:10px 14px;padding:10px 16px}
   #jam h2{font-size:16px}
-  #jam h2 .soon{margin-left:0}
   #jam p{flex:1;min-width:0;font-size:12.5px}
-  #jamSeats,#jamStart,#jam small{display:none}
+  #jamAbout{min-width:170px}
+  #jamButtons{margin:0 0 0 auto;display:flex}
+  #jamButtons button{min-height:34px;padding:0 12px}
+  #jamSeats{order:1;flex:1 0 100%;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));max-height:none}
 }
+@media(max-width:560px){#jamDialog textarea,#jamDialog label input{font-size:16px}#jamButtons{margin:0;flex:1 0 100%}#jamButtons button{flex:1}}
 .screen{height:238px;background:#161421;color:#fffaf2;position:relative;overflow:hidden}
 #scene{position:absolute;inset:0;width:100%;height:100%}
 .readout,.timeline,.displayModes{position:absolute}
@@ -655,7 +670,7 @@ kbd{font:12px var(--mono);padding:2px 5px;background:var(--paper);border:1px sol
 /* Style queue. A stopped deck previews the same order as the first beat. */
 #djModes,#djQueue,#djActions,#djQueue li{display:flex;align-items:center}
 .setStrip{font-size:13px}
-.setStrip:has(#autoDJ[aria-pressed=false]){width:fit-content;gap:10px;padding:0;border:0;background:none;box-shadow:none}
+.setStrip:has(#manualDJ[aria-pressed=true]){width:fit-content;gap:10px;padding:0;border:0;background:none;box-shadow:none}
 #djDrive{display:flex;align-items:center;gap:2px;padding:2px;border-radius:18px;background:var(--hover)}
 #djDrive>span{padding:0 6px 0 10px;font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 #djDrive button{min-height:30px;padding:0 11px;border-radius:16px;font-size:13px;color:var(--muted)}
@@ -665,6 +680,55 @@ kbd{font:12px var(--mono);padding:2px 5px;background:var(--paper);border:1px sol
 #djDrive [aria-disabled=true]:active{transform:none}
 .setStrip:has(#autoDJ[aria-pressed=true]){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 16px;padding:12px 16px}
 .setStrip :is(i,svg){width:16px;height:16px}
+/* The AI's strip: who is at the panel and which model; what you tell it;
+   then its set list beside a log of what it did. */
+.setStrip:has(#aiDJ[aria-pressed=true]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 20px;padding:12px 16px;align-items:start}
+.setStrip:has(#aiDJ[aria-pressed=true]) #djDrive{justify-self:start}
+#aiDesk:not([hidden]){display:contents}
+#aiHead{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;min-height:34px}
+#aiStatus{min-width:0;font-size:12.5px;line-height:1.35;color:var(--muted);text-align:right}
+#aiStatus.error{color:var(--accent);font-weight:560}
+#aiLink,#aiRetry,#aiSkip{flex:none;border:1px solid var(--border);background:var(--card);min-height:34px;padding:0 11px;gap:6px;font-size:13px;white-space:nowrap}
+#aiLink span{max-width:230px;overflow:hidden;text-overflow:ellipsis}
+#aiLink:hover,#aiRetry:hover,#aiSkip:hover:not(:disabled){background:var(--hover)}
+#aiSkip:disabled{background:var(--field);border-color:var(--line);color:var(--subtle)}
+#aiTalk{grid-column:1/-1;display:flex;gap:8px}
+#aiBrief{flex:1;min-width:0;min-height:58px;max-height:200px;resize:vertical;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--field);color:inherit;font:inherit;font-size:14px;line-height:1.4}
+#aiBrief::placeholder{color:var(--subtle);opacity:1}
+#aiSend{height:auto;min-height:40px;align-self:stretch}
+#aiSet,#aiTalkLog{min-width:0;display:grid;gap:7px;align-content:start}
+#aiDesk h3{font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+#aiQueue,#aiLog{list-style:none;margin:0;padding:0;display:grid;gap:4px;align-content:start}
+#aiQueue li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:1px 8px;align-items:baseline;padding:7px 11px;border-radius:9px;background:var(--field);font-weight:540}
+#aiQueue li.now{background:var(--score);color:var(--purple)}
+#aiQueue li.empty{display:block;color:var(--muted);font-weight:400}
+#aiQueue small{font-size:11px;font-weight:600}
+#aiQueue em{grid-area:2/2/3/4;font-style:normal;font-weight:400;font-size:12.5px;line-height:1.35;color:var(--muted)}
+#aiQueue em:empty{display:none}
+#aiQueue time{grid-area:1/3;font:12px var(--mono);letter-spacing:-.035em}
+#aiSkip{justify-self:start}
+#aiLog{max-height:206px;overflow-y:auto;gap:7px;font-size:12.5px;line-height:1.4;overscroll-behavior:contain}
+#aiLog li{color:var(--muted);overflow-wrap:anywhere}
+#aiLog time{font:11px var(--mono);margin-right:7px;color:var(--subtle)}
+#aiLog b{margin-right:6px;font-weight:650;color:var(--ink)}
+#aiLog .ai b,#aiLog .track b{color:var(--purple)}
+#aiLog .error,#aiLog .error b{color:var(--accent)}
+#aiLog:empty::after{content:'Nothing yet.';color:var(--muted)}
+#aiConnect .fields{grid-template-columns:1fr 1fr}
+#aiConnect .full{grid-column:1/-1}
+#aiRememberField{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px}
+#aiRememberField[hidden]{display:none}
+#aiAbout{margin:14px 0 8px;font-size:13px}
+#aiProblem{min-height:21px;margin:0 0 14px;font-size:13px;overflow-wrap:anywhere}
+#aiProblem.error{color:var(--accent);font-weight:560}
+#aiTest{border:1px solid var(--border);height:40px;padding:0 15px}
+@media(max-width:740px){
+  .setStrip:has(#aiDJ[aria-pressed=true]){grid-template-columns:minmax(0,1fr);padding:10px}
+  #aiHead{justify-content:flex-start;flex-wrap:wrap}
+  #aiStatus{text-align:left}
+  #aiBrief{font-size:16px}
+  #aiConnect .fields{grid-template-columns:1fr}
+}
 /* Auto's strip: who is at the panel, what the set is and its pace; the
    sets; then the queue and its actions. */
 #djModes{grid-area:2/1/3/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}

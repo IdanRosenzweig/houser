@@ -41,16 +41,16 @@ A **mode** decides who operates the panel. It makes no music itself.
 | --- | --- |
 | **Manual** | You. |
 | **Auto** | An algorithm that changes track for you. It has eight styles of set, from Beach to Party. |
-| **AI** | An AI you connect. Marked *Soon*; nothing of it is built. |
+| **AI** | A model you connect, Claude or any other, local or remote. It chooses each track and how it is set up, and follows a brief you write. See [AI DJ](#ai-dj). |
 
 Whatever a mode does, you can do in Manual, because a mode can only send the panel the commands the page sends for you:
 
 - Every style Auto visits is in **Styles**, and each set's version of a style differs only in panel settings (tempo, kit, arrangement, the sound sliders, fader levels).
 - **Cut / Mix** beside Styles chooses how a style you pick arrives. **Cut** starts it on the next bar. **Mix** starts it from its first bar under the one playing, which is the change Auto makes.
 - **Length**, under Custom, is how long you plan to stay on a track: **Open**, or one of Auto's six paces from **~30 sec** to **~180 sec**. Left open, a track takes its time and its first drop comes at bar 33 to 49, depending on the style. Told it will run about a minute, it brings the drop up to bar 25 and ends on it. Half a minute is a groove and its hook, with no room for a drop. It counts from a track's first bar, on Play or when a style is mixed in, and exports follow it. While Auto runs, the control shows Auto's pace, which is the same setting.
-- While Auto runs, the panel shows *Auto is at the controls* and its faders, sliders and style follow each change. Touch any control and you are back in Manual.
+- While Auto or the AI runs, the panel shows who is at the controls and its faders, sliders and style follow each change. Touch any control and you are back in Manual.
 
-In the code the panel is the [score](score.js) and the [engine](engine.js) around it, reached through one `control()` function. The modes are in [modes.js](modes.js). Auto runs beside the engine, so it changes track on the bar line, keeps going while the page sleeps and works the same in an exported file. The engine contains no set planning: `createEngine` is the panel alone and `createHouser` seats the modes at it. The page is organised the same way. [panel.js](panel.js) is the panel's controls and the parameters they set, [mode-view.js](mode-view.js) is the Mode selector and Auto's queue, and [player.js](player.js) is the deck, the audio session, recording and export. The mode on the page can read the panel's parameters and move the panel to new ones, and is told when a person touches a control; it has no other way in. A test replays every command Auto sent to a panel with no mode at it and gets the same music note for note.
+In the code the panel is the [score](score.js) and the [engine](engine.js) around it, reached through one `control()` function. The modes are in [modes.js](modes.js). Auto runs beside the engine, so it changes track on the bar line, keeps going while the page sleeps and works the same in an exported file. The AI mode sits in the same seat: the page asks the model ([ai.js](ai.js)) and sends its tracks to the mode, which plays them the way Auto plays its own. The engine contains no set planning: `createEngine` is the panel alone and `createHouser` seats the modes at it. The page is organised the same way. [panel.js](panel.js) is the panel's controls and the parameters they set, [mode-view.js](mode-view.js) is the Mode selector and Auto's queue, and [player.js](player.js) is the deck, the audio session, recording and export. The mode on the page can read the panel's parameters and move the panel to new ones, and is told when a person touches a control; it has no other way in. A test replays every command Auto sent to a panel with no mode at it and gets the same music note for note.
 
 ## Drops and Auto DJ
 
@@ -69,7 +69,7 @@ The **Drops** box in the control panel sets how drops are played. Every setting 
 
 The line beside the heading counts down to the next drop and names its kind. A limited mix has no room above the hook, so strength works by holding back what comes before. Over 24 tracks (12 styles, seeds 21 and 71) the first bar of a drop measured 0.1 LU above the hook before this control existed, and 2.3 LU now at the default. In the five styles checked, a whole track at 100% measured 0.3 to 1.2 LU quieter than at 0%.
 
-The **Mode** selector directly below the player has three modes: **Manual**, **Auto** and **AI**. Choose **Auto** to turn on Auto DJ. **AI** is marked *Soon* and cannot be chosen yet. It is planned as a mode where an AI you connect decides what to play, when to switch and how to keep the set varied. Nothing of it is built.
+The **Mode** selector directly below the player has three modes: **Manual**, **Auto** and **AI**. Choose **Auto** to turn on Auto DJ, or **AI** to hand the panel to a model you connect ([AI DJ](#ai-dj)).
 
 With Auto on, choose one of eight sets and a pace of **~30**, **~60**, **~90**, **~120**, **~150** or **~180 sec** per track. Houser remembers both when storage is available. The clock counts musical bars, so each time is rounded to the nearest eight-bar phrase. From ~60 sec up, each track gets room for a drop before the next style arrives. At ~30 sec a track is sixteen bars: it arrives, plays its hook and hands over.
 
@@ -100,6 +100,31 @@ Editing the mix, sound, drums, samples, remix, vocals or settings switches playb
 
 To hear the [three-drop demo](docs/arrangement.md#follow-three-drops-in-houser), start with Auto DJ off, choose **Deep House** and set seed **25**. Turn on Auto DJ in **Journey** at **~60 sec**. The queue should begin with Piano House and Tech House. Use **Export → Timed track** at **184.40 seconds** and **48 kHz** with the preset mix.
 
+## AI DJ
+
+Choose **AI** in the Mode selector and a model you connect operates the control panel. It decides which track comes next and how it is set up, and Houser mixes into it. Whatever it sets you can set by hand, and touching any control puts you back in Manual.
+
+**Connect a model.** The first time, Houser asks where the model is:
+
+| Where | What you enter |
+| --- | --- |
+| **Claude** | An Anthropic API key. The model is `claude-opus-5-5` unless you type another. Usage is billed to your Anthropic account. |
+| **Ollama**, on this computer | The name of a model you have pulled. The address is `http://localhost:11434/v1`. |
+| **LM Studio**, on this computer | The name of the loaded model. The address is `http://localhost:1234/v1`, and its server must accept requests from web pages (CORS). |
+| **Other** | The address, up to `/v1`, of any server that speaks the OpenAI chat completions format, with a key if it needs one. |
+
+**Test** asks the model for one word and shows its answer or the error. The page calls the model directly; there is no Houser server in between. The key is kept for the tab only, unless you tick **Remember the key on this device**. Use a key you can revoke, since a key kept in a browser is only as safe as the browser profile it is in.
+
+**Tell it what to play.** Write a brief and press **Send** (or Enter), for example *a hard party for twenty minutes, then slow down to the beach, without many drops*. You can send another at any time. The model sees your brief, its own notes, the tracks played so far and what is lined up, and nothing else. With no brief it shapes a set of its own.
+
+**What it can set, per track:** the style, how long it plays (30 to 180 seconds), tempo, key and scale, the drum kit, the bass, chord and lead sounds and their patterns, the arrangement, the sound sliders, how often drops come and what kind, the mixer faders, and the vocals: on or off, which hook, the phrasing and where the singer rests. Anything it leaves out is the style's own.
+
+**What you see.** The **Set list** shows the track that is playing with its countdown and the ones lined up, each with the model's reason. **Mix next** brings the next one in over four bars. The **Log** keeps your briefs, what the model said and any problem.
+
+**How it runs.** The model is asked for two to four tracks at a time, when the list has one track left, when you send a brief and when you press Play with nothing lined up. A track it chose plays for its length and the next is mixed in on the bar line. If the model is slow or cannot be reached, the playing track runs on and the next comes in four bars after the answer arrives. After three failures in a row Houser stops asking until you press **Try again** or send a brief. Stopped, the deck shows the first track of the list, and Play opens with it.
+
+A model that answers with something other than the JSON Houser asks for is asked once more with what was wrong. Small local models do this more often than large ones. Export renders the track that is playing, not the AI's set.
+
 ## Write a vocal hook
 
 The **Vocals** panel sits between Auto DJ and the presets. Using any vocal control, including opening the editor or cueing a line, switches playback to **Manual**. Vocal edits leave the current style selected. In Manual, your vocal choice follows you between presets and stays separate from the **Custom** mix. Shuffle chooses a new vocal set or a new synth line. Click the line or **Edit vocals** to change it. The [vocal field guide](docs/vocals.md) studies Prospa, Stardust, Crystal Waters and MK, then maps a complete example to the player.
@@ -115,9 +140,44 @@ The **Vocals** panel sits between Auto DJ and the presets. Using any vocal contr
 
 To hear a whole arrangement, choose **Piano House**, set seed **21** in Settings and export **64 bars**. The hook arrives at bar 5, the breakdown starts at bar 25 and the drop lands at bar 41.
 
-## Jam (coming soon)
+## Jam
 
-The **Jam** box beside the player is a preview of a planned feature: connecting this Houser to other Houser instances and keeping them in sync, so several people can play one set together. It is independent of the styles and of the DJ modes. Nothing of it is built. Its **Start a jam** button is disabled, the page opens no connection, and no setting stores anything for it. On screens narrower than 1080 px the box becomes a single line under the player.
+A jam is one set played by up to eight Housers together. Everyone hears the same music at the same time, and anyone can operate it. The box is beside the player, or under it on screens up to 1080 px wide.
+
+### Start or join
+
+**By message.** This works from any copy of Houser and needs no server.
+
+1. The host presses **Start a jam**, copies the invite and sends it to one person.
+2. That person presses **Join a jam**, pastes the invite and sends back the reply Houser makes.
+3. The host pastes the reply and presses **Let them in**. Each person needs an invite of their own.
+
+**By room code.** Run this and have everyone open the address it prints:
+
+```bash
+node tools/jam-server.cjs
+```
+
+The host then gets a six-letter code and the others type it. The server hands out the page and passes invites between browsers, and it listens on every network interface of the machine. Give it a port and an address to change that, as in `node tools/jam-server.cjs 8080 127.0.0.1`. It needs no packages. To use it over the internet, put it behind HTTPS.
+
+### Playing together
+
+- The host's Play starts the set for everyone and the host's Stop ends it. A guest's Stop is theirs alone, and their Play brings them back to the set where it is by then.
+- The host picks what each person operates: everything, drums and mixer, vocals and drops, styles, sound and cues, or nothing. A change outside a person's part goes back to what it was.
+- Commands are applied a moment after the click, so that they land on the same step everywhere. A slow connection makes that moment longer for everyone.
+- Auto and AI work in a jam. A connected AI runs on the page of the person who connected it, and its key stays there. When that person leaves, the AI goes too.
+- Volume, mute, recording, imported drum samples and your own voice takes stay on your machine. If you use a sample or a take in a jam, the others do not hear it.
+- When the host leaves or the connection drops, the music plays on for each guest alone.
+
+### What is sent
+
+Panel commands, names and timing go directly between the browsers, encrypted by WebRTC. No sound is sent. An invite and its reply contain network addresses, so send them only to people you are playing with. To find its own address, the browser asks a public STUN server run by Google. There is no relay, so two people behind strict networks may not be able to connect.
+
+### How it stays together
+
+A track follows entirely from its config, its seed and the commands given to it, so two engines that get the same commands on the same steps play the same notes. The host's engine stamps every command with the step it will land on and keeps the log. Someone who joins late gets the log, and their engine plays through it silently until it is level. Guests measure the host's clock and nudge their own tempo by at most 0.4% to make up for sound cards that run at different speeds. Each beat carries a fingerprint of the music, and a guest whose fingerprint differs starts again from the log.
+
+Everyone needs the same version of Houser, and the host turns away a page that composes differently. [jam.js](jam.js) holds the rules and never touches the page or the network. [jam-view.js](jam-view.js) is the box, the dialog and the connections. Whatever arrives is rebuilt from the values Houser knows before it reaches the engine.
 
 ## Read the composition
 

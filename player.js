@@ -24,14 +24,16 @@ const scene=visualization($('scene'));
 const chart=compositionView($('composition'));
 for(const i of document.querySelectorAll('[data-icon]')) i.innerHTML=icon(i.dataset.icon);
 // Every command to the engine leaves through here, whoever sends it. The
-// mode on the page watches them go by, as Auto does beside the engine.
+// mode on the page watches them go by, as Auto does beside the engine. In a
+// jam they go round by the host, so that they land everywhere at once.
 function send(m) {
   if(!session) return;
   modes.sent(m);
-  session.control(m);
+  if(!jam.send(m)) session.control(m);
 }
 const panel=controlPanel();
 const modes=modeView(panel);
+const jam=jamView(panel,modes);
 function syncTheme() {
   applyTheme();
   scene.set(panel.settings.profile,deckView);
@@ -299,22 +301,39 @@ async function audioSource(ctx,config,update,opening) {
     } finally {URL.revokeObjectURL(url);}
   }
   const node=ctx.createScriptProcessor(2048,0,2);
-  const engine=createHouser(ctx.sampleRate,clone(config),update,bank);
+  let origin;
+  const engine=createHouser(ctx.sampleRate,clone(config),data=>update(data.pcm||data.jam?data:{...data,origin}),bank);
   if(opening) engine.control(clone(opening));
-  node.onaudioprocess=({outputBuffer})=>engine.render(outputBuffer.getChannelData(0),outputBuffer.getChannelData(1));
+  node.onaudioprocess=({outputBuffer,playbackTime})=>{
+    if(origin===undefined) update({jam:{origin:origin=playbackTime,latency:engine.latency/ctx.sampleRate}});
+    engine.render(outputBuffer.getChannelData(0),outputBuffer.getChannelData(1));
+  };
   return {node,control:m=>engine.control(m.take?m:clone(m))};
 }
-async function start() {
+// Browsers let a page make sound after a click. A jam's music can start later
+// than the click that joined it, so the click opens the audio already.
+let primed=null;
+function prime() {
+  if(session || primed) return;
+  primed=new AudioContext({latencyHint:'interactive'});
+  primed.resume().catch(()=>{});
+}
+function unprime() { primed?.close();primed=null; }
+// set: play along with a jam that is under way, from its log.
+async function start(set) {
   busy=true;problem='';refresh();
   let ctx;
   try {
-    ctx=new AudioContext({latencyHint:'interactive'});
-    await ctx.resume();
-    const config=panel.resolved();
-    // The engine starts with the panel where it is and with Auto's plan.
-    const opening={...panel.opening(config),dj:modes.plan()};
+    ctx=primed||new AudioContext({latencyHint:'interactive'});
+    primed=null;
+    if(set) await Promise.race([ctx.resume(),new Promise((_,late)=>setTimeout(late,2000,new Error('Press Play to hear the jam.')))]);
+    else await ctx.resume();
+    const config=set?set.config:panel.resolved(), given=set?.entries.length;
+    // The engine starts with the panel where it is and with the mode's plan.
+    const opening=set?{jam:{join:{entries:clone(set.entries)}}}:{...panel.opening(config),...modes.opening(),jam:{keep:true}};
     const {node,control}=await audioSource(ctx,config,data=>{
       if(data.pcm) return receiveAudio(ctx,data);
+      if(data.jam) return jam.engine(data.jam,ctx);
       if(session?.ctx!==ctx) return;
       // The panel and the mode each hear the report. `moved`: a mode beside
       // the engine set new parameters, and the controls must follow.
@@ -322,29 +341,33 @@ async function start() {
       session.clockStart??=ctx.currentTime-data.elapsed+(data.latency||0);
       last=data;
       modes.heard(data,moved);
+      jam.heard(data);
       if(moved) refresh();
       else update();
     },opening);
     const master=ctx.createGain();
     master.gain.value=0;
-    session={ctx,node,master,control,config,seed:config.seed,manualSeed:config.manualSeed};
+    session={ctx,node,master,control,config,set,seed:config.seed,manualSeed:config.manualSeed};
+    // What was agreed while the engine was being built.
+    if(set) for(const op of set.entries.slice(given)) control({jam:{op}});
     node.onprocessorerror=()=>{if(session?.node===node) stop('Audio interrupted. Press Play to restart.');};
     ctx.onstatechange=()=>{if(session?.ctx===ctx) $('status').textContent=ctx.state==='running'?'Live':'Interrupted';};
     gain();
     node.connect(master).connect(ctx.destination);
     scene.start(ctx,master);
+    jam.started();
   } catch(error) {
     session=null;
     await ctx?.close();
     console.error(error);
-    problem='Audio unavailable. Try localhost or HTTPS.';
+    problem=set && error.message.startsWith('Press Play')?error.message:'Audio unavailable. Try localhost or HTTPS.';
   } finally {busy=false;refresh();}
 }
 function stop(reason='') {
   const {ctx,node,master}=session;
   stopRecording();scene.stop();
   session=last=null;
-  panel.stopped();modes.stopped();
+  panel.stopped();modes.stopped();jam.stopped();
   problem=reason;
   master.gain.setTargetAtTime(0,ctx.currentTime,0.022);
   function release() {
@@ -354,7 +377,7 @@ function stop(reason='') {
   setTimeout(release,180);
   refresh();
 }
-$('play').onclick=()=>session?stop():start();
+$('play').onclick=()=>session?stop():jam.play()||start();
 
 for(const button of document.querySelectorAll('.close')) button.onclick=()=>button.closest('dialog').close();
 $('guide').onclick=()=>$('manual').showModal();
@@ -416,7 +439,7 @@ function endRender() {
 }
 $('export').onclose=()=>{endRender();resetDownload();};
 function renderWorker() {
-  const code=djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,makeScore,autoMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser,makeWave,renderFile,renderLoop]
+  const code=djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser,makeWave,renderFile,renderLoop]
     .map(fn=>fn.toString()).join('\n')+'\nself.onmessage=e=>postMessage((e.data.loop?renderLoop:renderFile)(e.data,n=>postMessage(n)))';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   try {return new Worker(url);}

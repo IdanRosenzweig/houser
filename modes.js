@@ -6,7 +6,8 @@
 //   Manual  a person sets every control. Nothing runs here for it.
 //   Auto    the algorithm below changes track for you, in one of the set
 //           styles in dj.js (Journey, Party, Beach, Sunset, Underground).
-//   AI      a connected model at the controls. Not built.
+//   AI      a connected model chooses each track and how it is set up. The
+//           page asks it (ai.js) and the mode below plays its set list.
 //
 // A mode makes no sound and reaches the music only through panel.control(),
 // with the same commands the page sends for a person. Anything a mode does,
@@ -76,13 +77,82 @@ function autoMode(panel) {
   return {command,bar,changed,report};
 }
 
+// AI plays a set list: the tracks a connected model chose, each a whole
+// config and a length in bars. The page keeps the list filled (ai.js) and
+// sends it here as `ai`; a model's answer takes seconds, and the bar lines
+// do not wait for it. The mode counts the bars of each track and mixes into
+// the next as Auto does. With nothing on the list the playing track runs on,
+// and the next one comes in four bars after it arrives.
+//   ai {queue:[{id,config,bars}], current, bars, now} or null
+//     current, bars   with the first list: the track that is playing is the
+//                     model's own, and this is its id and its length
+//     now             mix into the first of the list at once
+function aiMode(panel) {
+  let set=null, barsLeft=0, mixRequested=false;
+  function announce() {
+    const next=set?.queue[0];
+    panel.control({ahead:next && barsLeft>0?{bars:barsLeft,name:next.config.base,mode:'AI',kit:next.config.kit,
+      bpm:next.config.bpm,profile:next.config.profile}:null});
+  }
+  function command(m) {
+    const now=panel.state();
+    // A set plan seats Auto, which has already said what it has coming.
+    if(m.dj) set=null;
+    if('ai' in m && !now.looping) {
+      const plan=m.ai, first=!set;
+      if(!plan) {
+        if(set) { set=null;mixRequested=false;announce(); }
+      } else {
+        const current=first?plan.current??null:set.current;
+        // A track that began while this list was on its way is not played twice.
+        set={current,queue:plan.queue.filter(track=>current===null || track.id>current)};
+        if(first) {
+          barsLeft=plan.bars?plan.bars+1:0;
+          mixRequested=false;
+          if(plan.bars) panel.control({trackBars:plan.bars});
+        }
+        if(plan.now) mixRequested=true;
+        announce();
+      }
+    }
+    if(m.djSkip && set && !now.hold && barsLeft>4) mixRequested=true;
+    if(m.hold && set && barsLeft>0 && barsLeft<=4) barsLeft=5;
+  }
+  function bar() {
+    if(!set) return;
+    const now=panel.state(), next=set.queue[0];
+    // A track that has run its length, or that the model did not choose,
+    // gives way four bars after there is a next one. So does any track when
+    // a mix is asked for.
+    if(next && (barsLeft<=0 || mixRequested)) barsLeft=barsLeft<=0?5:Math.min(barsLeft,5);
+    mixRequested=false;
+    if(!now.hold && barsLeft>0 && --barsLeft<=0 && next) {
+      set.queue.shift();
+      set.current=next.id;
+      barsLeft=next.bars;
+      panel.control({change:{config:panel.resolve(next.config),id:now.revision,restart:true,mix:true,trackBars:next.bars,echo:true}});
+    }
+    announce();
+  }
+  // waiting: the playing track is past its length and nothing is listed.
+  const report=({hold,beat,mixing})=>set?{ai:true,current:set.current,ids:set.queue.map(track=>track.id),
+    queue:set.queue.map(track=>track.config.base),beatsLeft:Math.max(0,barsLeft*4-(hold?0:beat)),waiting:barsLeft<=0,mixing}:null;
+  return {command,bar,report};
+}
+
 // Seat the modes at a panel. What comes back takes the same messages as the
-// panel, plus the ones addressed to a mode.
+// panel, plus the ones addressed to a mode. One mode operates at a time, and
+// the others are idle.
 function withModes(panel) {
-  const auto=autoMode(panel);
-  panel.seat(auto);
+  const auto=autoMode(panel), ai=aiMode(panel);
+  panel.seat({
+    bar() { auto.bar();ai.bar(); },
+    changed(config,replan) { auto.changed(config,replan); },
+    report:beat=>auto.report(beat) || ai.report(beat)
+  });
   return {...panel,control(m) {
     auto.command(m);
+    ai.command(m);
     return panel.control(m);
   }};
 }

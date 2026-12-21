@@ -29,7 +29,7 @@ function run(config,bars,{plan,replay=[]}={}) {
   return {hits,beats:beats.map(({dj,...rest})=>rest),readout:beats.map(info=>info.dj),log};
 }
 
-test('there are three modes, and only two of them exist',()=>{
+test('there are three modes',()=>{
   assert.deepEqual(playModes,['Manual','Auto','AI']);
 });
 
@@ -166,7 +166,7 @@ test('the engine knows no mode: modes are seated at it from outside',()=>{
   assert(seated.reports.every(info=>info.dj?.mode==='Journey'));
   // The worklet and the export worker are built from this text.
   const source=processorSource();
-  for(const name of ['function autoMode(','function withModes(','function createEngine(','function createHouser(']) assert(source.includes(name),name);
+  for(const name of ['function autoMode(','function aiMode(','function withModes(','function createEngine(','function createHouser(']) assert(source.includes(name),name);
   // Nothing in the score or the engine plans a set.
   const fs=require('node:fs'), path=require('node:path');
   for(const file of ['score.js','engine.js']) {
@@ -180,14 +180,26 @@ test('the page is organised the same way: a panel module, a modes module and a p
   const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
   const code=file=>read(file).split('\n').filter(line=>!line.trim().startsWith('//')).join('\n');
   const scripts=[...read('index.html').matchAll(/<script defer src="([^"]+)"/g)].map(match=>match[1]);
-  assert.deepEqual(scripts.slice(-4),['voice-editor.js','panel.js','mode-view.js','player.js']);
-  const panel=code('panel.js'), view=code('mode-view.js'), player=code('player.js'), voice=code('voice-editor.js');
+  assert.deepEqual(scripts.slice(-5),['ai-view.js','voice-editor.js','panel.js','mode-view.js','player.js']);
+  const panel=code('panel.js'), view=code('mode-view.js'), player=code('player.js'), voice=code('voice-editor.js'), desk=code('ai-view.js');
   // The mode on the page reaches the panel only through what the panel
   // offers a mode: it reads the parameters, moves them, and takes a seat.
   const reached=new Set([...view.matchAll(/\bpanel\.(\w+)/g)].map(match=>match[1]));
   assert.deepEqual([...reached].sort(),['cues','hooks','move','resolved','seat','setLength','settings']);
   assert(!/panel\.settings(\.\w+|\[[^\]]+\])\s*=[^=]/.test(view) && !view.includes('Object.assign(panel.settings'));
   assert(!/\blive:|\bchange:|\bmask:|\bfilter:/.test(view),'a mode sends its own commands and the ones move() hands it');
+  // The AI's part of the page is held to the same line, and reaches less:
+  // it reads the panel, moves it, and sends the engine its set list.
+  const touched=new Set([...desk.matchAll(/\bpanel\.(\w+)/g)].map(match=>match[1]));
+  assert.deepEqual([...touched].sort(),['cues','hooks','move','settings']);
+  assert(!/panel\.settings(\.\w+|\[[^\]]+\])\s*=[^=]/.test(desk) && !desk.includes('Object.assign(panel.settings'));
+  assert(!/\blive:|\bchange:|\bmask:|\bfilter:|\bhold:|\bjump:/.test(desk));
+  assert.deepEqual([...new Set([...desk.matchAll(/send\(\{(\w+)/g)].map(match=>match[1]))].sort(),['ai','djSkip']);
+  // A model's words are shown as text and never as markup.
+  assert(!/innerHTML|insertAdjacentHTML|outerHTML|document\.write|\beval\(|new Function/.test(desk));
+  // The key is read from its own field, kept in the browser's storage and sent in a header by ai.js.
+  assert.match(read('index.html'),/<input id="aiKey" type="password" autocomplete="off"/);
+  assert(!/console\.\w+\(/.test(desk) && !/console\.\w+\(/.test(code('ai.js')));
   // The panel does not know which mode is at it, or how a set is planned.
   assert(!/\bmodes\.|planSet|djNames|djModes|nextTrack/.test(panel));
   assert.match(panel,/function seat\(mode\)/);
@@ -199,6 +211,6 @@ test('the page is organised the same way: a panel module, a modes module and a p
   assert(!/planSet|setBars|djPreset|nextTrack|configuration\(|withVocals/.test(player));
   for(const id of ['mixer','macros','grid','modes','djModes','variations','arriveMix']) assert(!player.includes("$('"+id+"')"),id);
   // Commands to the engine leave the page in one place.
-  for(const [file,text] of [['panel.js',panel],['mode-view.js',view],['voice-editor.js',voice]]) assert(!/session\??\.control\(/.test(text),file);
+  for(const [file,text] of [['panel.js',panel],['mode-view.js',view],['voice-editor.js',voice],['ai-view.js',desk]]) assert(!/session\??\.control\(/.test(text),file);
   assert.equal(player.split('session.control(').length,2);
 });

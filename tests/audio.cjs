@@ -7,8 +7,8 @@ const sink=()=>{};
 function worklet(rate,bank,settings,callback) {
   let Processor;
   class AudioWorkletProcessor { port={postMessage:callback}; }
-  Function('sampleRate','registerProcessor','AudioWorkletProcessor',processorSource())(
-    rate,(_,ctor)=>{Processor=ctor;},AudioWorkletProcessor);
+  Function('sampleRate','registerProcessor','AudioWorkletProcessor','currentTime',processorSource())(
+    rate,(_,ctor)=>{Processor=ctor;},AudioWorkletProcessor,0);
   const node=new Processor({processorOptions:{config:settings,bank}});
   return {control:data=>node.port.onmessage({data}),render:(L,R)=>node.process([],[[L,R]])};
 }

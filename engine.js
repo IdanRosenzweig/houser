@@ -483,6 +483,17 @@ function makeVocoder(rate,waves) {
 // The engine turns the control panel's music into sound. `host` may seat
 // modes at the panel (modes.js). The engine itself knows none.
 function createEngine(rate, initial, report, bank, host=panel=>panel) {
+  // Time on the score, for engines that play one set together (jam.js).
+  // `tick` counts the sixteenths played since the engine began. A command can
+  // be given the tick it lands on, and engines that began with the same
+  // config and were given the same commands on the same ticks play the same
+  // notes. `kept` is the log of those commands, when one is asked for, and
+  // `due` the stamped ones still to come. `seek` is set while the engine
+  // catches up with a set that is already playing, `slew` is how many frames
+  // it still has to move to stand level with the others, and `quiet` is on
+  // while steps are taken without a sound.
+  let tick=0, kept=null, due=[], order=0, stamped=0, seek=null, slew=0, leap=0, quiet=false, heard=null;
+  const asked=initial, copy=value=>JSON.parse(JSON.stringify(value)); // a worklet has no structuredClone
   initial=vocalKey(initial);
   const names=['kick','clap','hats','perc','bass','chords','lead','pad','voice'];
   const singer=makeSinger(rate,bank,initial.stages?.vocals!==false), voice=singer.out;
@@ -562,7 +573,7 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
      name==='Rubber' && profile==='Tech' || name==='Pick' && profile==='Piano' ? 'FM' : name) :
     bus===5 || bus===6 ? (name==='Tines' ? 'Rhodes' : name==='Saw' || name==='Stab' && profile==='Tech' ? 'Unison' : name) : name;
   function leave(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false) {
-    if(catching || bus>5 || initial.audition) return;
+    if(catching || quiet || bus>5 || initial.audition) return;
     const k=(256-outgoing.left)/16;
     if(k>=8 && (bus===0 || bus>=4)) return;
     if(bus===0) lastKick=frame;
@@ -588,6 +599,7 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
   apply(initial,false);
   mix.set(target);
   function instrument(name,bus,level,pan=0,note=0,gate=1,lag=0,accent=1,slide=false,take) {
+    if(quiet) return;
     if(bus===8) return singer.hit(name,level,note,gate,lag,accent,stepFrames,current,take);
     if(bus===0) lastKick=frame;
     if(initial.audition) return; // Voice-only preview retains the sidechain clock.
@@ -669,8 +681,10 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
     // seconds; the build pulls it back so the drop lands dry.
     breakTarget=info.section==='Break'?.4:info.section==='Dub'?.25:build?.4*(1-(u-16)/15):0;
     plateTarget=info.section==='Break'?.74:info.section==='Dub'?.62:.52;
-    report(master ? {...info,elapsed:frame/rate,latency:master.latency/rate,meters:Array.from(meters),...stats(),...master.reduction()} :
-      {...info,elapsed:frame/rate,meters:Array.from(meters),...stats()});
+    if(kept) heard=info;
+    if(quiet) return;
+    report(master ? {...info,tick,elapsed:frame/rate,latency:master.latency/rate,meters:Array.from(meters),...stats(),...master.reduction()} :
+      {...info,tick,elapsed:frame/rate,meters:Array.from(meters),...stats()});
     meters.fill(0);
   }));
 
@@ -688,7 +702,87 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
     pcm[offset++]=n>>8;
     pcm[offset++]=n>>16;
   }
+  // The commands that make the music, without the ones that belong to this
+  // machine alone: its recorder and its own recordings.
+  function keep(m) {
+    const {take,sample,record,jam,...music}=m, names=Object.keys(music), before=kept.at(-1);
+    if(!names.length || names.join()==='mask' && music.mask===mask && tick) return;
+    // A fader on the move sends many commands between two steps.
+    if(names.join()==='live' && before?.tick===tick && Object.keys(before.m).join()==='live') Object.assign(before.m.live,copy(music.live));
+    else kept.push({tick,m:copy(music)});
+  }
+  // Playing together. The answers go out as {jam:...}.
+  //   keep                    keep the log from here, the first step
+  //   log                     answer {log:{config,entries}}: the set so far
+  //   stamp {m,lead,...}      land m `lead` steps from now, and answer
+  //                           {op:{n,tick,m,...}} for the others
+  //   op {n,tick,m}           land m on that tick. {late} if it has passed
+  //   join {entries}          begin silent, with the log of the set
+  //   anchor {tick,at}        that tick sounds at `at`, in seconds from the
+  //                           first frame. Catch up with it, then play and
+  //                           answer {seated:{config,...}}
+  //   shift                   seconds to move by, later when positive
+  function together(m) {
+    if(m.keep) kept??=[];
+    if(m.join) {
+      kept=copy(m.join.entries);
+      due=m.join.entries.map((entry,n)=>({...entry,n}));
+      seek={};
+    }
+    if(m.log) {
+      const entries=[...kept].map((entry,i)=>[entry,i]).sort(([a,i],[b,j])=>a.tick-b.tick || i-j).map(([entry])=>entry);
+      report({jam:{log:copy({config:asked,entries})}});
+    }
+    if(m.stamp) {
+      const {lead,...op}=m.stamp;
+      stamped=op.tick=Math.max(tick+Math.max(1,lead),stamped);
+      op.n=++order;
+      due.push(op);
+      kept.push({tick:op.tick,m:copy(op.m)});
+      report({jam:{op:copy(op)}});
+    }
+    if(m.op) {
+      if(!seek && m.op.tick<tick) report({jam:{late:m.op.tick,tick}});
+      else { due.push(m.op);kept?.push({tick:m.op.tick,m:copy(m.op.m)}); }
+    }
+    if(m.anchor && seek) Object.assign(seek,{tick:m.anchor.tick,at:m.anchor.at*rate});
+    if(m.shift) {
+      const by=m.shift*rate;
+      if(Math.abs(by)<rate*.15) slew=by;
+      else leap=by;
+    }
+  }
+  function step() {
+    while(due.length && due[0].tick<=tick) act(due.shift().m,true);
+    score.playStep();
+    if(outgoing) { outgoing.score.playStep(); if(--outgoing.left<=0) outgoing=null; }
+    tick++;
+  }
+  // Take the steps of the set up to now without a sound, a slice at a time so
+  // that the audio thread is never held up. True when it is level.
+  function catchUp(n) {
+    if(seek.at===undefined) return false;
+    quiet=true;
+    let left=64;
+    for(;left && (tick<seek.tick || !seek.placed || next<frame+n);left--) {
+      if(tick>=seek.tick && !seek.placed) { next=seek.at;seek.placed=true;continue; }
+      step();
+      if(seek.placed) next+=stepFrames;
+    }
+    quiet=false;
+    if(!left) return false;
+    seek=null;
+    gains();mix.set(target);dial=filter;
+    const now=score.state();
+    report({jam:{seated:{config:now.pending||now.config,revision:now.pendingId??now.revision,hold:now.hold,mask,filter:Math.round(filter*100),dj:heard?.dj||null}}});
+    return true;
+  }
   function control(m) {
+    if(m.jam) together(m.jam);
+    if(kept) keep(m);
+    act(m);
+  }
+  function act(m,onTime=false) {
     if('take' in m) bank.take=m.take;
     if(m.sample) {
       // Existing tails keep their original buffers. Switch on the next hit.
@@ -706,7 +800,8 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
       fx.clear();plate.clear();
       hall?.clear();tank?.clear();far?.clear();
       breakSend=0; lowL=lowR=0;
-      next=frame;
+      // A stamped command lands on a step, which is due where it was.
+      if(!onTime) next=frame;
       cutL=master?beforeL:lastL; cutR=master?beforeR:lastR; cut=cutTime;
       duck=1; lastKick=-rate;
       volumeL=volumeR=0;
@@ -1010,11 +1105,20 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
   }
   function render(left,right) {
     const n=left.length;
+    // A large move waits for the next block, between two steps.
+    if(leap && !seek) {
+      if(leap>0) next+=leap;
+      else { seek={tick,at:next+leap};clear(false);singer.clear();mix.fill(0); }
+      leap=slew=0;
+    }
+    if(seek && !catchUp(n)) { left.fill(0);right.fill(0);frame+=n;return; }
     for(let i=0;i<n;) {
       if(frame>=Math.round(next)) {
-        score.playStep();
-        if(outgoing) { outgoing.score.playStep(); if(--outgoing.left<=0) outgoing=null; }
-        next+=stepFrames;
+        step();
+        // Moved by up to 0.4% of a step at a time, which nobody can hear.
+        const by=slew && Math.max(-stepFrames*.004,Math.min(stepFrames*.004,slew));
+        slew-=by;
+        next+=stepFrames+by;
       }
       const until=Math.min(n,i+Math.max(1,Math.round(next)-frame));
       segment(left,right,i,until);
@@ -1042,6 +1146,9 @@ function installProcessor() {
       const {config,bank,opening}=options.processorOptions;
       this.engine=createHouser(sampleRate,config,data=>{
         if(data.pcm) return this.port.postMessage(data,[data.pcm.buffer]);
+        if(data.jam) return this.port.postMessage(data);
+        // Where the engine's first frame stands on the clock of the audio.
+        data.origin=this.origin;
         if(this.waiting && !data.restored) return;
         this.waiting=true;
         this.port.postMessage(data);
@@ -1053,6 +1160,10 @@ function installProcessor() {
       if(opening) this.engine.control(opening);
     }
     process(inputs,outputs) {
+      if(this.origin===undefined) {
+        this.origin=currentTime;
+        this.port.postMessage({jam:{origin:currentTime,latency:this.engine.latency/sampleRate}});
+      }
       this.engine.render(outputs[0][0],outputs[0][1]);
       return true;
     }
@@ -1060,7 +1171,7 @@ function installProcessor() {
   registerProcessor('houser',HouserProcessor);
 }
 function processorSource() {
-  return djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,drumPattern,makeScore,autoMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser].map(fn=>fn.toString()).join('\n')+
+  return djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,drumPattern,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser].map(fn=>fn.toString()).join('\n')+
     '\n('+installProcessor.toString()+')()';
 }
 // variants: also build the extra takes of hats, claps, shaker and congas that

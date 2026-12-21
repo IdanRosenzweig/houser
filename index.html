@@ -26,6 +26,8 @@
   <script defer src="takes.js"></script>
   <script defer src="score.js"></script>
   <script defer src="modes.js"></script>
+  <script defer src="ai.js"></script>
+  <script defer src="jam.js"></script>
   <script defer src="drums.js"></script>
   <script defer src="synth.js"></script>
   <script defer src="engine.js"></script>
@@ -34,6 +36,8 @@
   <script defer src="midi.js"></script>
   <script defer src="display.js"></script>
   <script defer src="composition.js"></script>
+  <script defer src="jam-view.js"></script>
+  <script defer src="ai-view.js"></script>
   <script defer src="voice-editor.js"></script>
   <script defer src="panel.js"></script>
   <script defer src="mode-view.js"></script>
@@ -107,11 +111,15 @@
     </div>
   </section>
   <aside id="jam" class="panel" aria-labelledby="jamHeading">
-    <h2 id="jamHeading"><i data-icon="jam"></i>Jam <b class="soon">Soon</b></h2>
-    <p>Connect this Houser to other Houser instances and play together, in sync.</p>
-    <ol id="jamSeats" aria-hidden="true"><li>This Houser</li><li class="open">Open seat</li><li class="open">Open seat</li></ol>
-    <button id="jamStart" disabled>Start a jam</button>
-    <small>Not available yet. Nothing connects.</small>
+    <h2 id="jamHeading"><i data-icon="jam"></i>Jam</h2>
+    <p id="jamAbout">Play one set together with other Housers. Everyone hears the same music, in sync, and anyone can operate it.</p>
+    <ol id="jamSeats" hidden aria-label="Who is in the jam"></ol>
+    <p id="jamLine" role="status"></p>
+    <div id="jamButtons">
+      <button id="jamStart">Start a jam</button>
+      <button id="jamJoin">Join a jam</button>
+      <button id="jamLeave" hidden>Leave</button>
+    </div>
   </aside>
   </div>
   <section class="panel setStrip" aria-label="Mode">
@@ -119,7 +127,7 @@
       <span>Mode</span>
       <button id="manualDJ" aria-pressed="true" title="You operate the control panel">Manual</button>
       <button id="autoDJ" aria-pressed="false" aria-controls="djModes djQueue djInterval djActions" title="An algorithm operates the control panel and mixes between styles every 30 seconds to 3 minutes">Auto</button>
-      <button id="aiDJ" aria-pressed="false" aria-disabled="true" aria-describedby="aiSoon" title="Coming soon: an AI you connect operates the control panel, deciding what to play, when to switch and how to keep the set varied">AI<b id="aiSoon" class="soon">Soon</b></button>
+      <button id="aiDJ" aria-pressed="false" aria-controls="aiDesk" title="An AI you connect operates the control panel: it decides what to play and how, and follows what you tell it">AI</button>
     </div>
     <div id="djModes" hidden role="group" aria-label="Auto style" aria-describedby="djAbout"></div>
     <p id="djAbout" hidden></p>
@@ -143,6 +151,26 @@
     <div id="djActions" hidden>
       <button id="djShuffle" disabled aria-label="Shuffle queue" title="Shuffle queue"><i data-icon="shuffle"></i></button>
       <button id="djSkip" disabled aria-label="Mix next style" title="Mix in the next style over four bars"><i data-icon="next"></i><span>Mix next</span></button>
+    </div>
+    <div id="aiDesk" hidden>
+      <div id="aiHead">
+        <span id="aiStatus" role="status"></span>
+        <button id="aiRetry" hidden>Retry</button>
+        <button id="aiLink" title="Choose the AI and how Houser reaches it"><i data-icon="pencil"></i><span>Connect an AI</span></button>
+      </div>
+      <form id="aiTalk">
+        <textarea id="aiBrief" rows="2" maxlength="2000" aria-label="Tell the AI what to play" placeholder="Tell the AI what to play: a hard party for twenty minutes, then slow down to the beach, without many drops…"></textarea>
+        <button id="aiSend" class="primary" title="Send your brief to the AI (Enter)">Send</button>
+      </form>
+      <div id="aiSet">
+        <h3>Set list</h3>
+        <ol id="aiQueue" aria-label="What the AI is playing and what it has lined up"></ol>
+        <button id="aiSkip" disabled title="Mix in the AI's next track over four bars"><i data-icon="next"></i><span>Mix next</span></button>
+      </div>
+      <div id="aiTalkLog">
+        <h3>Log</h3>
+        <ol id="aiLog" aria-label="What you asked and what the AI did" aria-live="polite"></ol>
+      </div>
     </div>
   </section>
   <section id="controlPanel" aria-labelledby="panelHeading">
@@ -397,7 +425,8 @@
   <p>To try a kind at once, choose it while the music plays and press Drop now. Build up gives you eight bars of tension first. Changing anything in the box switches Auto to Manual.</p>
   <h3>The control panel and the modes</h3>
   <p>Everything under Control panel makes the music: the vocals, the styles, the mixer, the drums, Remix, the sound sliders, the drops and the live cues, with tempo, key and instruments in Settings. A mode decides who operates it, and makes no music of its own.</p>
-  <p>In Manual you operate the panel. In Auto an algorithm does, mixing from style to style, and you can watch the controls move. AI is coming soon and cannot be chosen yet: an AI you connect will operate the same panel. Anything a mode does you can do by hand. All 12 styles are on the panel, and with Mix chosen beside Styles a style you pick comes in under the one playing, as it does in Auto. With Cut it starts on the next bar. Length, under Custom, is how long you plan to stay on a track. Left Open, a track takes its time and its first drop comes at bar 33 to 49. Set to about a minute, the drop moves up to bar 25 and the track ends on it. Half a minute is a groove and its hook, with no room for a drop. It counts from a track's first bar, on Play or when a style is mixed in, and it is the same thing as Auto's pace.</p>
+  <p>In Manual you operate the panel. In Auto an algorithm does, mixing from style to style, and you can watch the controls move. In AI a model you connect does: it chooses each track and how it is set up. Anything a mode does you can do by hand. All 12 styles are on the panel, and with Mix chosen beside Styles a style you pick comes in under the one playing, as it does in Auto. With Cut it starts on the next bar. Length, under Custom, is how long you plan to stay on a track. Left Open, a track takes its time and its first drop comes at bar 33 to 49. Set to about a minute, the drop moves up to bar 25 and the track ends on it. Half a minute is a groove and its hook, with no room for a drop. It counts from a track's first bar, on Play or when a style is mixed in, and it is the same thing as Auto's pace.</p>
+  <p>To use AI, choose it in Mode and say where the model is: Claude with your Anthropic API key, a model on this computer in Ollama or LM Studio, or any server that speaks the OpenAI chat format. Test checks the connection. The page calls the model directly, and the key stays in this tab unless you ask Houser to remember it. Then write what you want, such as a hard party followed by a slow beach hour without many drops, and press Send. You can send a new brief at any time. The set list shows what is playing and what is lined up, with the model's reasons, and the log keeps what you asked and what it did. If the model is slow or away, the playing track runs on until it answers.</p>
   <h3>Mix a longer set</h3>
   <p>Choose Auto and pick a set. A set is a style of DJ set: which of the 12 styles it visits, how fast, and how each one is dressed. The line beside the Mode selector describes the set you chose.</p>
   <ul class="sets">
@@ -428,7 +457,52 @@
   <h3>Keep a take</h3>
   <p>Record captures your live moves before monitor volume and mute. Export → Timed track renders a WAV in seconds and follows the Auto DJ queue from a fresh start. Performance, Loop and multitrack MIDI stay in one style. Download before closing the dialog.</p>
   <h3>Coming soon</h3>
-  <p>Jam, in the box beside the player, will connect this Houser to other Houser instances and keep them in sync. It is separate from the styles and the DJ modes. The box is a preview for now, and nothing connects.</p>
+  <p>Jam, in the box beside the player, lets several people play one set, each on their own Houser. Everyone hears the same music in sync. Press Start a jam and send someone the invite, or press Join a jam and paste the one you were sent. The host starts and stops the set and chooses what each person operates. No sound is sent, so your own voice takes and imported samples are heard only by you.</p>
+</dialog>
+<dialog id="jamDialog" aria-labelledby="jamTitle">
+  <form method="dialog" onsubmit="return false">
+    <div class="line"><h2 id="jamTitle">Invite someone</h2><button type="button" class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <div id="jamHosting">
+      <div id="jamRoom" hidden>
+        <p>Ask them to open Houser at <b id="jamRoomAt"></b>, choose <b>Join a jam</b> and type this code:</p>
+        <output id="jamRoomCode"></output>
+      </div>
+      <details id="jamByHand">
+        <summary>Invite by message</summary>
+        <label class="full">1. Send this invite to one person<textarea id="jamInvite" rows="3" readonly></textarea></label>
+        <button type="button" id="jamCopyInvite">Copy invite</button>
+        <label class="full">2. Paste the reply they send back<textarea id="jamReplyIn" rows="3" spellcheck="false"></textarea></label>
+        <button type="button" id="jamLetIn" class="primary">Let them in</button>
+      </details>
+    </div>
+    <div id="jamJoining" hidden>
+      <label class="full"><span id="jamCodeLabel">The invite the host sent you</span><textarea id="jamCodeIn" rows="3" spellcheck="false" autocapitalize="off"></textarea></label>
+      <button type="button" id="jamEnter" class="primary">Join</button>
+      <div id="jamReplyStep" hidden>
+        <label class="full">Send this reply back to the host. You are in when they paste it.<textarea id="jamReply" rows="3" readonly></textarea></label>
+        <button type="button" id="jamCopyReply">Copy reply</button>
+      </div>
+    </div>
+    <label class="full">Your name in the jam<input id="jamName" maxlength="24" autocomplete="off" placeholder="Shown to the others"></label>
+    <p id="jamNote" role="status"></p>
+    <small>Invites and replies hold your network address, so send them only to people you are playing with. To find that address your browser asks a public server run by Google. No sound is sent.</small>
+  </form>
+</dialog>
+<dialog id="aiConnect" aria-labelledby="aiConnectHeading">
+  <form method="dialog">
+    <div class="line"><h2 id="aiConnectHeading">Connect an AI</h2><button type="button" class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <p>The AI chooses each track and how it is set up. Houser sends it your brief and the list of tracks played, straight from this page, and nothing else.</p>
+    <div class="fields">
+      <label>Where<select id="aiProvider"></select></label>
+      <label>Model<input id="aiModel" list="aiModels" autocomplete="off" autocapitalize="off" spellcheck="false"><datalist id="aiModels"></datalist></label>
+      <label class="full">Address<input id="aiEndpoint" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/v1"></label>
+      <label class="full" id="aiKeyField">API key<input id="aiKey" type="password" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <label id="aiRememberField"><input type="checkbox" id="aiRemember">Remember the key on this device</label>
+    <p id="aiAbout"></p>
+    <p id="aiProblem" role="status"></p>
+    <div class="line"><button type="button" id="aiTest">Test</button><button class="primary" id="aiSave" value="save">Connect</button></div>
+  </form>
 </dialog>
 <dialog id="export">
   <form method="dialog">

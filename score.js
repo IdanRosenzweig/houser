@@ -1503,7 +1503,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
   }
   // What a mode may read of the panel, and the seat it takes to be called on
   // each bar line. Whatever it then does goes through control().
-  const state=()=>({config:s,pending:pending?.config,hold,revision,looping:!!loopBars});
+  const state=()=>({config:s,pending:pending?.config,pendingId:pending?.id,hold,revision,looping:!!loopBars});
   // The config a change would land as: with a recorded singer the song takes
   // the key of the vocal.
   const resolve=config=>K?vocalKey({...config,stages:initial.stages}):config;

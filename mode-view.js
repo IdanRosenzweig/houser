@@ -3,8 +3,9 @@
 // The modes as the page shows them: who operates the control panel.
 // Manual is a person. Auto is the algorithm in modes.js, which runs beside
 // the engine; this file starts and stops it, edits its plan, and draws its
-// queue and countdown. AI is announced and nothing more: its button stays
-// focusable so the title can be read, and nothing is wired to it.
+// queue and countdown. AI is a model a person connects, which chooses the
+// tracks; ai-view.js is its part of the page, and this file seats it and
+// unseats it as it does Auto.
 //
 // A mode reaches the page's panel (panel.js) only through what the panel
 // offers a mode: its parameters to read, move() and setLength() to set
@@ -26,6 +27,9 @@ function modeView(panel) {
   let dj={mode:Object.hasOwn(djModes,savedMode)?savedMode:'Journey',
     interval:savedPace||90};
   const plan=()=>auto?dj:null;
+  const ai=aiView(panel);
+  // `remote`: in a jam, the AI of someone else is at the panel.
+  let remote=false;
 
   function change(action) {
     const opening=action.enabled || !!action.mode;
@@ -65,6 +69,22 @@ function modeView(panel) {
   // A person touched the panel, so it is theirs.
   function takeOver() {
     if(auto) change({enabled:false});
+    if(ai.on) { ai.leave();update(); }
+    if(remote) { remote=false;send({ai:null});update(); }
+  }
+  // In a jam, someone else seated a mode or took the panel back. The engine
+  // has its command, and here the page follows.
+  function follow(m) {
+    if('dj' in m) {
+      auto=!!m.dj;
+      if(auto) { ai.drop();remote=false;dj={...dj,...m.dj}; }
+    }
+    if('ai' in m) {
+      ai.drop();
+      remote=!!m.ai;
+      if(remote) auto=false;
+    }
+    skipPending=false;
   }
   // A command on its way to the engine. A change of track or a hold
   // overrides a mix that was asked for and has not begun.
@@ -76,8 +96,9 @@ function modeView(panel) {
   function heard(data,moved) {
     if(data.dj?.mixing || data.restored) skipPending=false;
     if(moved && auto && data.dj) dj=data.dj;
+    ai.heard(data);
   }
-  function stopped() { skipPending=false; }
+  function stopped() { skipPending=false;ai.stopped(); }
 
   for(const [mode,{description}] of Object.entries(djModes)) {
     const button=document.createElement('button');
@@ -87,7 +108,13 @@ function modeView(panel) {
     button.onclick=()=>{if(button.getAttribute('aria-pressed')!=='true') change({mode});};
     styles.append(button);
   }
-  toggle.onclick=()=>{if(!auto) change({enabled:true});};
+  toggle.onclick=()=>{if(!auto) { takeOver();change({enabled:true}); }};
+  $('aiDJ').onclick=()=>{
+    if(ai.on) return;
+    takeOver();
+    ai.enter();
+    refresh();
+  };
   manual.onclick=()=>takeOver();
   pace.onchange=()=>change({interval:Number(pace.value)});
   next.onchange=()=>change({next:next.value});
@@ -99,14 +126,16 @@ function modeView(panel) {
   let previousBase, previousMode, previousQueue=[], operated;
   function show(state) {
     const {enabled,mode,interval,beatsLeft,bpm,hold,mixing,playing,busy,base}=state;
+    const seated=enabled?'Auto':ai.on||remote?'AI':'';
     press(toggle,enabled);
-    press(manual,!enabled);
-    manual.title=enabled?'Take over the control panel and stay with this style':'You operate the control panel';
-    toggle.disabled=manual.disabled=busy;
-    if(operated!==enabled) {
-      operated=enabled;
-      $('operator').textContent=enabled?'Auto is at the controls. Touch any control to take over.':'You are at the controls.';
-      $('controlPanel').classList.toggle('auto',enabled);
+    press($('aiDJ'),ai.on||remote);
+    press(manual,!seated);
+    manual.title=seated?'Take over the control panel and stay with this style':'You operate the control panel';
+    toggle.disabled=manual.disabled=$('aiDJ').disabled=busy;
+    if(operated!==seated) {
+      operated=seated;
+      $('operator').textContent=seated?seated+' is at the controls. Touch any control to take over.':'You are at the controls.';
+      $('controlPanel').classList.toggle('auto',!!seated);
     }
     styles.hidden=about.hidden=pace.hidden=queue.hidden=$('djActions').hidden=!enabled;
     for(const button of styles.children) {
@@ -137,6 +166,7 @@ function modeView(panel) {
   // Once a beat. `current` is what is sounding, or the panel when stopped.
   function draw(current) {
     const settings=panel.settings, {pending,holding}=panel.cues;
+    ai.draw(current);
     if(!auto) return show({enabled:false,busy:busy||pending});
     if(!dj.queue || dj.base!==settings.base) {
       dj=planSet(panel.resolved(),{},{mode:dj.mode,interval:dj.interval});
@@ -149,7 +179,9 @@ function modeView(panel) {
       beatsLeft:skipPending?16:synced?live.beatsLeft:4*setBars(settings.bpm,dj.interval)});
   }
 
-  const view={get auto() { return auto; },plan,takeOver,sent,heard,stopped,draw};
+  // `auto`: a mode operates the panel, Auto or the AI. opening: what the
+  // engine is started with for the mode, beside the panel's own commands.
+  const view={get auto() { return auto || ai.on || remote; },plan,opening:()=>({dj:plan(),...ai.opening()}),takeOver,follow,sent,heard,stopped,draw};
   panel.seat(view);
   // Older sessions could have a custom mix or an instrumental opening,
   // even with a named style active. Normalize both before the first Play.

@@ -208,6 +208,23 @@ function controlPanel() {
     const bars=trackBars(config);
     return {mask:mask(),filter,...(bars && {trackBars:bars})};
   }
+  // The panel is shared (jam.js). claim: a number for the next change,
+  // whoever made it. follow: take on what was agreed, with `m` the commands
+  // of others that led there, for the cues. True when a control has moved.
+  function claim() { return ++revision; }
+  function follow(state,m) {
+    const {manualSeed,seed,...config}=state.config, before=JSON.stringify([settings,filter,mutedParts,solos]);
+    session.seed=seed;session.manualSeed=!!manualSeed;
+    settings=clone({...config,seed:manualSeed?seed:null});
+    filter=state.filter;[mutedParts,solos]=state.parts;revision=state.revision;
+    if(m.change?.restart) pending=true;
+    if(m.change?.restart || m.move || m.jump || m.back || m.hardNext) holding=queued=false,jump='';
+    if('hold' in m) { holding=m.hold;if(holding) queued=false,jump=''; }
+    if(m.move) queued=true;
+    if(m.jump) jump=m.jump;
+    sang(state.config);
+    return JSON.stringify([settings,filter,mutedParts,solos])!==before;
+  }
   function stopped() { revision=0;pending=holding=queued=false;jump=''; }
 
   // -- Styles --------------------------------------------------------------
@@ -283,7 +300,7 @@ function controlPanel() {
       press(solo,!!(solos&(1<<i)));
       strip.classList.toggle('inactive',!(active&(1<<i)));
     });
-    send({mask:active});
+    send({mask:active,parts:[mutedParts,solos]});
     if(deckView==='composition') chart.setMix(active,settings.mix);
   }
   for(const [id,label] of Object.entries(macros)) {
@@ -528,8 +545,9 @@ function controlPanel() {
     get settings() { return settings; },
     get filter() { return filter; },
     get hooks() { return hooks; },
+    get parts() { return [mutedParts,solos]; },
     get cues() { return {revision,pending,holding,queued,jump}; },
-    mask,seed,resolved,save,touch,configure,seat,move,setLength,trackBars,heard,opening,stopped,draw,sync
+    mask,seed,resolved,save,touch,configure,seat,move,setLength,trackBars,heard,opening,stopped,claim,follow,draw,sync
   };
   const vocals=panel.vocals=vocalEditor(panel);
   return panel;

@@ -375,40 +375,22 @@ test('the audio engine plays the reported tempo glide to within one sample',()=>
   assert.equal(engine.stats().dropped,0);
 });
 
-test('the DJ selector offers Manual, Auto and an AI mode that is only announced',()=>{
+test('the DJ selector offers Manual, Auto and AI, and the page starts in Manual',()=>{
   const fs=require('node:fs'), path=require('node:path');
   const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
   const page=read('index.html');
   const group=page.slice(page.indexOf('<div id="djDrive"'),page.indexOf('<div id="djModes"'));
   const buttons=[...group.matchAll(/<button id="(\w+)"([^>]*)>/g)].map(([,id,rest])=>({id,rest}));
   assert.deepEqual(buttons.map(button=>button.id),['manualDJ','autoDJ','aiDJ']);
-  // Manual is where the page starts, and AI can be read but not chosen.
   assert.match(buttons[0].rest,/aria-pressed="true"/);
   assert.match(buttons[1].rest,/aria-pressed="false"/);
-  assert.match(buttons[2].rest,/aria-disabled="true"/);
   assert.match(buttons[2].rest,/aria-pressed="false"/);
-  assert.match(group,/<b id="aiSoon" class="soon">Soon<\/b>/);
-  // Nothing is wired to the AI button, and no setting stores it.
-  for(const file of ['mode-view.js','panel.js','player.js','dj.js']) assert(!read(file).includes('aiDJ'),file);
-});
-
-test('Jam is previewed in its own box beside the deck, and nothing is built behind it',()=>{
-  const fs=require('node:fs'), path=require('node:path');
-  const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
-  const page=read('index.html');
-  // The deck and the Jam box share one row, and Jam is not in the header.
-  const top=page.slice(page.indexOf('<div class="top">'),page.indexOf('<section class="panel setStrip"'));
-  assert(top.indexOf('<section class="deck"')>0 && top.indexOf('<section class="deck"')<top.indexOf('<aside id="jam"'));
-  assert(!/jam/i.test(page.slice(page.indexOf('<header'),page.indexOf('</header>'))));
-  const box=top.slice(top.indexOf('<aside id="jam"'),top.indexOf('</aside>'));
-  assert.match(box,/<b class="soon">Soon<\/b>/);
-  assert.match(box,/Not available yet/);
-  // Its one control cannot be used.
-  assert.deepEqual(box.match(/<(button|input|select|a)\b[^>]*>/g),['<button id="jamStart" disabled>']);
-  // It is neither a DJ mode nor a style.
-  const strip=page.slice(page.indexOf('<div id="djDrive"'),page.indexOf('<div id="djModes"'));
-  assert(!/jam/i.test(strip));
-  for(const file of ['presets.js','dj.js','mode-view.js','panel.js','score.js','engine.js','player.js']) assert(!/\bjam/i.test(read(file)),file);
-  // No script opens a connection.
-  for(const file of ['player.js','panel.js','mode-view.js','dj.js','engine.js']) assert(!/WebSocket|RTCPeerConnection|BroadcastChannel|EventSource/.test(read(file)),file);
+  // AI can be chosen, and its desk is on the page: a connection, a brief, a set list and a log.
+  assert(!/aria-disabled|class="soon"/.test(group));
+  for(const id of ['aiDesk','aiLink','aiStatus','aiBrief','aiSend','aiQueue','aiSkip','aiLog','aiConnect','aiProvider','aiModel','aiEndpoint','aiKey','aiTest']) {
+    assert(page.includes(' id="'+id+'"'),id);
+  }
+  // The page does not start in AI: a reload never asks a model by itself.
+  assert(!/setItem\(storage\+'-ai-on'|readSetting\(storage\+'-ai-on'/.test(read('ai-view.js')+read('mode-view.js')));
+  assert.match(read('ai-view.js'),/let on=false/);
 });

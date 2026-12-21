@@ -77,7 +77,7 @@ test('the worklet source alone plays an Auto DJ set with every switch on',()=>{
   const posts=[];
   class AudioWorkletProcessor { port={postMessage(data) { posts.push(data); }}; }
   const rate=16000;
-  Function('sampleRate','registerProcessor','AudioWorkletProcessor',processorSource())(rate,(_,ctor)=>{Processor=ctor;},AudioWorkletProcessor);
+  Function('sampleRate','registerProcessor','AudioWorkletProcessor','currentTime',processorSource())(rate,(_,ctor)=>{Processor=ctor;},AudioWorkletProcessor,0);
   const core=require('../tools/core.cjs');
   for(const name of ['Deep House','Tech House']) {
     const config={...configuration(name),seed:71,stages:stages(stageNames)};
@@ -99,7 +99,7 @@ test('a live engine that opens with Auto\'s plan keeps its first track to the pa
   const posts=[];
   class AudioWorkletProcessor { port={postMessage(data) { posts.push(data); }}; }
   const rate=8000, core=require('../tools/core.cjs');
-  Function('sampleRate','registerProcessor','AudioWorkletProcessor',processorSource())(rate,(_,ctor)=>{Processor=ctor;},AudioWorkletProcessor);
+  Function('sampleRate','registerProcessor','AudioWorkletProcessor','currentTime',processorSource())(rate,(_,ctor)=>{Processor=ctor;},AudioWorkletProcessor,0);
   const config={...configuration('Deep House'),seed:25,stages:stages(stageNames)}, bars=core.setBars(config.bpm,30);
   assert.equal(bars,16);
   const node=new Processor({processorOptions:{config,bank:core.makeBank(rate,core.studioBank(config),true),
