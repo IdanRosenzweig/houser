@@ -73,18 +73,44 @@ Suppose the outgoing track A has our 32-bar exit, bars 129–160. The incoming t
 
 Try starting B one bar late. Both beat grids can still line up perfectly while the bass exchange misses its moment. Try starting B eight bars late. Loop bars 129–136 of A once more before continuing, so its bass will end at the right moment. Avoid accidentally looping A's last bass phrase unless you want an overlap. [DJ.Studio's set guide](https://dj.studio/blog/make-a-dj-set) describes a bass EQ swap and other transition options.
 
+## How each style is built
+
+Houser used to arrange every style with the same few forms, so two styles could play the same parts in the same bars. Now each has a plan of its own (`plans` in [presets.js](../presets.js)): what it opens with, where it drops, which parts leave between drops and what the singer does. A seed picks one of three forms.
+
+These are this project's choices. They follow from what each style is [made of](styles.md#what-each-style-in-houser-is-made-of). The early drops and two-bar loops of the club styles also draw on [two records mapped bar by bar](styles.md#two-records-mapped-bar-by-bar).
+
+| Style | Opens with | First drop, bar | What sets it apart |
+| --- | --- | --- | --- |
+| Deep House | Drums and bass, one layer every two bars | 33 or 41 | The hats play on through the breakdown. A dub stretch of drums and bass |
+| Piano House | Piano and singer without drums, or the whole band at once | 25 or 33 | Piano and voice alone in the breakdown. The hook runs over the silent beat |
+| Afro House | Hand drums | 33 or 41 | The hand drums never leave, also in the breakdown. Long stretches of drums and bass |
+| Garage | The whole band, or no stabs yet | 17 or 25 | Two-bar loop. The stabs leave for whole phrases and the organ bass talks to the singer |
+| Acid House | The 303 almost alone | 33 or 41 | Two-bar loop. The line never stops. Drums come and go around it |
+| Tech House | Kick and hats | 17 or 25 | Two-bar loop, short breakdowns, off-beat vocal lines |
+| Relaxing Beach | Keys and pads, no drums | 33 or 41 | The beat rests for four bars between hooks. Soft drops of eight bars |
+| Beach | The mallet tune | 25 or 33 | The tune takes the drop after one line of the hook. The bass leaves in the dub |
+| Hard Beach | Percussion | 17 or 25 | Two-bar loop. Percussion stops for the last bar of a phrase and returns. Passages of drums only |
+| Relaxing Party | Bass and electric piano | 33 or 41 | The singer's verses, with a beat that thins out under them. Drops of eight bars |
+| Party | The hook with the whole band, or piano and singer | 25 or 33 | The hook opens the track. Lead and singer take turns in the drop |
+| Hard Party | Drums, with the bass riff close behind | 17 or 25 | Two-bar loop, drops close together, a line of voice here and there |
+
+Counted bar by bar over kick, clap, hats, bass, chords and lead, two styles now differ in 35% of their bars on average, against 21% before. Of the 66 pairs of styles, 11 had tracks that were nearly the same shape. Now none do. [tests/record.cjs](../tests/record.cjs) holds that.
+
+All of them keep one silent beat before a drop. A track that Auto leaves early takes a shorter way to its drop, and no breakdown starts that has no time left for one. Choosing another **Arrangement** in Settings than the style's own brings the shared forms back.
+
 ## Follow three drops in Houser
 
-Choose Deep House, set seed **25**, then turn on Auto DJ in **Journey** at **~60 sec**. Use the default mix and automatic singer. Press Play or export a **184.40 second** timed WAV. At this pace each track is 32 bars and ends on its drop. Listen first with Composition open to follow the parts, then switch to Spectrum and watch what happens below 100 Hz as each kick returns.
+Choose Deep House, set seed **25**, then turn on Auto DJ in **Journey** at **~60 sec**. Use the default mix and automatic singer. Press Play or export a **185.60 second** timed WAV. At this pace each track is 32 bars and ends on its drop. Listen first with Composition open to follow the parts, then switch to Spectrum and watch what happens below 100 Hz as each kick returns.
 
 | Time | Listen for |
 | --- | --- |
-| 0:31–0:47 | Deep House loses its kick and bass. A sung reply hangs over the chords, then a snare roll accelerates. The last beat leaves space. |
-| 0:47 | The kick lands first. The bass root follows just behind it. The lead and vocal wait while the drums establish the new weight. |
+| 0:00–0:31 | Deep House puts its layers in one at a time. At 0:15 the chords drop back and leave drums and bass. |
+| 0:31–0:47 | The kick and bass leave. The hats keep going under the chords, then a roll climbs. The last beat leaves space. |
+| 0:47 | The whole band lands together, with the riff on top. |
 | 1:03–1:19 | Piano House arrives as drums without a kick while the tempo climbs from 122 to 125 BPM. Its kick and bass enter at 1:19 with a different hook. |
-| 1:42–1:49 | Notes climb through the current chord during the build. Compare the pitched movement with the first roll. The second drop lands at 1:49. |
-| 2:05 | Tech House takes over at 129 BPM. Follow the shorter vocal replies against the hats. |
-| 2:42–2:49 | The last few snare strokes double in speed, the stereo image narrows and the room goes quiet for a beat. Listen for the width to reopen on the third drop. |
+| 1:34–1:49 | Piano and singer have the breakdown to themselves. The hook carries on alone over the silent beat, and the second drop lands at 1:49. |
+| 2:05 | Acid House takes over at 126 BPM. Follow the bass line. It never stops, in the breakdown either. |
+| 2:43–2:50 | The filter on that line opens through the build. The third drop at 2:50 is the drums coming back under it. |
 
 To hear the difference between developing a groove and changing tracks, play the same opening again with Auto DJ off. At 1:03 the original instruments keep playing. Over a longer set in one style, the score moves the breakdown and rotates among a drum roll, interlocking congas and climbing chord tones. Try **Hold** to stay with a groove, then **Break** in Live cues (<kbd>D</kbd>) to place the next breakdown yourself.
 

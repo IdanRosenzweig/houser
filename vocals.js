@@ -277,7 +277,46 @@ function vocalCuts(id) {
     return [at,(to-at)/100,heard.length>3?30+heard[heard.length>>1]/4:0];
   });
 }
+// The "record" stage: a style's own scripts (plans, presets.js), for the
+// phrasing the style comes with. null where it keeps the shared ones.
+function recordScript(s,c,long) {
+  if(s.delivery!==presets[s.base]?.delivery) return null;
+  const quiet=c.section==='Break' || c.section==='Build';
+  const name=c.section==='Groove' && c.mixin?'Mixed':c.starting || (c.entry && plans[s.base].say.Entry?'Entry':quiet?c.long?'Break':'Break4':
+    c.section==='Drop' && c.run%2?'Drop2':c.section);
+  return c.plan.say[name]?.[long?1:0]||null;
+}
+// The "cuts" stage: the same scripts with the cut syllables kept as an accent.
+// At most one riff of them in a phrase, and a last word is thrown to the echo
+// once instead of being struck again. The bars they leave are sung in the
+// styles that were mostly cuts, and left to the band in the others.
+function vocalAccents(s,c,long) {
+  const cuts=s.delivery==='Chops', way=c.turn+(c.groove&1);
+  const pick=(...list)=>list[way%list.length];
+  switch(c.section) {
+    case 'Groove':
+      if(c.mixin) return '.......t';
+      if(c.opening) return '....H..t';
+      return cuts?pick('....c...','....H..t'):long?pick('....H...','..R....t'):pick('....H..t','V.V.H...');
+    case 'Hook':
+      if(c.repeat%4===3) return cuts?'...c....':'.......t';
+      return cuts?pick('H.a.HR.c','H..RH.c.'):long?pick('H...R..t','V..aH...','R...V..c'):pick('HaR.HaVt','VVVVHaR.','VVR.HaVV','H.VVRaVt');
+    case 'Response': return cuts?pick('R.a.V..c','V..R....'):long?'V...R...':pick('VVRaV.V.','R.VVRaVt');
+    case 'Dub': return cuts?'....c...':'....t...';
+    case 'Lift': return cuts?pick('H.R.H..c','HR..H.R.'):long?pick('H...R..c','R...H..t'):pick('HaR.HaRt','HcR.H.V.');
+    case 'Drop':
+      if(c.shape==='Fake-out' && !c.run) return cuts?'.H..a.RH':long?'.H...R..':'.HaR.HaV';
+      if(cuts) return c.run%2?'H.R.H..c':'.c.aH.R.';
+      if(c.run%2) return long?'R...H..c':c.groove&1?'VVVVHaR.':'VVR.HaVV';
+      if(c.gapped) return long?'H..aR...':'HaR.HaVt';
+      if(long) return '.cH..aR.';
+      return ['Anthem','Slam','Half-time'].includes(c.shape)?'.cHaR.Ha':'..HaRcH.';
+  }
+  return null;
+}
 function vocalScript(s,c,long) {
+  if(c.plan) { const script=recordScript(s,c,long); if(script) return script; }
+  if(s.stages?.cuts!==false && s.delivery!=='Sparse') { const script=vocalAccents(s,c,long); if(script) return script; }
   const cuts=s.delivery==='Chops', sparse=s.delivery==='Sparse', way=c.turn+(c.groove&1);
   const pick=(...list)=>list[way%list.length];
   switch(c.section) {
@@ -395,7 +434,7 @@ function vocalSong(s,c,state) {
     const room=next<0?(8-b)*16+4:(next-b)*16+(script[next]==='H'?H.offset:5);
     if(letter==='H') {
       // A second statement in the phrase may be the singer's other take.
-      const other=set.call.find(id=>id!==hook);
+      const other=c.plan?.loop?null:set.call.find(id=>id!==hook);
       const id=other && script.indexOf('H')<b && reach(other)<=room && map[other].offset>=busy?other:hook;
       if(map[id].offset>=busy) return id;
       return map[hook].offset+1>=busy?hook:null;
@@ -435,8 +474,11 @@ function vocalSong(s,c,state) {
     // sung in a build: a syllable repeated faster each bar was tried here and
     // was taken out, as too much voice before a drop.
     const short=[...set.answer,...set.tag].filter(id=>map[id].steps<14 && (marks[id]?.[0]??9)<12);
-    const id=c.gapped && short.length && ctl.lines!=='Hook'?short[roll(c.groove+17,short.length)]:hook, last=marks[id]?.[0]??0;
-    const start=(c.gapped && id!==hook?60:64)-last;
+    // In some styles the hook itself is sung over the silence, on its own, and
+    // starts again with the band.
+    const alone=c.plan?.alone && H.offset+63.5>=H.steps;
+    const id=!alone && c.gapped && short.length && ctl.lines!=='Hook'?short[roll(c.groove+17,short.length)]:hook, last=marks[id]?.[0]??0;
+    const start=alone?Math.min(64-last,63.5+H.offset-H.steps):(c.gapped && id!==hook?60:64)-last;
     const bar=4+Math.floor(start/16), at=((start%16)+16)%16;
     if(c.b===bar && busy<=at+.5) {
       const room=c.gapped && id!==hook?64+H.offset-.4-start:Infinity;
@@ -445,7 +487,7 @@ function vocalSong(s,c,state) {
     const pull=c.b===bar && at>=5?at:c.b===bar-1 && at<5?16+at:0;
     if(pull) slice(id,0,Math.max(0,pull-6),Math.min(6,pull),.3,{back:true,send:.6});
   } else if('HRVT'.includes(letter)) {
-    const id=line(letter,c.b,script);
+    const id=line(letter,c.b,script)||(c.plan && letter==='V'?line('R',c.b,script):null);
     if(id) {
       const main=id===hook || set.call.includes(id), full=peak || c.section==='Hook';
       const after=script[c.b+1], open=!after || '.a'.includes(after);
@@ -453,7 +495,7 @@ function vocalSong(s,c,state) {
         {...(full && main?{double:true}:null),...(main && set.harmonize?{lead:true}:null),...(c.opening && c.b<4?{thin:true}:null)});
     }
     // The second time round the cut-up riff plays on under the hook.
-    if(letter==='H' && peak && c.bigger && !sparse) for(const [k,q] of [7,10,14].entries()) if(q>H.offset+4)
+    if(letter==='H' && peak && c.bigger && !sparse && s.stages?.cuts===false) for(const [k,q] of [7,10,14].entries()) if(q>H.offset+4)
       slice(hook,(k+c.groove)%syllables.length,q,1.5,.11,{way:[0,1,0][k],pan:k%2?.75:-.75,send:.4});
   } else if(letter==='S') {
     // After a word that landed on the downbeat the slices wait for beat 3.
@@ -463,6 +505,13 @@ function vocalSong(s,c,state) {
   } else if(letter==='c') {
     // A riff of four bars: a call, an answer, the call with other syllables,
     // and an answer that climbs. Its rhythm belongs to the groove.
+    if(s.stages?.cuts!==false) {
+      // Two or three syllables, never the same one twice running, with room
+      // for each to be heard as a sung note.
+      const cell=[[2,8,13],[0,6,11],[3,10],[2,7,12],[4,10]][roll(c.groove+11,5)].filter(q=>q>=busy), first=roll(c.groove+19,syllables.length);
+      cell.slice(0,syllables.length).forEach((q,k,all)=>slice(hook,(first+k)%syllables.length,q,Math.min(3.6,(all[k+1]??16)-q-.3),
+        .3*[1,.88,.94][k],{way:[0,1,0][k],pan:[-.3,.3,0][k],send:k===all.length-1?.6:.24}));
+    } else {
     const at=c.b&3, cells=[[[2,5,10,13],[2,5,7,10]],[[0,3,6,10],[0,3,6,12,14]],[[3,6,11,14],[3,6,10]],[[0,6,8,14],[2,6,8,12]],[[2,7,10],[2,7,10,12,14]]];
     const cell=at===3?[2,5,8,10,12,14]:cells[roll(c.groove+11,cells.length)][at&1];
     const tune=at===3?[-1,0,0,1,1,1]:[[0,0,1,0,-1],[0,1,0,-1,0],[0,0,-1,0,1]][(roll(c.groove+13,3)+(at&1))%3];
@@ -471,10 +520,11 @@ function vocalSong(s,c,state) {
     const pieces=vocalCuts(source), first=roll(c.groove+19,pieces.length)+(at===2?1:0);
     cell.filter(q=>q>=busy).forEach((q,k,all)=>slice(source,(first+[0,0,1,0,1,2][k])%pieces.length,q,Math.min(2.4,(all[k+1]??16)-q-.1),
       (cuts||peak?.31:.25)*[1,.84,.94,.88,1,1][k],{way:tune[k],pan:[-.45,.45,-.2,.3,0,0][k],send:k===all.length-1?.6:.24}));
+    }
   } else if(letter==='t') {
     const spots=c.section==='Dub'?[4]:[[8,11,14],[6,9,12],[4,10]][roll(c.turn+23,3)];
     const said=c.section!=='Dub' && state.last && set.family.includes(state.last) && state.clock-(state.heard?.[state.last]??-9)<4?state.last:hook;
-    spots.filter(q=>q>=busy).forEach((q,k)=>slice(said,lastCut(said),q,c.section==='Dub'?6:2.6,.3*[1,.8,.62][k],{pan:[0,.5,-.5][k],send:.5+.2*k,thin:!!c.opening && c.b<4}));
+    spots.filter(q=>q>=busy).slice(0,s.stages?.cuts===false?3:1).forEach((q,k)=>slice(said,lastCut(said),q,c.section==='Dub'?6:2.6,.3*[1,.8,.62][k],{pan:[0,.5,-.5][k],send:.5+.2*k,thin:!!c.opening && c.b<4}));
   } else if(letter==='a' && busy<9) {
     const steps=[...new Set(syllables.map(([at])=>Math.round(H.offset+at*H.bpm/1500)%16))].filter(q=>q>=busy && q<15).sort((x,y)=>x-y);
     const apart=steps.filter((q,i)=>!i || q-steps[i-1]>1);

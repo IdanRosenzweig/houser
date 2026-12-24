@@ -6,7 +6,7 @@ const choices = {
   scale: ['Minor','Major','Dorian','Mixolydian','Phrygian'],
   kit: ['Classic','Soft','Hard','Jack'],
   low: ['Velvet','Organ','Rubber','Acid','Sub','Pick'],
-  bassPattern: ['Bounce','Flowing','Driving','Shuffle','Roll','Tresillo','Sequence'],
+  bassPattern: ['Bounce','Flowing','Driving','Shuffle','Roll','Tresillo','Sequence','Locked'],
   keysound: ['Tines','Piano','Organ','Stab','Strings','Brass'],
   harmony: ['Soul','Vamp','Parallel','Pedal','Journey'],
   instrument: ['Glass','Wood','Flute','Brass','Organ','Saw','Pluck','Tines','Piano','Coastal','Club','Mixed'],
@@ -93,6 +93,110 @@ const presets = {
 // off until it has been heard and accepted. Then its default changes here and
 // the path it replaces is deleted. The score and engine read the switches of
 // the config they start with, so a whole session uses one setting.
+// The "record" stage: how each style is built as a track. docs/arrangement.md
+// says why. The parts are k kick, c clap, h hats, p percussion, b bass,
+// s stabs and chords, d pad, l lead.
+//   forms   the ways it can run, one drawn by the seed. order: its phrases of
+//           eight bars. open: the parts still missing in the first phrase, cut
+//           into as many equal stretches as there are entries. cold: it starts
+//           as if it had been playing all along, without the opening filter.
+//   again   the order of every second pass through the same idea
+//   out     parts that a section leaves out. Drop2 is every second phrase of a drop
+//   turn    parts that leave for the last bar of a phrase, in capitals for its
+//           second half
+//   loop    2: chords, bass and stabs come round every two bars
+//   keep    what goes on in a breakdown: the hats, or the style's own routine
+//   alone   the hook is sung over the silence and starts again with the band
+//   say     the singer's scripts (vocals.js), [short hook, long hook]. A
+//           section that is not named keeps the shared ones
+const plans={
+  'Deep House':{keep:'hats',turn:'K',
+    forms:[{open:['bsdl','sdl','l','l'],order:['Groove','Hook','Response','Break','Break','Drop','Drop','Dub','Hook','Break','Drop','Lift']},
+      {open:['sdlc','sl','l','l'],order:['Groove','Dub','Hook','Break','Drop','Drop','Response','Dub','Break','Break','Drop','Lift']},
+      {open:['kcbhpl','kcbl','bl','l'],order:['Groove','Response','Hook','Break','Break','Drop','Drop','Lift','Dub','Break','Drop','Hook']}],
+    again:['Groove','Hook','Dub','Break','Break','Drop','Lift','Response'],
+    out:{Response:['l'],Dub:['sl','l']},
+    say:{Hook:['H.R.H.R.','H...R..t'],Response:['V.V.R...','V...R...'],Drop:['H.R.H.V.','H...R...'],Drop2:['..R.H..t','....H..t']}},
+  'Piano House':{alone:true,turn:'KCB',
+    forms:[{open:['kcbhp','kcbp','kb','kb'],order:['Groove','Dub','Break','Drop','Drop','Response','Break','Break','Drop','Lift','Hook']},
+      {cold:true,open:[''],order:['Groove','Hook','Break','Break','Drop','Drop','Dub','Response','Break','Drop','Lift']},
+      {open:['kcb','kb','b',''],order:['Groove','Response','Break','Drop','Drop','Hook','Dub','Break','Break','Drop','Lift']}],
+    again:['Groove','Response','Hook','Break','Drop','Drop','Lift'],
+    out:{Dub:['b'],Response:['s','']},
+    say:{Hook:['H.HaR.R.','H...R...'],Open:['H...H...','H...H...'],Dub:['R...R...','....R...'],Break4:['V.V.....','V.......'],Break:['V.R.V.R.','V...R...'],
+      Drop:['H.R.H.R.','H...H...'],Drop2:['......H.','....H...'],Lift:['H.H.H.R.','H...H...']}},
+  'Afro House':{keep:'routine',turn:'KB',
+    forms:[{open:['bcsdlh','bsdl','sdl','sdl'],order:['Groove','Dub','Hook','Break','Break','Drop','Drop','Response','Dub','Break','Drop','Lift','Hook']},
+      {open:['kbcsdl','bsdl','sdl','dl'],order:['Groove','Response','Break','Break','Drop','Drop','Dub','Dub','Hook','Break','Break','Drop','Lift']},
+      {open:['bsdl','bsdl','sdl','dl'],order:['Groove','Hook','Dub','Break','Break','Drop','Drop','Dub','Response','Break','Drop','Lift']}],
+    again:['Groove','Dub','Hook','Break','Break','Drop','Drop','Response'],
+    out:{Dub:['sdl'],Response:['l']},
+    say:{Hook:['H...H...','H...H...'],Response:['R.V.V...','V...R...'],Dub:['...t...t','...t....'],Break:['H...V...','V...H...'],
+      Drop:['H.R.H...','H...H...'],Drop2:['..R.H...','....H...']}},
+  'Garage':{loop:2,alone:true,turn:'KB',
+    forms:[{cold:true,open:[''],order:['Groove','Hook','Break','Drop','Drop','Dub','Dub','Break','Drop','Lift','Hook']},
+      {open:['bs','s','',''],order:['Groove','Break','Drop','Drop','Dub','Lift','Dub','Break','Drop','Lift','Hook']},
+      {open:['s','s','',''],order:['Groove','Dub','Break','Drop','Drop','Hook','Dub','Break','Drop','Lift']}],
+    again:['Groove','Dub','Lift','Break','Drop','Drop','Dub','Hook'],
+    out:{Dub:['s']},
+    say:{Hook:['HaR.HaR.','H..aR...'],Drop:['HaR.HaR.','H..aH..a'],Dub:['..c.R..t','..c....t']}},
+  'Acid House':{loop:2,keep:'routine',turn:'kh',
+    forms:[{open:['chp','hp','p',''],order:['Groove','Dub','Response','Break','Drop','Drop','Hook','Dub','Break','Break','Drop','Lift']},
+      {open:['kchp','chp','h',''],order:['Groove','Hook','Dub','Response','Break','Drop','Drop','Dub','Break','Drop','Lift']},
+      {open:['cp','p','',''],order:['Groove','Response','Dub','Break','Drop','Drop','Response','Hook','Break','Drop','Lift','Dub']}],
+    again:['Groove','Dub','Response','Break','Break','Drop','Drop','Dub'],
+    out:{Dub:['cp','p'],Response:['h','']},
+    say:{Hook:['H.R.H.c.','H...R..t'],Dub:['...R...t','.......t'],Drop:['H.R.H...','H...R...'],Drop2:['..R.c...','....c..t']}},
+  'Tech House':{loop:2,turn:'kB',
+    forms:[{open:['bsc','bs','s','s'],order:['Groove','Hook','Break','Drop','Drop','Dub','Response','Break','Drop','Lift','Dub']},
+      {open:['sc','s','s',''],order:['Groove','Break','Drop','Drop','Response','Dub','Hook','Break','Drop','Drop','Lift']},
+      {open:['cbs','cs','s','s'],order:['Groove','Dub','Break','Drop','Drop','Response','Hook','Break','Drop','Lift','Dub']}],
+    again:['Groove','Response','Dub','Break','Drop','Drop','Lift'],
+    out:{Dub:['s'],Response:['s','']},
+    say:{Hook:['...H..HR','...H..R.'],Drop:['...R..HR','...H....'],Drop2:['H...c..R','....H...'],Lift:['..RH...H','...H....']}},
+  'Relaxing Beach':{keep:'routine',turn:'',
+    forms:[{open:['kcbhpl','kcbl','kcl','kc'],order:['Groove','Hook','Response','Break','Drop','Lift','Dub','Response','Break','Break','Drop','Lift']},
+      {open:['kcbhps','kcbs','kc','kc'],order:['Groove','Dub','Hook','Response','Break','Drop','Lift','Hook','Dub','Break','Drop','Lift']},
+      {open:['kcbhpl','kcbhl','kcl','c'],order:['Groove','Response','Hook','Break','Drop','Lift','Response','Dub','Break','Break','Drop','Lift']}],
+    again:['Groove','Response','Hook','Break','Break','Drop','Lift','Dub'],
+    out:{Response:['kc','c'],Dub:['s']},say:{}},
+  'Beach':{keep:'routine',turn:'K',
+    forms:[{open:['kcbhp','kcb','kb','kb'],order:['Groove','Hook','Break','Drop','Drop','Response','Dub','Break','Drop','Lift','Hook']},
+      {open:['sd','d','',''],order:['Groove','Response','Hook','Break','Drop','Drop','Dub','Break','Break','Drop','Lift']},
+      {open:['kcbhpsd','kcbsd','kcb','b'],order:['Groove','Hook','Dub','Break','Drop','Drop','Response','Break','Drop','Lift','Hook']}],
+    again:['Groove','Hook','Response','Break','Drop','Drop','Lift'],
+    out:{Response:['l'],Dub:['b']},
+    say:{Break:['H.V.R.V.','V...H...'],Drop:['H.....R.','H...R...'],Drop2:['H.R.H.R.','H...H...'],Lift:['H.R.H...','H...R...']}},
+  'Hard Beach':{loop:2,turn:'hps',
+    forms:[{open:['bsc','bs','b',''],order:['Groove','Break','Drop','Dub','Response','Break','Drop','Drop','Lift','Dub']},
+      {open:['kbs','bs','s','s'],order:['Groove','Dub','Break','Drop','Drop','Response','Break','Drop','Lift','Dub']},
+      {open:['kcbs','cbs','bs','s'],order:['Groove','Response','Break','Drop','Drop','Dub','Response','Break','Drop','Lift']}],
+    again:['Groove','Dub','Break','Drop','Drop','Response','Dub','Lift'],
+    out:{Dub:['bs','s'],Response:['s']},
+    say:{Hook:['H.H.R...','H...R...'],Drop:['H.R.H.R.','H...R...'],Drop2:['....H.c.','....H...'],Dub:['...R..R.','...R....']}},
+  'Relaxing Party':{turn:'',
+    forms:[{open:['kchbp','kchp','kc','k'],order:['Groove','Response','Hook','Break','Drop','Response','Hook','Break','Break','Drop','Lift','Dub']},
+      {open:['chsdl','csl','c',''],order:['Groove','Hook','Response','Break','Break','Drop','Hook','Dub','Break','Drop','Lift']},
+      {open:['kchpdl','kcpl','kc',''],order:['Groove','Hook','Dub','Break','Drop','Response','Hook','Break','Break','Drop','Lift']}],
+    again:['Groove','Response','Hook','Break','Drop','Lift','Dub'],
+    out:{Response:['kcl','l'],Dub:['cbl','cl'],Hook:['l']},
+    say:{Response:['V.V.V.R.','V...V...'],Hook:['H.R.H.R.','H...R...'],Break:['V.V.R...','V...V...'],Drop:['H.R.H.R.','H...H...'],Lift:['H.H.R...','H...R...']}},
+  'Party':{alone:true,turn:'KC',
+    forms:[{cold:true,open:[''],order:['Groove','Response','Break','Drop','Drop','Response','Break','Break','Drop','Lift','Hook']},
+      {open:['kbcp','kb','k','k'],order:['Groove','Response','Hook','Break','Drop','Drop','Response','Break','Drop','Lift']},
+      {open:['kcbhp','kcb','kb','k'],order:['Groove','Hook','Break','Drop','Drop','Response','Hook','Break','Drop','Lift']}],
+    again:['Groove','Response','Break','Drop','Drop','Lift','Hook'],
+    out:{Response:['sl','l']},
+    say:{Cold:['H.H.H.H.','H...H...'],Response:['V.V.V.R.','V...V...'],Hook:['H.R.H.R.','H...R...'],
+      Drop:['H.R.H.R.','H...H...'],Drop2:['......H.','....H...'],Lift:['H.H.H.R.','H...H...']}},
+  'Hard Party':{loop:2,turn:'KC',
+    forms:[{open:['bl','l','l',''],order:['Groove','Break','Drop','Drop','Response','Break','Drop','Lift','Dub','Break','Drop','Lift']},
+      {open:['kbl','kl','l',''],order:['Groove','Hook','Break','Drop','Drop','Dub','Break','Drop','Drop','Lift']},
+      {open:['sl','l','l',''],order:['Groove','Response','Break','Drop','Drop','Dub','Break','Drop','Lift','Response']}],
+    again:['Groove','Response','Break','Drop','Drop','Dub','Lift'],
+    out:{Response:['l'],Dub:['l']},
+    say:{Hook:['H..R.c.H','H...R...'],Drop:['H......R','H......t'],Drop2:['H.R.c...','H...R...'],Lift:['H...R..H','H...R...']}}
+};
 // The "master" stage: each style's loudness target in LUFS, and the gain in
 // dB into the output chain that reaches it. tools/loudness.cjs measures the
 // gains and writes this table; edit only the targets by hand.
@@ -115,7 +219,7 @@ const loudness={
 // `stages`. The names remain so that a tool or a test can render with some
 // left out and check each part on its own.
 const stageNames=['drop','master','groove','sound','space','harmony','vocals','form',
-  'patches','vocalkey','chops','harmonies','vocoder'];
+  'patches','vocalkey','chops','harmonies','vocoder','song','signature','flow','acoustic','cuts','record'];
 // What a new config starts with. The tools and tests set this to none and
 // name the parts they want.
 let stageDefault=stageNames;
@@ -161,3 +265,8 @@ function drumPattern(profile) {
   };
   return (patterns[profile] || patterns.Deep).map(row=>Array.from(row,Number));
 }
+
+// The traits of a groove that a vote can favour (taste.js, writer.js), with
+// how far each usually strays between two tracks of a style.
+const songScales={kicks:.3,ghosts:.4,hats:2.2,perc:.7,changes:.6,bassNotes:.4,bassPush:.18,stabNotes:.4,stabPush:.3,
+  riffNotes:.8,riffSteps:.18,riffSame:.12,riffWide:1.2,riffHigh:1.9,riffQuote:.45};

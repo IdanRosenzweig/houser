@@ -45,16 +45,18 @@ A **mode** decides who operates the panel. It makes no music itself.
 
 Whatever a mode does, you can do in Manual, because a mode can only send the panel the commands the page sends for you:
 
-- Every style Auto visits is in **Styles**, and each set's version of a style differs only in panel settings (tempo, kit, arrangement, the sound sliders, fader levels).
+- Every style Auto visits is in **Styles**, and each set's version of a style differs only in panel settings (tempo, kit, phrasing, the sound sliders, fader levels).
 - **Cut / Mix** beside Styles chooses how a style you pick arrives. **Cut** starts it on the next bar. **Mix** starts it from its first bar under the one playing, which is the change Auto makes.
-- **Length**, under Custom, is how long you plan to stay on a track: **Open**, or one of Auto's six paces from **~30 sec** to **~180 sec**. Left open, a track takes its time and its first drop comes at bar 33 to 49, depending on the style. Told it will run about a minute, it brings the drop up to bar 25 and ends on it. Half a minute is a groove and its hook, with no room for a drop. It counts from a track's first bar, on Play or when a style is mixed in, and exports follow it. While Auto runs, the control shows Auto's pace, which is the same setting.
+- **Length**, under Custom, is how long you plan to stay on a track: **Open**, or one of Auto's six paces from **~30 sec** to **~180 sec**. Left open, a track takes its time and its first drop comes at bar 33 to 57, depending on the style and the seed. Told it will run about a minute, it brings the drop up to bar 25 and ends on it. Half a minute is a groove and its hook, with no room for a drop. It counts from a track's first bar, on Play or when a style is mixed in, and exports follow it. While Auto runs, the control shows Auto's pace, which is the same setting.
 - While Auto or the AI runs, the panel shows who is at the controls and its faders, sliders and style follow each change. Touch any control and you are back in Manual.
 
 In the code the panel is the [score](score.js) and the [engine](engine.js) around it, reached through one `control()` function. The modes are in [modes.js](modes.js). Auto runs beside the engine, so it changes track on the bar line, keeps going while the page sleeps and works the same in an exported file. The AI mode sits in the same seat: the page asks the model ([ai.js](ai.js)) and sends its tracks to the mode, which plays them the way Auto plays its own. The engine contains no set planning: `createEngine` is the panel alone and `createHouser` seats the modes at it. The page is organised the same way. [panel.js](panel.js) is the panel's controls and the parameters they set, [mode-view.js](mode-view.js) is the Mode selector and Auto's queue, and [player.js](player.js) is the deck, the audio session, recording and export. The mode on the page can read the panel's parameters and move the panel to new ones, and is told when a person touches a control; it has no other way in. A test replays every command Auto sent to a panel with no mode at it and gets the same music note for note.
 
 ## Drops and Auto DJ
 
-Every preset builds to a drop. Listen for the kick and bass to pull out, the rhythm to tighten, then one beat of space. In Journey, Deep House lands its first drop at bar 25, about 47 seconds in. The other original presets land at bar 33. Use **Live cues** above Record to add a fill or cue a breakdown yourself. Leave **Auto DJ** off to keep exploring new grooves in the same style.
+Every preset builds to a drop. Listen for the kick and bass to pull out, the rhythm to tighten, then one beat of silence before both land together. The singer may carry a line across that beat. In Journey, Deep House lands its first drop at bar 25, about 47 seconds in. The other original presets land at bar 33. Use **Live cues** above Record to add a fill or cue a breakdown yourself. Leave **Auto DJ** off to keep exploring new grooves in the same style.
+
+Each groove also has a **signature riff**, written for its drop. You hear one quiet bar of it before the breakdown. It returns softly under the breakdown, opens up through the build and lands with the kick, doubled by a second sound. In a style whose lead is turned down it plays on the chords, and in Acid House in the bass line. A track's sections come in one of five orders, picked by the seed.
 
 The **Drops** box in the control panel sets how drops are played. Every setting works while the music plays, is saved with the sound and follows into exports.
 
@@ -67,11 +69,11 @@ The **Drops** box in the control panel sets how drops are played. Every setting 
 | Build-up | 8, 16 or 24 bars of breakdown and build. Auto follows the style |
 | Build up / Drop now | Start an eight-bar build-up, or drop, on the next bar |
 
-The line beside the heading counts down to the next drop and names its kind. A limited mix has no room above the hook, so strength works by holding back what comes before. Over 24 tracks (12 styles, seeds 21 and 71) the first bar of a drop measured 0.1 LU above the hook before this control existed, and 2.3 LU now at the default. In the five styles checked, a whole track at 100% measured 0.3 to 1.2 LU quieter than at 0%.
+The line beside the heading counts down to the next drop and names its kind. A limited mix has no room above the hook, so strength works by holding back what comes before. Over 24 tracks (12 styles, seeds 21 and 71) the first bar of a drop measured 0.1 LU above the hook before this control existed, and 2.2 LU now at the default. In the five styles checked, a whole track at 100% measured 0.3 to 1.2 LU quieter than at 0%.
 
 The **Mode** selector directly below the player has three modes: **Manual**, **Auto** and **AI**. Choose **Auto** to turn on Auto DJ, or **AI** to hand the panel to a model you connect ([AI DJ](#ai-dj)).
 
-With Auto on, choose one of eight sets and a pace of **~30**, **~60**, **~90**, **~120**, **~150** or **~180 sec** per track. Houser remembers both when storage is available. The clock counts musical bars, so each time is rounded to the nearest eight-bar phrase. From ~60 sec up, each track gets room for a drop before the next style arrives. At ~30 sec a track is sixteen bars: it arrives, plays its hook and hands over.
+With Auto on, choose one of nine sets and a pace of **~30**, **~60**, **~90**, **~120**, **~150** or **~180 sec** per track. Houser remembers both when storage is available. The clock counts musical bars, so each time is rounded to the nearest eight-bar phrase. From ~60 sec up, each track gets room for a drop before the next style arrives. At ~30 sec a track is sixteen bars: it arrives, plays its hook and hands over.
 
 | Mode | BPM | What to listen for |
 | --- | --- | --- |
@@ -79,9 +81,10 @@ With Auto on, choose one of eight sets and a pace of **~30**, **~60**, **~90**, 
 | Beach | 112–118 | Soft drums, longer gaps between sung lines and a wide stereo field |
 | After Hours | 118–123 | Soft drums, sub bass and a dark tone, long echoes and only an occasional vocal line |
 | Sunset | 119–125 | Warm keys, syncopated bass and sung calls and replies |
-| Tribal | 120–126 | Percussion up front, tresillo bass, wooden and flute leads, rhythmic vocal cuts |
+| Tribal | 120–126 | Percussion up front, tresillo bass, wooden and flute leads, a sung hook with a few cuts |
 | Jackin | 123–128 | The Jack kit with plenty of swing, organ bass and piano stabs, bright and dry |
-| Underground | 124–130 | Rolling bass, dub echoes and rhythmic vocal cuts |
+| Vocal | 124–129 | One big sung hook a track, a tight swung beat, stabs and an organ riff in reply |
+| Underground | 124–130 | Rolling bass, dub echoes and short sung lines |
 | Party | 128–134 | Hard kicks, stronger pumping, rising energy and big drops |
 
 A set is three things: which styles it visits (five or six of the 12, or all of them in Journey), a tempo range narrow enough to mix inside, and a shared sound laid over each style (the kit, the form, how often the singer comes in, and a few sliders). All of it is panel settings, so any set's version of a style can be dialled in by hand. The sets are defined in [dj.js](dj.js), and the page shows the description of the one you chose beside the Mode selector.
@@ -98,7 +101,7 @@ Editing the mix, sound, drums, samples, remix, vocals or settings switches playb
 - **Mix next** starts a four-bar transition on the next bar. The tempo glides towards the incoming track as its percussion takes over. **Hold** pauses the countdown. **Next** and **Hard next** change the groove within the current style.
 - Each track gets a fresh seed, instruments and writing. The singer changes hooks between tracks. The incoming preset sets the vocal phrasing.
 
-To hear the [three-drop demo](docs/arrangement.md#follow-three-drops-in-houser), start with Auto DJ off, choose **Deep House** and set seed **25**. Turn on Auto DJ in **Journey** at **~60 sec**. The queue should begin with Piano House and Tech House. Use **Export → Timed track** at **184.40 seconds** and **48 kHz** with the preset mix.
+To hear the [three-drop demo](docs/arrangement.md#follow-three-drops-in-houser), start with Auto DJ off, choose **Deep House** and set seed **25**. Turn on Auto DJ in **Journey** at **~60 sec**. The queue should begin with Piano House and Acid House. Use **Export → Timed track** at **185.60 seconds** and **48 kHz** with the preset mix.
 
 ## AI DJ
 
@@ -134,11 +137,11 @@ The **Vocals** panel sits between Auto DJ and the presets. Using any vocal contr
 - **Synth voice** sings one to five words from the built-in 166-word English vocabulary. Type a line, select a suggestion or expand the word list. Clear, Air and Low change vocal tone and register. This is an electronic singing synth. Use a recording for human inflection, longer words or another language.
 - **My recording** accepts a local file of up to 16 MiB and 10 seconds with up to three seconds of usable audio after trimming. Use a mono or stereo WAV or another format your browser decodes. **Record voice** asks for microphone permission only when pressed. Wear headphones and stop after the line. Capture stops automatically at three seconds. If the browser blocks microphone access, use localhost, HTTPS or an audio file.
 - **Pitch** moves a personal recording up or down by up to six semitones and changes its speed. Keep the line within two bars at the current tempo. A one-bar loop fades the recording at its boundary if needed. The most recently applied take is held in this tab. Applying a replacement updates the source for future triggers. Reloading clears the take and leaves saved recording presets instrumental.
-- One hook carries each track. **Hook** repeats it with replies and four-line verses drawn from everything the same singer recorded in that key, and hands some passages back to the band. **Sparse** keeps a line here and there. **Chops** turns the hook's syllables into a riff tuned to the chords. How the voice enters a drop depends on the kind of drop: [docs/vocals.md](docs/vocals.md#how-houser-arranges-a-singer) lists the scripts. Preview auditions the vocal at a fixed channel level through your monitor volume, outside the live recording. **Use hook** applies the draft and cues it during playback. Use **V** to repeat it on demand.
+- One hook carries each track. **Hook** repeats it with replies and four-line verses drawn from everything the same singer recorded in that key, and hands some passages back to the band. **Sparse** keeps a line here and there. **Chops** leaves more room for the band and answers the hook now and then with two or three of its own syllables, tuned to the chords. Cut syllables are a rare accent in every phrasing: three in a bar at most, never closer than three sixteenths. How the voice enters a drop depends on the kind of drop: [docs/vocals.md](docs/vocals.md#how-houser-arranges-a-singer) lists the scripts. Preview auditions the vocal at a fixed channel level through your monitor volume, outside the live recording. **Use hook** applies the draft and cues it during playback. Use **V** to repeat it on demand.
 - **The second row of the Vocals panel arranges the recorded singer.** Left alone, every control is the arranger's own choice. **Sings in** switches the voice off for the grooves, hooks, breakdowns, build-ups or drops. **Lines** chooses between the hook with its replies and verses, and the hook alone. **Layers** switches off the doubled hook, the harmonies at the peaks, or the second hook a long track brings in. **Cut syllables** sets the level of the cut-up syllables from 0 to 150%, where 0 leaves them out. **Echo** sets how much of the voice goes to the echo, from 0 to 200%. A change lands on the next bar and follows you to other styles. Auto DJ arranges its own tracks and does not use these. See [the singer's controls](docs/vocals.md#the-singers-controls).
 - **Voice** has its own mixer strip, mute, solo and stem. Purple marks under chord buttons identify bars with vocal activity. The Voice lane shows recorded lines, synth words and pitches, or Take, Held and Chop for a personal recording. Held is a continuation of a previous trigger.
 
-To hear a whole arrangement, choose **Piano House**, set seed **21** in Settings and export **64 bars**. The hook arrives at bar 5, the breakdown starts at bar 25 and the drop lands at bar 41.
+To hear a whole arrangement, choose **Piano House**, set seed **21** in Settings and export **64 bars**. The keys and the singer open it, the full beat arrives at bar 9, the breakdown starts at bar 17 and the drop lands at bar 25. Every style is built in [its own way](docs/arrangement.md#how-each-style-is-built).
 
 ## Jam
 
@@ -192,7 +195,7 @@ The [composition view](composition.js) replays a snapshot of the live score on t
 
 ## Mix and perform
 
-Use M to mute and S to solo any combination of the nine parts. Short meter bars show part peaks over the previous beat. Effects already ringing can continue after mute. Click Drums to edit the four 16-step rows. Each click cycles from rest to light to normal to accented, then back to rest. Each step shows its strength by color and the height of the mark inside it. Only the rows you change lose their automatic embellishments. Arrangement breaks, builds, fills and transitions still apply. Reset returns the active panel to its preset.
+Use M to mute and S to solo any combination of the nine parts. Short meter bars show part peaks over the previous beat. Effects already ringing can continue after mute. Drums shows the first bar of the track's own beat as four 16-step rows. Each click cycles from rest to light to normal to accented, then back to rest. Each step shows its strength by color and the height of the mark inside it. A row you change plays in both bars and loses its automatic embellishments. The others stay the track's own. Arrangement breaks, builds, fills and transitions still apply. Reset returns the active panel to its preset.
 
 **Drums → Samples** lets you replace the kick, clap, closed hat and open hat with a local hit. Select a short mono or stereo audio file that your browser can decode, up to four seconds and 8 MiB. WAV is recommended. The kick is centered. Stereo claps and hats keep their channel balance before panning and width. The engine trims leading silence, smooths cut edges and scales the peak to match the kit. The next trigger uses your sound. Samples apply across preset switches for this tab. Reloading clears them. Restore a single sound with its arrow or use Restore kit sounds for all four.
 
@@ -213,7 +216,21 @@ Current mix respects mute and solo. For aligned parts choose each part in turn a
 
 ## Inside the engine
 
-[Presets](presets.js) define the musical starting points. The [score](score.js) keeps two-bar bass responses, chooses inversions by voice movement, recalls hook contours, and schedules sections in eight-bar phrases. The [Auto mode](modes.js) counts each track down and mixes into the next, and its [queue planner](dj.js) weighs tempo, energy, key and recent styles when choosing it. The [drum bank](drums.js) builds 23 original one-shots at the output rate. [Pitched voices](synth.js) layer separate body and attack spectra. [The vocal arranger](vocals.js) chooses entries, rests and replies. [Recorded singing](studio.js) follows the key and tempo independently using waveform matching and overlap-add. [The engine](engine.js) runs the sample clock, nine-channel mixer, ducking, cross-feedback echo, reverb and stereo peak control. [The player](player.js) uses an AudioWorklet when available and a main-thread callback as a fallback. The fallback is more sensitive to busy pages.
+[Presets](presets.js) define the musical starting points. The [writer](writer.js) gives every track a two-bar beat of its own and writes its chords, bass, stabs and riff together (see below). The [score](score.js) chooses inversions by voice movement and schedules sections in eight-bar phrases. The [Auto mode](modes.js) counts each track down and mixes into the next, and its [queue planner](dj.js) weighs tempo, energy, key and recent styles when choosing it. The [drum bank](drums.js) builds 23 original one-shots at the output rate. [Pitched voices](synth.js) layer separate body and attack spectra. [The vocal arranger](vocals.js) chooses entries, rests and replies. [Recorded singing](studio.js) follows the key and tempo independently using waveform matching and overlap-add. [The engine](engine.js) runs the sample clock, nine-channel mixer, ducking, cross-feedback echo, reverb and stereo peak control. [The player](player.js) uses an AudioWorklet when available and a main-thread callback as a fallback. The fallback is more sensitive to busy pages.
+
+### How a track is written
+
+A style no longer has one beat and a short list of parts. From the seed, [writer.js](writer.js) makes:
+
+- **A beat.** Kick, clap, hats and percussion over two bars, drawn from what suits the style: a light extra kick or ghost clap in the second bar, open hats on the off-beats, percussion that falls in the holes the hats leave. Every style keeps four kicks to the bar except Garage, which can skip some.
+- **Chords for the singer.** The style's progressions are tried from each of their chords and with one chord traded for another, and scored against the notes the recorded singer holds in each bar.
+- **A riff.** Some riffs are cells said twice with another ending. Others quote the end of the sung hook, its notes and its rhythm, where the singer stops.
+- **A riff for the drop.** Four bars, the first said again as the third, chosen from 48 for a clear rhythm, two to four pitches, notes that fit the chords and a difference from the groove's own riff. The bass-led drops play its rhythm. Where a note would rub against the singer, the riff takes a chord note beside it.
+- **A choice.** Sixteen whole versions of chords, bass, stabs and riff are written and scored together: room for the singer and between the parts, a tune that moves by step with a leap or two, long notes that rest on the chord. The best one plays.
+
+**Like** and **Dislike** on the deck (`L` and `Shift L`) steer that choice. [taste.js](taste.js) keeps how each groove you judged differs from what its style usually writes, in 15 traits such as busy hats, a sparse bass or a riff that moves by step, and works out which of them your votes share. The next groove and every new track are then scored with those leans too, and the drum beat follows with the next track. The voice, mix and style are not judged. Leans are part of a track's config, so a vote leaves the playing groove alone, and an export opens as the track did. Votes stay on the device, up to 200, and **Edit votes** in Settings lists them: remove one, erase those of a style, or erase them all, with an Undo until the list is closed.
+
+The same seed, settings and taste always give the same track. The rest of the scoring is a set of rules of thumb. The Remix arrows still bring in the style's stock lines, and Original returns to what was written.
 
 Run `node --test tests/*.cjs` with Node 20 or newer to check the audio path, score snapshots and forecasts, part changes, sample import, WAV loops, timed renders, MIDI and both color palettes without a browser. Run `node tools/render.cjs "Deep House" 21 16 example.wav` to render an example locally. Use a new filename for each take. The [listening lab](docs/lab.md) provides comparisons for assessing the music beyond peak levels and timing.
 
@@ -228,7 +245,7 @@ For an audition, start with two contrasting 40-bar takes. Match their playback l
 
 ### Check a change
 
-The music upgrade in [fable_plan.md](fable_plan.md) was built in 13 parts. All of them were accepted on 14 December 2026 and are part of the engine: the app, its exports and the standalone file play every one, and there is no setting for them. A config can still mark a part false in `stages` (see [presets.js](presets.js)), which only these tools and the tests use, to measure a part on its own or to check the engine against the sound before the upgrade. In the tools every part starts off and `--stages` names the ones to render with.
+The music upgrade in [fable_plan.md](fable_plan.md) was built in 13 parts, all accepted on 14 December 2026. The `song` part came after it. All of them are part of the engine: the app, its exports and the standalone file play every one, and there is no setting for them. A config can still mark a part false in `stages` (see [presets.js](presets.js)), which only these tools and the tests use, to measure a part on its own or to check the engine against the sound before the upgrade. In the tools every part starts off and `--stages` names the ones to render with.
 
 | Part | What it does |
 | --- | --- |
@@ -245,13 +262,21 @@ The music upgrade in [fable_plan.md](fable_plan.md) was built in 13 parts. All o
 | `chops` | Syllables of the hook line played as a rhythm where the singer is silent |
 | `harmonies` | A third above and below the sung line at the peaks, with the vowels kept in place |
 | `vocoder` | The bar's chord speaks the answering lines |
+| `song` | A beat for every track, and chords, bass, stabs and riff written together for its singer ([writer.js](writer.js)) |
+| `signature` | A riff that belongs to each groove's drop and is hinted at before it, a fuller breakdown and build, five orders of sections. Needs `drop`, `form`, `harmony` and `song` |
+| `flow` | A build that plays in full up to one beat of silence before the drop, and an entrance over eight bars for the bass, chords, lead and singer of a track that is mixed in. Needs `signature` |
+| `acoustic` | Recordings of a Steinway grand, congas, a shaker, a tambourine and claves in place of the synthetic ones, at the same loudness |
+| `cuts` | Cut syllables as a rare accent: at most three in a bar and one riff in a phrase, no syllable twice running. Before it, some styles cut the voice in almost half of their bars |
+| `record` | Every style is built by a plan of its own: how it opens, where it drops, which parts leave and what the singer does. Before it, all styles shared a few forms |
 
 - `node tools/fingerprint.cjs` renders a fixed set of cases and compares a hash of every output sample with [tools/fingerprint.json](tools/fingerprint.json). Some cases are the engine as the app plays it and the rest are the sound before the upgrade, every part off. Run it after an engine refactor: the output must be identical. The hashes belong to one Node release. After a deliberate change in sound, record a new reference with `--write`.
-- `node tools/scorecard.cjs` measures the frozen panel (12 presets, seeds 21, 71 and 8123, 96 bars): loudness, the build and drop, spectrum, stem balance, writing habits and render cost. Add `--stages` with the parts to render with (all 13 for the engine as the app plays it) and `--against tools/scorecard-baseline.json` to see the change from the sound before the upgrade. It needs FFmpeg and takes a few minutes.
+- `node tools/scorecard.cjs` measures the frozen panel (13 presets, seeds 21, 71 and 8123, 96 bars): loudness, the build and drop, spectrum, stem balance, writing habits and render cost. Add `--stages` with the parts to render with (all 18 for the engine as the app plays it) and `--against tools/scorecard-baseline.json` to see the change from the sound before the upgrade. It needs FFmpeg and takes a few minutes.
 - `node tools/panel.cjs --stages drop,master` writes blind, loudness-matched X and Y pairs of the same seeds to `dist/panel/`, with a key file to open after you have chosen.
 
 - `node tools/loudness.cjs --write` measures the gain into the output chain that brings each style to its loudness target and stores it in the table in [presets.js](presets.js). Run it after any change to what the mix sends to the chain. It measures the engine as the app plays it.
+- `node tools/reference.cjs track.mp3 --style "Party"` measures a finished track and a Houser style side by side: loudness, punch, width and tone. The file stays on your computer and nothing of it is kept.
 - `node tools/balance.cjs` measures each part of a style against its kick and prints the fader that would bring it to the target in that file. Run it after changing an instrument or a style, then run `loudness.cjs`.
+- `node tools/instruments.cjs /tmp/houser-instruments` fetches the piano and percussion recordings and rebuilds [instruments.js](instruments.js) and [their source list](docs/instruments.md). It needs curl and ffmpeg.
 - `node tools/annotate.cjs --write` measures every vocal clip and writes the results into [recordings.js](recordings.js): where the last word starts, the sung level, the sibilance, which notes are sung, where syllables start, and the sung pitch every 10 ms. The vocal parts of the engine read them. Run it after adding or changing a recording.
 
 `panel.cjs` takes `--base` to compare one part against the ones before it, for example `--base drop,master --stages drop,master,groove`. The packs in `dist/panel/` were made this way while the upgrade was built.

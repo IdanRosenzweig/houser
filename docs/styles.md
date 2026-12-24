@@ -130,6 +130,30 @@ The mixers come from production guides to each genre, read in December 2026. Tho
 
 Some of this is thin or disputed. The two relaxed styles and Hard Beach rest on general descriptions. Native Instruments' acid and tech house guides do add a simple lead. That Garage has no pad or lead is read from what the tutorials leave out.
 
+### Two records mapped bar by bar
+
+Tim Sanders' *Do To Me* (2024) and *Free Your Mind* by Prospa, Cloonee and Sybil (2026) are two vocal house records at 128 BPM. [tools/reference.cjs](../tools/reference.cjs) measured both from MP3 files of 192 and 131 kbps, over the bars where the whole band plays. Nothing above about 16 kHz can be read from such files, and encoding raises peaks by about 1 dB.
+
+| Measured | Free Your Mind | Do To Me |
+| --- | --- | --- |
+| Loudness | −10.6 LUFS | −11.1 LUFS |
+| Peak over average in a bar, as an MP3 | 10.3 dB | 11.4 dB |
+| Side against mid | −16.5 dB | −11.0 dB |
+| Swung sixteenths | About 35 ms late | Straight |
+| Breakdown, bar to bar | Even | Even |
+
+They were also mapped by the level of each frequency band, and by how closely each bar repeats an earlier one:
+
+- One loop of two bars runs through the song almost unchanged.
+- The low end is held back: *Do To Me* until bar 17, *Free Your Mind*, after five full bars, until about bar 26.
+- Each has a second drop, at about bars 58 and 92.
+- The drop is the same loop with everything in it.
+- *Do To Me* empties the lowest band in the last bar of most eight-bar blocks.
+- A stretch of bare bass and drums between the drops.
+- In *Free Your Mind* the middle of the mix thins out for the second half of the drop.
+
+Houser had a style built directly on this map, Vocal House, for a short time in December 2026. It has been removed. What it taught stays in the [structures of the other styles](arrangement.md#how-each-style-is-built): Garage, Acid House, Tech House, Hard Beach and Hard Party loop two bars, and in Garage, Piano House and Party the hook is sung over the silence before the drop. No note, word or sound of either record is in Houser.
+
 ## Try the comparisons in Houser
 
 The [preset definitions](../presets.js) give you starting points for a live comparison. The exercises above also use recording, vocals and instrument editing that you can explore in a separate sequencer. Use [the player](../index.html) for these shorter tests.

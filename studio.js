@@ -7,6 +7,10 @@ function studioSets(s) {
   const map=studioSets.map??=recordingMap();
   const singers=studioSets.singers??=recordingSingers();
   const key=s.tonic+(['Major','Mixolydian'].includes(s.scale)?9:0);
+  // The score asks on every bar. The list depends on the key and the style
+  // only, so each is made once. A caller gets its own list to sort.
+  const kept=studioSets.kept??=new Map(), name=key+':'+s.profile;
+  if(kept.has(name)) return kept.get(name).slice();
   function set(id,title,group,root,profiles,call,answer,tag,bridge,continuation=[]) {
     const clips=ids=>ids.map(i=>group+'-'+i);
     const ids=clips([...new Set([...call,...answer,...tag,...bridge,...continuation])]);
@@ -98,7 +102,8 @@ function studioSets(s) {
     own.partners=kin.filter(other=>other.profiles.some(name=>own.profiles.includes(name))).map(other=>other.id);
     own.family=[...new Set([...own.ids,...own.verse,...kin.flatMap(other=>other.call)])];
   }
-  return sets.sort((a,b)=>a.distance-b.distance);
+  kept.set(name,sets.sort((a,b)=>a.distance-b.distance));
+  return sets.slice();
 }
 // The whole engine sings from every set. The older ones keep the first 29.
 function wholeBank(s) { return ['vocalkey','vocals','form'].every(name=>s.stages?.[name]!==false); }

@@ -15,7 +15,7 @@ function modeView(panel) {
   const next=$('djNext'), shuffle=$('djShuffle'), skip=$('djSkip'), time=$('djTime');
   const icons=queue.querySelectorAll('.djIcon');
   const styles=$('djModes'), about=$('djAbout');
-  const symbols={Journey:'landscape',Beach:'Beach','After Hours':'Deep',Sunset:'sun',Tribal:'Afro',Jackin:'Garage',Underground:'moon',Party:'Party'};
+  const symbols={Journey:'landscape',Beach:'Beach','After Hours':'Deep',Sunset:'sun',Tribal:'Afro',Jackin:'Garage',Vocal:'Piano',Underground:'moon',Party:'Party'};
 
   const savedDJ=readSetting(storage+'-dj');
   const savedMode=readSetting(storage+'-dj-mode');
@@ -29,7 +29,7 @@ function modeView(panel) {
   const plan=()=>auto?dj:null;
   const ai=aiView(panel);
   // `remote`: in a jam, the AI of someone else is at the panel.
-  let remote=false;
+  let remote=false, mine=true;
 
   function change(action) {
     const opening=action.enabled || !!action.mode;
@@ -38,6 +38,7 @@ function modeView(panel) {
       send({djSkip:true});
     } else {
       if('enabled' in action) auto=action.enabled;
+      mine=true;
       skipPending=false;
       if(opening) {
         // Auto sits down, or changes the style of its set. Move the panel to
@@ -47,9 +48,10 @@ function modeView(panel) {
         const mode=action.mode||dj.mode, original=panel.settings;
         const config=djPreset(original,original.base,mode);
         const restart=!!action.mode || config.base!==original.base || config.djMode!==original.djMode;
+        if(config.base!==original.base) { const taste=panel.taste(config.base);if(taste) config.taste=taste; }
         const moved=panel.move(config,restart);
         const previous=dj.base===config.base && plannedSeed===config.seed?dj:{};
-        dj=planSet(moved.change?.config||panel.resolved(),previous,{interval:dj.interval,mode,sung:panel.hooks});
+        dj=planSet(moved.change?.config||panel.resolved(),previous,{interval:dj.interval,mode,sung:panel.hooks,taste:panel.tastes});
         send({dj,...moved});
       } else {
         if(auto) dj=planSet(panel.resolved(),dj,action);
@@ -76,7 +78,7 @@ function modeView(panel) {
   // has its command, and here the page follows.
   function follow(m) {
     if('dj' in m) {
-      auto=!!m.dj;
+      auto=!!m.dj;mine=false;
       if(auto) { ai.drop();remote=false;dj={...dj,...m.dj}; }
     }
     if('ai' in m) {
@@ -99,6 +101,13 @@ function modeView(panel) {
     ai.heard(data);
   }
   function stopped() { skipPending=false;ai.stopped(); }
+  // A vote. Auto writes the tracks to come beside the engine, so it is told.
+  // In a jam that is up to whoever started it.
+  function tasted() {
+    if(!auto || !mine) return;
+    dj={...(last?.dj?.base===dj.base?last.dj:dj),taste:panel.tastes};
+    if(session) send({dj});
+  }
 
   for(const [mode,{description}] of Object.entries(djModes)) {
     const button=document.createElement('button');
@@ -169,7 +178,7 @@ function modeView(panel) {
     ai.draw(current);
     if(!auto) return show({enabled:false,busy:busy||pending});
     if(!dj.queue || dj.base!==settings.base) {
-      dj=planSet(panel.resolved(),{},{mode:dj.mode,interval:dj.interval});
+      dj=planSet(panel.resolved(),{},{mode:dj.mode,interval:dj.interval,taste:panel.tastes});
     }
     plannedSeed=settings.seed;
     const live=session && last?.dj;
@@ -181,7 +190,7 @@ function modeView(panel) {
 
   // `auto`: a mode operates the panel, Auto or the AI. opening: what the
   // engine is started with for the mode, beside the panel's own commands.
-  const view={get auto() { return auto || ai.on || remote; },plan,opening:()=>({dj:plan(),...ai.opening()}),takeOver,follow,sent,heard,stopped,draw};
+  const view={get auto() { return auto || ai.on || remote; },plan,opening:()=>({dj:plan(),...ai.opening()}),takeOver,follow,sent,heard,stopped,tasted,draw};
   panel.seat(view);
   // Older sessions could have a custom mix or an instrumental opening,
   // even with a named style active. Normalize both before the first Play.

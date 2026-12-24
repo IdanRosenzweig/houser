@@ -497,7 +497,7 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
   initial=vocalKey(initial);
   const names=['kick','clap','hats','perc','bass','chords','lead','pad','voice'];
   const singer=makeSinger(rate,bank,initial.stages?.vocals!==false), voice=singer.out;
-  const {run,hit,clear,busL:L,busR:R,stats}=makeVoices(rate,bank,initial.stages?.sound!==false);
+  const {run,hit,clear,busL:L,busR:R,stats}=makeVoices(rate,bank,initial.stages?.sound!==false,initial.stages?.acoustic!==false);
   // Stage 5 of fable_plan.md. With the switch on, the room and the vocal
   // reverb are replaced by makeRoom and makePlate, returns duck under the
   // kick, throws go to a second delay, the duck on the instruments is deep in
@@ -562,6 +562,8 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
   // fade over the first eight bars, its kick and bass stop when the new
   // track's enter at bar nine, and its other drums fade over the last eight.
   let outgoing=null, catching=false;
+  // With the "flow" stage its bass fades before the new one takes over.
+  const Z=['flow','signature','song','harmony','form','drop'].every(name=>initial.stages?.[name]!==false);
   // The "vocoder" stage: the answering lines of a recorded vocal, and all of
   // a synthesised one, are spoken by the bar's chord.
   const vocoder=initial.stages?.vocoder!==false?makeVocoder(rate,bank.waves):null;
@@ -578,7 +580,7 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
     if(k>=8 && (bus===0 || bus>=4)) return;
     if(bus===0) lastKick=frame;
     if(P) name=repatch(name,bus,outgoing.profile);
-    hit(name,bus,level*(bus===5 ? .8*(1-k/8) : bus===4 ? (k<6?1:1-.2*(k-6)) : k<8 ? 1 : 1-(k-8)/8),pan,note,gate,lag,accent,slide,stepFrames);
+    hit(name,bus,level*(bus===5 ? .8*(1-k/8) : bus===4 ? (Z?1-.09*Math.max(0,k-4):k<6?1:1-.2*(k-6)) : k<8 ? 1 : 1-(k-8)/8),pan,note,gate,lag,accent,slide,stepFrames);
   }
   function apply(config,fresh,old) {
     if(fresh && !old) clear(false);
@@ -610,10 +612,13 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
   }
   let colour=1, colourTarget=1, throwLevel=1, throwTarget=1, chordL=0, chordR=0;
   const drift=1-Math.exp(-1/(rate*0.087));
+  let fading=false;
   let breath=1,breathTarget=1,tension=0,tensionTarget=0,spread=1,spreadTarget=1;
   // The "drop" stage: the level of the build, and a high-pass on the keys
   // that climbs under it. sweep is that filter's coefficient, 0 when out.
   let voiceKeep=1, exposed=0, exposedTarget=0;
+  // near: the level of the singer of a track that is being mixed in.
+  let near=1, nearTarget=1;
   let lift=1,liftTarget=1,sweep=0,sweepL=0,sweepR=0;
   const score=host(makeScore(initial,instrument,apply,info=>{
     // Leave transients alone on the drum bus. Darken the music through a
@@ -631,7 +636,9 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
     const stage=info.stage;
     // How strong the drops are set, 0 to 1. Only the "drop" stage reports it.
     const power=stage?.power??0;
-    breathTarget=build && (u===31 || stage?.gap===8 && u>=30) ? .082*(1-.75*power) : 1;
+    // With the "flow" stage the echoes of the build fade in that beat.
+    fading=!!stage?.flow;
+    breathTarget=build && (u===31 || stage?.gap===8 && u>=30) ? (stage?.flow?.2*(1-.7*power):.082*(1-.75*power)) : 1;
     if(info.section==='Drop' && !u) {
       breath=1;tension=0;colour=1;
     }
@@ -660,7 +667,13 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
     if(stage?.energy!==undefined) trim+=stage.mixin || stage.opening ? 1.5*(stage.energy-.55) :
       Math.max(-4,.675-(1.5+8.5*power)*(1-stage.energy));
     // Eased in over the bar before the build, so that the build only climbs.
-    if(climbing) trim-=5*dip*power*Math.min(1,(u-11)/5);
+    // With the "signature" stage the music goes on through the change, so the
+    // build starts just under the breakdown and not from silence.
+    if(climbing) trim-=5*dip*power*Math.min(1,(u-11)/5)*(stage.full===undefined?1:.7-.45*stage.full);
+    if(stage?.full!==undefined && build) trim+=4*stage.full*(1-(u-16)/15)-1.1*(u-16)/15;
+    // A track that is coming in keeps the level of the blend and settles into
+    // its own as its parts arrive.
+    if(stage?.entry!==undefined) trim+=(-.375-trim)*(1-stage.entry);
     if(stage?.landing) trim+=1.4*power;
     liftTarget=10**(trim/20);
     exposedTarget=(build || info.section==='Break') && !info.mixing ? 1 : 0;
@@ -672,10 +685,13 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
     sweep=stage && build ? 1-Math.exp(-2*Math.PI*70*1.09**(u-16)/rate) : 0;
     if(liftTarget===1 || stage?.opening && !u) lift=liftTarget;
     if(!sweep) sweepL=sweepR=0;
-    const hz=info.section==='Break' ? 3400*0.87**u :
-      info.section==='Build' ? 420*1.25**(u-16) :
+    const hz=info.section==='Break' ? stage?.full!==undefined?3400*(stage.long?.975:.93)**u:3400*0.87**u :
+      info.section==='Build' ? stage?.full!==undefined?1070*1.17**(u-16):420*1.25**(u-16) :
+      stage?.entry!==undefined ? 700*2**(4.6*stage.entry) :
       stage?.opening ? 520*1.115**u : 0;
     colourTarget=hz?1-Math.exp(-2*Math.PI*hz/rate):1;
+    nearTarget=stage?.entry!==undefined ? 10**(-.7*Math.max(0,1-stage.entry/.6)) : 1;
+    if(stage?.entry===0) { colour=colourTarget;near=nearTarget; }
     throwTarget=info.section==='Dub'?1.8:info.section==='Break'?1.3:1;
     // A breakdown opens into the plate and its tail grows to almost four
     // seconds; the build pulls it back so the drop lands dry.
@@ -806,7 +822,7 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
       duck=1; lastKick=-rate;
       volumeL=volumeR=0;
       chordL=chordR=0;
-      colour=throwLevel=breath=breathTarget=spread=spreadTarget=lift=liftTarget=1;
+      near=nearTarget=colour=throwLevel=breath=breathTarget=spread=spreadTarget=lift=liftTarget=1;
       sweep=sweepL=sweepR=0;
       tension=tensionTarget=0;
       peakGain=1;
@@ -913,6 +929,8 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
           voL+=robot*(spoken-voL); voR+=robot*(spoken-voR);
         }
       }
+      if(near!==nearTarget) near=Math.abs(nearTarget-near)<1e-4?nearTarget:near+drift*(nearTarget-near);
+      if(near!==1) { voL*=near;voR*=near; }
       const vl=voL*voiceGain, vr=voR*voiceGain;
       meters[8]=Math.max(meters[8],Math.abs(vl),Math.abs(vr));
       // Open a pocket for the words, then let the riff answer. Muting the
@@ -1020,7 +1038,7 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
       // Narrow the build as the hits get faster. Pull the effects down
       // with the band for one beat so the first kick has a clean attack.
       tens+=drift*(tensionTarget-tens);
-      br+=smooth*(breathTarget-br);
+      br+=(fading?drift:smooth)*(breathTarget-br);
       sprd+=drift*(spreadTarget-sprd);
       lf+=drift*(liftTarget-lf);
       const level=br*lf;
@@ -1171,13 +1189,13 @@ function installProcessor() {
   registerProcessor('houser',HouserProcessor);
 }
 function processorSource() {
-  return djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,drumPattern,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser].map(fn=>fn.toString()).join('\n')+
+  return djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalAccents,recordScript,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,drumPattern,songDice,songPush,songTraits,songTaste,trackBeat,playedBeat,songLines,songFit,writeSong,writeDrop,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser].map(fn=>fn.toString()).join('\n')+
     '\n('+installProcessor.toString()+')()';
 }
 // variants: also build the extra takes of hats, claps, shaker and congas that
 // the groove rotates through. A caller that plays without the "groove" stage
 // can pass false to save the build time; the shared sounds are the same.
-function makeBank(rate,recordings=studioBank(),variants=true) { return {recordings,waves:makeWaves(),drums:makeDrums(rate,variants)}; }
+function makeBank(rate,recordings=studioBank(),variants=true,acoustic=instrumentBank(rate)) { return {recordings,waves:makeWaves(),drums:makeDrums(rate,variants),acoustic}; }
 function makeWave(parts, bytes, rate) {
   const header = new DataView(new ArrayBuffer(44));
   function tag(at, text) {
@@ -1200,11 +1218,11 @@ function makeWave(parts, bytes, rate) {
 
 // Bounce runs in a dedicated worker, independent of the real-time set. The
 // recording path is shared so the waveform is quantized exactly once.
-function renderFile({rate,bars,config,mask,filter,recordings,samples,take,duration,dj,trackBars},progress=()=>{}) {
+function renderFile({rate,bars,config,mask,filter,recordings,acoustic,samples,take,duration,dj,trackBars},progress=()=>{}) {
   if(duration!==undefined && !(duration>=5 && duration<=300)) throw new RangeError('Choose 5–300 seconds.');
   const total=Math.round(duration===undefined?bars*rate*240/config.bpm:duration*rate);
   const parts=[];
-  const engine=createHouser(rate,config,packet=>{if(packet.pcm) parts.push(packet.pcm);},{...makeBank(rate,recordings,config.stages?.groove!==false),samples,take});
+  const engine=createHouser(rate,config,packet=>{if(packet.pcm) parts.push(packet.pcm);},{...makeBank(rate,recordings,config.stages?.groove!==false,acoustic),samples,take});
   const L=new Float32Array(8192),R=new Float32Array(8192);
   // trackBars: how long the track is meant to run, when a person set one.
   // A set brings its own.

@@ -2,11 +2,11 @@
 
 // Serialized into the bounce worker. Run whole passes through the live engine
 // so that even a one-bar loop starts with several bars of delay and room tails.
-function renderLoop({rate,bars,config,mask,filter,recordings,samples,take},progress=()=>{}) {
+function renderLoop({rate,bars,config,mask,filter,recordings,acoustic,samples,take},progress=()=>{}) {
   if(![1,2,4,8].includes(bars)) throw new RangeError('Loop length must be 1, 2, 4 or 8 bars');
   const frames=Math.round(bars*rate*240/config.bpm);
   const passes=Math.ceil(4/bars)+1;
-  const engine=createHouser(rate,{...config,loopBars:bars},()=>{},{...makeBank(rate,recordings,config.stages?.groove!==false),samples,take});
+  const engine=createHouser(rate,{...config,loopBars:bars},()=>{},{...makeBank(rate,recordings,config.stages?.groove!==false,acoustic),samples,take});
   engine.control({mask,filter});
   const left=new Float32Array(frames),right=new Float32Array(frames);
   // The limiter of the "master" stage delays the audio by a few milliseconds.

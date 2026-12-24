@@ -145,7 +145,7 @@ chords: ${list('chords')}. The chord sound.
 harmony: ${list('harmony')}. How the chord progression is written.
 lead: ${list('lead')}. The melody sound.
 melody: ${list('melody')}.
-arrangement: ${list('arrangement')}. The order of sections. Auto follows the energy, Drift holds the groove longer before the breakdown, Drops reaches the breakdown and drop sooner, Dub puts stripped-back passages between the hooks.
+arrangement: ${list('arrangement')}. The order of sections. Auto follows the energy, Drift holds the groove longer before the breakdown, Drops reaches the breakdown and drop sooner, Dub puts stripped-back passages between the hooks. Leave it out unless the brief asks for it: every style has a structure of its own, and this replaces it.
 energy: 0 to 100. Density and intensity.
 swing: 0 to 40. tone: 0 to 100, brightness. pump: 0 to 100, how hard the kick ducks the rest. reverb, delay, width: 0 to 100.
 drops: ${list('drops')}. How often a breakdown, build-up and drop come round.

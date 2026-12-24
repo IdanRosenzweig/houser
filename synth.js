@@ -60,8 +60,14 @@ function makeWaves() {
   return bank;
 }
 
-function makeVoices(rate, bank, sound=false) {
-  const {drums,waves}=bank;
+function makeVoices(rate, bank, sound=false, acoustic=false) {
+  // The "acoustic" stage: recordings in place of the synthetic piano, congas,
+  // shaker, tambourine and claves. The strokes keep their names and levels.
+  const real=acoustic && bank.acoustic, {waves}=bank;
+  const drums=real?{...bank.drums,...real.drums}:bank.drums;
+  // The level at which a recorded note is as loud as the patch it replaces.
+  const pianoLevel=5.5;
+  let toneNow=.5;
   // Stage 4 ("sound"). Each pitched patch gains a fourth, brighter layer and
   // a resonant low-pass that the note's accent opens and then lets fall, so a
   // hard note is brighter at its start and settles to about today's tone.
@@ -161,7 +167,7 @@ function makeVoices(rate, bank, sound=false) {
   function hit(name,bus,level,pan,note,gate,lag,accent,slide,stepFrames) {
     const weight=bus<4 && note>0 ? note : 0;
     let take=name;
-    if(weight && drums[name+'~1'] && !(bus<3 && bank.samples?.[name.endsWith('Clap')?'Clap':name])) {
+    if((weight || real && real.drums[name]) && drums[name+'~1'] && !(bus<3 && bank.samples?.[name.endsWith('Clap')?'Clap':name])) {
       if(bus===1 && !twin) {
         twin=true;
         hit(name,bus,level*.74,pan-.55,note,gate,lag,accent,slide,stepFrames);
@@ -230,6 +236,23 @@ function makeVoices(rate, bank, sound=false) {
       }
       return;
     }
+    if(real && name==='Piano') {
+      // The two nearest strings take turns, so a repeated note is never the
+      // same recording twice. A soft note is darker, as the hammer makes it.
+      const keys=real.piano, last=keys.length-1;
+      const near=Math.max(0,Math.min(last-1,Math.floor((note-keys[0].note)/2)));
+      const turn=lastTake[note]=lastTake[note]?0:1, key=keys[near+turn];
+      const far=Math.abs(note-key.note)>2?keys[note>key.note?last:0]:key;
+      const force=Math.min(1.15,Math.max(.12,(accent-.3)/.6));
+      v.sample=far.data;
+      v.speed=2**((note-far.note)/12);
+      v.level*=pianoLevel;
+      v.release=Math.ceil(.14*rate);
+      v.end=Math.min(Math.round(gate*stepFrames)+v.release,Math.floor((v.sample.length-1)/v.speed));
+      v.dull=1-Math.exp(-2*Math.PI*Math.min(.45*rate,1400*2**(3.5*force)*(.45+1.1*toneNow))/rate);
+      v.lp=v.lp2=0;
+      return;
+    }
     const patch=bus===4 && name==='Organ'?'BassOrgan':name;
     const [a,b,c,r1,r2,l0,l1,l2,attack,release,decay,transient,hiss]=patches[patch];
     // Slides share a table, so guard up to the highest possible bass target.
@@ -296,6 +319,7 @@ function makeVoices(rate, bank, sound=false) {
   const sin=waves.sine[0].data;
   const busL=new Float64Array(8), busR=new Float64Array(8);
   function run(tone) {
+    toneNow=tone;
     busL.fill(0);
     busR.fill(0);
     for(let j=0;j<count;j++) {

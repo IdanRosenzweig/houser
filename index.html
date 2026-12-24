@@ -21,9 +21,12 @@
   <script defer src="presets.js"></script>
   <script defer src="dj.js"></script>
   <script defer src="recordings.js"></script>
+  <script defer src="instruments.js"></script>
   <script defer src="studio.js"></script>
   <script defer src="vocals.js"></script>
   <script defer src="takes.js"></script>
+  <script defer src="writer.js"></script>
+  <script defer src="taste.js"></script>
   <script defer src="score.js"></script>
   <script defer src="modes.js"></script>
   <script defer src="ai.js"></script>
@@ -105,6 +108,8 @@
         <button id="next" title="Next phrase (N)"><i data-icon="next"></i>Next</button>
       </div>
       <div class="transport">
+        <button id="like" title="Like this groove (L). New tracks lean towards what you like" aria-label="Like this groove" aria-pressed="false" disabled><i data-icon="like"></i>Like</button>
+        <button id="dislike" title="Dislike this groove (Shift+L). New tracks lean away from it" aria-label="Dislike this groove" aria-pressed="false" disabled><i data-icon="dislike"></i>Dislike</button>
         <button id="hold" title="Hold groove (H)" aria-pressed="false"><i data-icon="repeat"></i>Hold</button>
         <button id="hardNext" title="New groove now (Shift+N)"><i data-icon="skip"></i>Hard next</button>
       </div>
@@ -204,7 +209,7 @@
           <button data-layer="second" aria-pressed="true" title="On a long track, bring in a second hook by the same singer every other time round">Second hook</button>
         </div>
       </div>
-      <label class="voiceGroup voiceSlide" title="Level of the syllables cut from the sung lines and played as a rhythm. At 0 there are none"><span class="voiceLabel">Cut syllables</span>
+      <label class="voiceGroup voiceSlide" title="Level of the few syllables cut from the sung lines and played as an accent. At 0 there are none"><span class="voiceLabel">Cut syllables</span>
         <input type="range" id="voiceCuts" min="0" max="150" step="5" value="100"><output id="voiceCutsValue">100%</output>
       </label>
       <label class="voiceGroup voiceSlide" title="How much of the voice is sent to the echo"><span class="voiceLabel">Echo</span>
@@ -335,7 +340,7 @@
       <label>Arrangement<select id="arrangement"></select></label>
       <label>Seed<input id="seed" type="number" placeholder="Random" min="0" max="4294967295"></label>
     </div>
-    <div class="line setupFoot"><small id="hint"></small><span class="line"><small id="currentSeed"></small><button type="button" id="useSeed">Use seed</button></span></div>
+    <div class="line setupFoot"><small id="hint"></small><span class="line"><small id="currentSeed"></small><button type="button" id="useSeed">Use seed</button></span><span class="line"><small id="tasteLine"></small><button type="button" id="openVotes" aria-haspopup="dialog" title="See your likes and dislikes, and erase them" hidden>Edit votes</button></span></div>
   </section>
   </section>
   <section class="panel recording">
@@ -394,6 +399,13 @@
     </div>
   </form>
 </dialog>
+<dialog id="votes" aria-labelledby="votesHeading">
+  <div class="line"><h2 id="votesHeading">Your votes</h2><button class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <p>New grooves lean towards what you liked and away from what you disliked. Erased votes stop counting from the next groove.</p>
+  <div class="line voteTools"><select id="voteStyle" aria-label="Show votes for"></select><button type="button" id="eraseVotes">Erase all votes</button></div>
+  <ol id="voteList"></ol>
+  <div class="line voteFoot"><small id="voteNote" role="status"></small><button type="button" id="undoErase" hidden>Undo</button></div>
+</dialog>
 <dialog id="samples">
   <div class="line"><h2>Drum samples</h2><button class="close" aria-label="Close"><i data-icon="close"></i></button></div>
   <p>Load a drum hit up to four seconds long. WAV is recommended. Samples stay on this device, apply across presets and clear on reload.</p>
@@ -407,7 +419,8 @@
   <h3>Direct the band</h3>
   <p>Landscape reacts to the low end. Spectrum measures the stereo output. Composition shows the score before the mixer. Pick a chord to inspect a bar, select a track to read its notes or drum hits, and press Follow to return to playback.</p>
   <p><kbd>H</kbd> holds this groove. <kbd>N</kbd> moves on at the next eight-bar phrase. <kbd>Shift N</kbd> cuts to a new groove immediately. <kbd>B</kbd> recalls an earlier one.</p>
-  <p>Every style builds to a drop. Listen for a beat of space before the kick and bass return. Under Live cues, press Break (<kbd>D</kbd>) to start a breakdown on the next bar. The button changes to Drop. Press it to bring the beat back early on the next bar. Fill (<kbd>F</kbd>) adds a short snare roll near the end of the bar. Both cues switch Auto DJ to Manual.</p>
+  <p><b>Like</b> (<kbd>L</kbd>) and <b>Dislike</b> (<kbd>Shift L</kbd>) judge the groove you hear: its beat, chords, bass, stabs and riff, not the voice or the mix. What plays now stays as it is. The next groove and every new track lean towards what your likes have in common, in Manual, Auto and AI. The drum beat changes only with a new track. A few votes already count, and votes in one style count for less in the others. Press again to take a vote back. In Settings, <b>Edit votes</b> lists every vote, so you can remove one given by accident, erase those of one style, or erase them all. Votes stay on this device.</p>
+  <p>Every style builds to a drop. The kick and bass drop out, the rhythm tightens, the band stops for one beat, and everything returns together. Each groove has a riff of its own for the drop: you hear a quiet bar of it before the breakdown, it grows through the build, and it lands with the kick. Under Live cues, press Break (<kbd>D</kbd>) to start a breakdown on the next bar. The button changes to Drop. Press it to bring the beat back early on the next bar. Fill (<kbd>F</kbd>) adds a short snare roll near the end of the bar. Both cues switch Auto DJ to Manual.</p>
   <h3>Shape the drops</h3>
   <p>The Drops box sets how every drop is played. Strength is how hard it hits: a strong drop holds the music before it further back, deepens the silence and lands with a bigger impact. How often, Drop length and Build-up plan the track. The line beside the heading counts down to the next drop and names its kind.</p>
   <ul class="sets">
@@ -425,7 +438,7 @@
   <p>To try a kind at once, choose it while the music plays and press Drop now. Build up gives you eight bars of tension first. Changing anything in the box switches Auto to Manual.</p>
   <h3>The control panel and the modes</h3>
   <p>Everything under Control panel makes the music: the vocals, the styles, the mixer, the drums, Remix, the sound sliders, the drops and the live cues, with tempo, key and instruments in Settings. A mode decides who operates it, and makes no music of its own.</p>
-  <p>In Manual you operate the panel. In Auto an algorithm does, mixing from style to style, and you can watch the controls move. In AI a model you connect does: it chooses each track and how it is set up. Anything a mode does you can do by hand. All 12 styles are on the panel, and with Mix chosen beside Styles a style you pick comes in under the one playing, as it does in Auto. With Cut it starts on the next bar. Length, under Custom, is how long you plan to stay on a track. Left Open, a track takes its time and its first drop comes at bar 33 to 49. Set to about a minute, the drop moves up to bar 25 and the track ends on it. Half a minute is a groove and its hook, with no room for a drop. It counts from a track's first bar, on Play or when a style is mixed in, and it is the same thing as Auto's pace.</p>
+  <p>In Manual you operate the panel. In Auto an algorithm does, mixing from style to style, and you can watch the controls move. In AI a model you connect does: it chooses each track and how it is set up. Anything a mode does you can do by hand. All 12 styles are on the panel, and with Mix chosen beside Styles a style you pick comes in under the one playing, as it does in Auto. With Cut it starts on the next bar. Length, under Custom, is how long you plan to stay on a track. Left Open, a track takes its time and its first drop comes at bar 17 to 41, depending on the style. Set to about a minute, the drop comes at bar 25 at the latest and the track ends on it. Half a minute is a groove and its hook, with no room for a drop. It counts from a track's first bar, on Play or when a style is mixed in, and it is the same thing as Auto's pace.</p>
   <p>To use AI, choose it in Mode and say where the model is: Claude with your Anthropic API key, a model on this computer in Ollama or LM Studio, or any server that speaks the OpenAI chat format. Test checks the connection. The page calls the model directly, and the key stays in this tab unless you ask Houser to remember it. Then write what you want, such as a hard party followed by a slow beach hour without many drops, and press Send. You can send a new brief at any time. The set list shows what is playing and what is lined up, with the model's reasons, and the log keeps what you asked and what it did. If the model is slow or away, the playing track runs on until it answers.</p>
   <h3>Mix a longer set</h3>
   <p>Choose Auto and pick a set. A set is a style of DJ set: which of the 12 styles it visits, how fast, and how each one is dressed. The line beside the Mode selector describes the set you chose.</p>
@@ -434,24 +447,26 @@
     <li><b>Beach</b> is daytime and unhurried: a soft kit, a wide and roomy mix, and long instrumental stretches between vocal lines. 112–118 BPM.</li>
     <li><b>After Hours</b> is the end of the night: soft drums, sub bass and a dark tone, with long echoes and only an occasional vocal line. 118–123 BPM.</li>
     <li><b>Sunset</b> sits between Beach and Party: warm keys and syncopated grooves, with the singer trading a hook and answering lines. 119–125 BPM.</li>
-    <li><b>Tribal</b> puts percussion up front: tresillo bass under wooden and flute leads, with the vocal cut into rhythmic chops. 120–126 BPM.</li>
+    <li><b>Tribal</b> puts percussion up front: tresillo bass under wooden and flute leads, with a sung hook and a few spaced-out cuts. 120–126 BPM.</li>
     <li><b>Jackin</b> is old-school house: the Jack kit with plenty of swing, organ bass and piano stabs, bright and dry. 123–128 BPM.</li>
-    <li><b>Underground</b> is a dark club room: the Jack kit, rolling bass and dub echoes, with the vocal in short chops. 124–130 BPM.</li>
+    <li><b>Vocal</b> is big-room vocal house: one sung hook leads each track over a tight swung beat, answered by stabs, piano or an organ riff. It visits five styles. 124–129 BPM.</li>
+    <li><b>Underground</b> is a dark club room: the Jack kit, rolling bass and dub echoes, with short sung lines and a few spaced-out cuts. 124–130 BPM.</li>
     <li><b>Party</b> is peak time: a hard kit, heavy pumping and a form that keeps heading for the next big drop. 128–134 BPM.</li>
   </ul>
-  <p>Changing the set's style resets the queue. Auto keeps the current style if it fits and adapts its tempo, instruments and arrangement on the next bar. Otherwise it picks a new opening style.</p>
+  <p>Changing the set's style resets the queue. Auto keeps the current style if it fits and adapts its tempo and instruments on the next bar. Otherwise it picks a new opening style.</p>
   <p>Auto DJ changes styles every 30 seconds to 3 minutes. Choose one of six paces, from ~30 sec to ~180 sec, and use Up next to pick the next style, or shuffle the queue. Mix next starts a four-bar transition. Hold pauses the countdown.</p>
   <p>Touching the control panel puts you back in Manual. Choose Auto again to restore the current style’s mix, clear channel mutes, solos and the filter, and restart the countdown. Choose Custom to recall your edits. Monitor volume, recording and view changes leave Auto DJ running.</p>
   <h3>Arrange the vocals</h3>
   <p>The second row of the Vocals box arranges the recorded singer: which parts of the track it sings in, whether it sings replies and verses or the hook alone, the doubling, harmonies and second hook, the level of the cut syllables, and the echo. Each starts at the arranger's own choice, and a change lands on the next bar.</p>
   <p>Auto DJ turns on the recorded singers. Using any vocal control, including opening the editor, returns you to Manual. Vocal edits keep the current style selected and stay separate from Custom. In Edit vocals, Auto picks a vocal set for the track. Each Play and each new style brings one you have not heard lately, unless you lock the seed in Settings. Choose a set to keep it, or try New hook for a different one. Preview plays the voice alone. Use hook brings it into a live set on the next bar.</p>
-  <p>One hook carries each track. Hook repeats it with replies and verses from the same singer, and gives some passages back to the band. Sparse keeps only a line here and there. Chops turns the hook's syllables into a riff tuned to the chords. The voice rests through the build, then one line leads into the drop. To use your own words, choose My recording for a microphone take or audio file. Synth voice sings a line of up to five words from the word list.</p>
+  <p>One hook carries each track. Hook repeats it with replies and verses from the same singer, and gives some passages back to the band. Sparse keeps only a line here and there. Chops leaves more room for the band and answers the hook now and then with two or three of its own syllables, tuned to the chords. Cut syllables are a rare accent in every phrasing, and never repeat fast. The voice rests through the build, then one line leads into the drop. To use your own words, choose My recording for a microphone take or audio file. Synth voice sings a line of up to five words from the word list.</p>
   <p>Press <kbd>V</kbd> or Cue hook during a set to call the full line on the next bar. Solo Voice in the mixer to hear it against silence. Select Voice in Composition to see the words and notes. WAV includes the performance. MIDI carries lyrics and notes or cues for a recording.</p>
   <h3>The singer</h3>
   <p>Mandy Jones sings all 58 sets, from the free <a href="https://producerspace.com/" target="_blank" rel="noopener">Producer Space</a> packs. They are under CC0, so a track you publish needs no credit.</p>
+  <p>The piano, congas, shaker, tambourine and claves are recordings from the <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">Versilian Community Sample Library</a>, also under CC0. Houser synthesises the other instruments itself.</p>
   <h3>Shape the sound</h3>
   <p>Each style has its own mixer. A part that reads Off is one the style does without: Acid House is drums, a 303 and a voice, and Tech House has no lead or pad. Raise its fader to bring the part in.</p>
-  <p>Mute or solo parts with M and S. In Drums, edit a row to take over its rhythm. The other rows keep evolving. Choose Samples for local kick, clap and hat sounds. In Remix, use the arrows to audition a new bass line, chord rhythm or lead. Reset restores all three original parts.</p>
+  <p>Mute or solo parts with M and S. Every track has its own beat, and Drums shows its first bar. Edit a row to take over its rhythm in both bars. The other rows stay the track's own. Choose Samples for local kick, clap and hat sounds. In Remix, use the arrows to audition a new bass line, chord rhythm or lead. Reset restores all three original parts.</p>
   <p>Set Width to zero to hear the mix in mono. Filter sweeps from low-pass to high-pass. Double-click a slider to restore its default. Use the moon or sun in the header to switch themes.</p>
   <p>Custom recalls your last edit. The pencil jumps to Settings, the last panel of the control panel, where a change to any preset takes effect as you make it. Enter a seed there to reproduce the opening of a set.</p>
   <h3>Keep a take</h3>

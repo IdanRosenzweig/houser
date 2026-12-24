@@ -29,6 +29,35 @@ function prepareShot(buffer,mono=false) {
   return {left,right};
 }
 
+// The recorded piano and hand percussion of the "acoustic" stage, unpacked and
+// brought to the engine's rate once, away from the audio thread.
+function instrumentBank(rate) {
+  const cache=instrumentBank.cache??={};
+  if(cache[rate]) return cache[rate];
+  const map=instrumentMap(), pcm=instrumentPCM(), bank={piano:[],drums:{}};
+  // Band-limited: a windowed sinc, read from a table with 256 points to a zero.
+  const step=44100/rate, band=Math.min(1,1/step)*.97, zeros=14, reach=zeros/band;
+  const table=Float64Array.from({length:zeros*256+2},(_,i)=>{
+    const t=i/256, w=Math.cos(Math.PI/2*Math.min(1,t/zeros))**2;
+    return (t?Math.sin(Math.PI*t)/(Math.PI*t):1)*w*band;
+  });
+  for(const [id,{note,gain}] of Object.entries(map)) {
+    const x=unpackVoice(pcm[id]), out=new Float32Array(Math.floor((x.length-1)/step)+1);
+    for(let i=0;i<out.length;i++) {
+      const at=i*step, to=Math.min(x.length-1,Math.floor(at+reach));
+      let sum=0;
+      for(let j=Math.max(0,Math.ceil(at-reach));j<=to;j++) {
+        const t=Math.abs(at-j)*band*256, k=t|0;
+        sum+=x[j]*(table[k]+(t-k)*(table[k+1]-table[k]));
+      }
+      out[i]=sum*gain;
+    }
+    if(note) bank.piano.push({note,data:out});
+    else bank.drums[id]=out;
+  }
+  return cache[rate]=bank;
+}
+
 function sampleLibrary() {
   const items=new Map();
   async function decode(item,rate) {

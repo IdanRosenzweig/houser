@@ -174,7 +174,7 @@ test('the advertised styles arrive on time with fresh seeds and distinct recorde
 
 test('each DJ mode plays complete tours within its own tempo and energy range',()=>{
   const ranges={Journey:[112,132],Party:[128,134],Beach:[112,118],Sunset:[119,125],Underground:[124,130],
-    'After Hours':[118,123],Tribal:[120,126],Jackin:[123,128]};
+    'After Hours':[118,123],Tribal:[120,126],Jackin:[123,128],Vocal:[124,129]};
   assert.deepEqual(Object.keys(ranges).sort(),Object.keys(djModes).sort());
   assert.deepEqual([...djNames('Journey')].sort(),Object.keys(presets).sort());
   for(const [mode,[low,high]] of Object.entries(ranges)) for(const seed of [0,21,71]) {
@@ -188,8 +188,8 @@ test('each DJ mode plays complete tours within its own tempo and energy range',(
         assert.equal(s.vocal,'Studio');
         assert(s.mix.kick>0);
         assert(s.bpm>=low && s.bpm<=high,mode+' / '+s.base+' at '+s.bpm);
-        if(mode==='Party') assert(s.energy>=82 && s.kit==='Hard' && s.arrangement==='Drops');
-        if(mode==='Beach') assert(s.energy<=49 && s.kit==='Soft' && s.arrangement==='Drift');
+        if(mode==='Party') assert(s.energy>=82 && s.kit==='Hard');
+        if(mode==='Beach') assert(s.energy<=49 && s.kit==='Soft');
         assert.equal(new Set([s.base,...plan.queue]).size,4);
         assert(plan.queue.every(name=>names.includes(name)));
         heard.push(s.base);
@@ -231,9 +231,11 @@ test('every Auto set is explained, stays in its stated range and is made of pane
       }
       for(const [part,level] of Object.entries(mix)) assert(Object.hasOwn(presets[name].mix,part) && level>=0 && level<=100);
     }
+    // A set leaves every style the structure it is built on.
+    assert.equal(set.sound.arrangement,undefined,mode);
     // No two sets are the same sound at another tempo.
-    const {kit,arrangement,delivery}=set.sound, energy=names.map(name=>djPreset({seed:1},name,mode).energy);
-    const sound=[kit,arrangement,delivery,Math.round((Math.min(...energy)+Math.max(...energy))/20)].join();
+    const {kit,delivery}=set.sound, energy=names.map(name=>djPreset({seed:1},name,mode).energy);
+    const sound=[kit,delivery,Math.round((Math.min(...energy)+Math.max(...energy))/20)].join();
     assert(!sounds.has(sound),mode+' repeats '+sound);
     sounds.add(sound);
   }

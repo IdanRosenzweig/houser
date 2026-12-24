@@ -14,6 +14,7 @@ House is a family of dance music practices that grew out of Chicago club culture
 | Why does a loop make me move? | [Groove and bass](groove.md) | Build a two-bar drum and bass part, then move just the quiet notes. |
 | What belongs above the bass? | [Harmony and hooks](harmony.md) | Write upper voices that travel a short distance while the root changes. |
 | How do a few words become a hook? | [Vocal hooks](vocals.md) | Trace a phrase through Prospa’s *Free Your Mind*, then listen for a call, a reply and a rest in Houser. |
+| Which instruments are recordings? | [Instrument sources](instruments.md) | Solo Percussion in Afro House and pick out the conga and the higher quinto. |
 | Who sings in Houser? | [Recording credits and sources](recordings.md) | Compare one of Mandy Jones’s original takes with the same line in the mix. Listen for where she enters against the beat. |
 | When should the idea change? | [Arrangement](arrangement.md) | Extend the same sketch into a club version and a shorter edit. |
 | How do I build the instruments? | [Sound design](sound-design.md) | Separate the attack, body and tail of one sound and change one at a time. |

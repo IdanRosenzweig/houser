@@ -43,12 +43,14 @@ for(const name of names) {
 }
 if(args.includes('--write')) {
   const file=path.join(__dirname,'..','presets.js');
-  let source=fs.readFileSync(file,'utf8');
+  // Only the loudness table: other tables list the styles too.
+  const whole=fs.readFileSync(file,'utf8'), from=whole.indexOf('const loudness={');
+  let source=whole.slice(from);
   for(const [name,[target,gain]] of Object.entries(table)) {
     const line=new RegExp("(  '"+name+"':)\\[[^\\]]*\\]");
     if(!line.test(source)) throw new Error('No loudness line for '+name);
     source=source.replace(line,'$1['+target+','+gain+']');
   }
-  fs.writeFileSync(file,source);
+  fs.writeFileSync(file,whole.slice(0,from)+source);
   console.log('Wrote '+Object.keys(table).length+' gains to presets.js');
 }

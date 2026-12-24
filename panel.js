@@ -27,7 +27,8 @@ function controlPanel() {
   function recover(object) {
     if(!object || !Object.hasOwn(presets,object.base)) return null;
     const config=djPreset({seed:null},object.base,object.djMode);
-    const delivery=config.delivery;
+    const delivery=config.delivery, taste=tasteCheck(object.taste);
+    if(taste) config.taste=taste;
     const valid=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
     if(valid(object.seed,0,4294967295)) config.seed=object.seed;
     if(object.mode==='Custom') {
@@ -63,7 +64,7 @@ function controlPanel() {
         if(valid(object.variants?.[id],0,n-1)) config.variants[id]=object.variants[id];
       }
       for(const id of channels) if(valid(object.mix?.[id],0,100)) config.mix[id]=object.mix[id];
-      if(Array.isArray(object.grid)&&object.grid.length===4&&object.grid.every(row=>
+      if(Array.isArray(object.grid)&&object.grid.length===4&&object.grid.every(row=>row===null||
         Array.isArray(row)&&row.length===16&&row.every(n=>valid(n,0,3)))) config.grid=object.grid;
     }
     return config;
@@ -81,6 +82,8 @@ function controlPanel() {
   // new song starts with one you have not just heard.
   const ids=new Set(studioSets(settings).map(set=>set.id));
   let hooks=[readSetting(storage+'-hooks')].flat().filter(id=>ids.has(id)).slice(0,40);
+  // The grooves you liked and disliked, the latest first (taste.js).
+  let votes=tasteVotes(readSetting(storage+'-votes'));
   let length=trackLength(readSetting(storage+'-length'));
   // Commands sent that have not landed yet. The engine acts on the bar line
   // and reports back; `revision` numbers the changes so a report can be
@@ -104,7 +107,13 @@ function controlPanel() {
     return settings.seed??session?.seed??previewSeed;
   }
   // A seed for another song, with a hook not sung here lately.
-  const newSeed=()=>freshSeed({...settings,seed:0},hooks,randomSeed());
+  // It is written with the taste of the votes so far, and keeps it.
+  function newSeed() {
+    const taste=tasteFor(votes,settings.base);
+    if(taste) settings.taste=taste;
+    else delete settings.taste;
+    return freshSeed({...settings,seed:0},hooks,randomSeed());
+  }
   // A style chosen by hand is another song, unless Settings locks the seed.
   function newSong() {
     if(settings.seed!==null) return;
@@ -120,7 +129,8 @@ function controlPanel() {
   }
   // The parameters as the engine takes them, seed and vocals settled.
   function resolved() {
-    return vocals.resolve({...clone(settings),manualSeed:settings.seed!==null,seed:seed()??newSeed()});
+    const drawn=seed()??newSeed();
+    return vocals.resolve({...clone(settings),manualSeed:settings.seed!==null,seed:drawn});
   }
   function save() {
     if(settings.mode==='Custom') custom=withVocals(clone(settings));
@@ -344,7 +354,9 @@ function controlPanel() {
     for(let i=0;i<16;i++) {
       const step=document.createElement('button');
       step.onclick=()=>{
-        const grid=clone(settings.grid || drumPattern(settings.profile));
+        // Only the row drawn in is fixed. The others stay the track's own.
+        const grid=clone(settings.grid || [null,null,null,null]);
+        grid[row]=[...playing().rows[row]];
         grid[row][i]=(grid[row][i]+1)%4;
         live({grid});drawPattern();
       };
@@ -352,8 +364,13 @@ function controlPanel() {
       cells.push(step);
     }
   }
+  // The beat of the track that plays, or of the one the next Play will start.
+  function playing() {
+    const drawn=seed(true);
+    return playedBeat({...settings,seed:drawn});
+  }
   function drawPattern() {
-    const grid=settings.grid||drumPattern(settings.profile);
+    const grid=playing().rows;
     cells.forEach((el,i)=>{
       const v=grid[i>>4][i%16];
       el.dataset.value=v;
@@ -454,6 +471,82 @@ function controlPanel() {
   $('hold').onclick=()=>{holding=!holding;queued=false;jump='';send({hold:holding});update();};
   $('next').onclick=()=>{touch();holding=false;queued=true;jump='';send({move:true});update();};
   $('back').onclick=()=>{touch();holding=queued=false;jump='';send({back:true,id:++revision});update();};
+  // Like and Dislike. A vote is about what you hear, so it takes nobody off
+  // the panel and leaves the playing groove alone: the next groove and the
+  // next track are written with it. Pressing the same button again takes the vote back.
+  const usual=new Map();
+  function judged() {
+    if(!session || !last?.loopIdea?.song || last.revision!==revision) return null;
+    const config=resolved();
+    return {config,idea:last.loopIdea,key:tasteKey(config,last.loopIdea)};
+  }
+  function vote(up) {
+    const now=judged();
+    if(!now) return;
+    const before=votes.find(one=>one.key===now.key);
+    votes=votes.filter(one=>one!==before);
+    if(before?.up!==up) {
+      const {seed:_,taste,...plain}=now.config, name=JSON.stringify(plain);
+      if(usual.size>8) usual.clear();
+      if(!usual.has(name)) usual.set(name,tasteUsual(now.config));
+      votes=[{...tasteVote(now.config,now.idea,up,usual.get(name)),at:Date.now()},...votes].slice(0,200);
+    }
+    keepVotes();
+  }
+  function keepVotes() {
+    try { localStorage.setItem(storage+'-votes',JSON.stringify(votes)); } catch {}
+    if(session) send({taste:tasteFor(votes,settings.base)||null});
+    operator.tasted?.();
+    draw();
+  }
+  function drawVotes() {
+    const now=judged(), own=now && votes.find(one=>one.key===now.key);
+    for(const [id,up] of [['like',true],['dislike',false]]) {
+      $(id).disabled=!now;
+      press($(id),own?.up===up);
+    }
+    const liked=votes.filter(one=>one.up).length;
+    $('tasteLine').textContent=votes.length?'Your taste: '+liked+' liked, '+(votes.length-liked)+' disliked.':'';
+    $('openVotes').hidden=!votes.length;
+  }
+  $('like').onclick=()=>vote(true);
+  $('dislike').onclick=()=>vote(false);
+  // The votes given so far, to take back: one, those of a style, or all.
+  // What was erased can be put back until the list is closed.
+  let erased=null;
+  function erase(gone) {
+    if(!gone.length) return;
+    erased={votes,count:gone.length};
+    votes=votes.filter(one=>!gone.includes(one));
+    keepVotes();listVotes();
+  }
+  const listed=()=>votes.filter(one=>!$('voteStyle').value || one.base===$('voteStyle').value);
+  function listVotes() {
+    const picked=$('voteStyle').value, count=base=>votes.filter(one=>one.base===base).length;
+    const bases=Object.keys(presets).filter(base=>count(base) || base===picked && erased);
+    $('voteStyle').replaceChildren(new Option('All styles ('+votes.length+')',''),...bases.map(base=>new Option(base+' ('+count(base)+')',base)));
+    $('voteStyle').value=bases.includes(picked)?picked:'';
+    const shown=listed();
+    $('voteList').replaceChildren(...shown.map(one=>{
+      const item=document.createElement('li'), mark=document.createElement('i'), name=document.createElement('b'), when=document.createElement('time'), drop=document.createElement('button');
+      mark.innerHTML=icon(one.up?'like':'dislike');
+      name.textContent=(one.up?'Liked ':'Disliked ')+one.base;
+      if(one.at) when.textContent=new Date(one.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
+      drop.type='button';drop.className='slim';drop.textContent='Remove';
+      drop.setAttribute('aria-label','Remove: '+name.textContent+(one.at?', '+when.textContent:''));
+      drop.onclick=()=>{erase([one]);$('undoErase').focus();};
+      item.append(mark,name,when,drop);
+      return item;
+    }));
+    $('eraseVotes').disabled=!shown.length;
+    $('eraseVotes').textContent=$('voteStyle').value?'Erase '+$('voteStyle').value+' votes':'Erase all votes';
+    $('undoErase').hidden=!erased;
+    $('voteNote').textContent=erased?'Erased '+erased.count+(erased.count===1?' vote.':' votes.'):votes.length?'':'No votes yet.';
+  }
+  $('openVotes').onclick=()=>{erased=null;$('voteStyle').value='';listVotes();$('votes').showModal();};
+  $('voteStyle').onchange=listVotes;
+  $('eraseVotes').onclick=()=>{erase(listed());$('undoErase').focus();};
+  $('undoErase').onclick=()=>{votes=erased.votes;erased=null;keepVotes();listVotes();};
   $('hardNext').onclick=()=>{touch();holding=queued=false;jump='';send({hardNext:true});update();};
   $('fill').onclick=()=>{touch();send({fill:true});$('fill').classList.add('active');};
   $('break').onclick=()=>{
@@ -523,6 +616,7 @@ function controlPanel() {
     drawDropStatus();
     $('next').disabled=!active||pending||queued;
     $('hardNext').disabled=!active;
+    drawVotes();
     press($('hold'),holding);
     const quiet=['Break','Build'].includes(last?.section);
     $('fill').disabled=!active||pending||quiet;
@@ -545,6 +639,8 @@ function controlPanel() {
     get settings() { return settings; },
     get filter() { return filter; },
     get hooks() { return hooks; },
+    taste:base=>tasteFor(votes,base),
+    get tastes() { return tasteMap(votes); },
     get parts() { return [mutedParts,solos]; },
     get cues() { return {revision,pending,holding,queued,jump}; },
     mask,seed,resolved,save,touch,configure,seat,move,setLength,trackBars,heard,opening,stopped,claim,follow,draw,sync

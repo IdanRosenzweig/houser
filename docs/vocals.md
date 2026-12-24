@@ -39,6 +39,8 @@ The opening hook comes from an algorithm, not a fixed list per style. Each set i
 
 What changes from play to play is the seed. Unless you lock it in Settings, each Play and each change of style draws a new one. Houser remembers the last 40 hooks played on this device and gives you one that is not among them. When a style has run out, the one heard longest ago comes back first. Between two it has not used, it prefers another singer and another group of songs, because sets recorded together share their verses. Auto DJ plans its tracks by the same rule. Before this, changing style by hand kept the seed, so each style came back with the same hook all session.
 
+The chords follow the singer. Houser scores the style's progressions against the notes she holds in each bar of the hook and its replies, and some lead riffs quote the end of the hook where she stops. [writer.js](../writer.js) does both.
+
 If you set a key by hand, the hook has to lie within two semitones of it. The [player](../studio.js) adjusts pitch and tempo independently by matching and crossfading short sections of the waveform. It preserves the singer’s timing within the beat, including pickups.
 
 The [arranger](../vocals.js) picks one hook for the track and builds the rest from it. In a longer track, every second groove brings another hook by the same singer in the same key, where there is one, and the first hook returns after it. Lines that belong together are sung in order, such as *When I'm moving down the street* and *And I'm rocking to the beat*. Sung lines by one singer get doubles and a harmony. Spoken ones get the double only, and the group recording, which is already in harmony, gets neither. Each eight-bar phrase follows a script of one letter a bar:
@@ -48,23 +50,27 @@ The [arranger](../vocals.js) picks one hook for the track and builds the rest fr
 | H | The hook |
 | R | Its reply, the same one often enough to be remembered |
 | V | A new line by the same singer in the same key |
-| S | The hook's own syllables, spread over the bar |
-| c | A four-bar riff of syllables cut from the hook or, every other phrase, from another line, each moved to the nearest note of the chord |
-| t | The last word of the line before, echoed |
+| c | One bar with two or three different syllables of the hook, at least three sixteenths apart, each moved to the nearest note of the chord |
+| t | The last word of the line before, once. The echo repeats it |
 | a | Nobody sings. The chords answer in the rhythm of the hook |
 
 | Section | Hook delivery | Chops delivery |
 | --- | --- | --- |
-| Hook | `HaRtHaVt`, `VVVVHaRt`, `VVRtHaVV` or `HtVVRaVt` | `HcacHctc`, then `SccaH.Rc` |
+| Hook | `HaR.HaVt`, `VVVVHaR.`, `VVR.HaVV` or `H.VVRaVt` | `H.a.HR.c`, then `H..RH.c.` |
 | Breakdown | `H.R.V.R.` | `H.R.V.R.` |
-| Drop, on a word that lands on the downbeat | `ScHaRcHt` | `.ccaHcct` |
-| Drop, opened by the hook itself | `HaRtHaVt` | |
-| Second half of a long drop | `VVVVHaRt` or `VVRtHaVV` | `cccaHcct` |
-| Dub | `t...t..t` | `c..tc..t` |
+| Drop, on a word that lands on the downbeat | `.cHaR.Ha` or `..HaRcH.` | `.c.aH.R.` |
+| Second half of a long drop | `VVVVHaR.` or `VVR.HaVV` | `H.R.H..c` |
+| Dub | `....t...` | `....c...` |
 
-The voice rests through the build. A reversed vowel then pulls into one more line, timed backwards so that its last word lands on the drop. In every second groove with a big drop, a short line fills the gap instead and the hook opens the drop. The band stops in the gap. The singer does not.
+Every style has scripts of its own for some sections (`say` in [presets.js](../presets.js)), and uses the ones above for the rest. In Garage, Piano House and Party the hook is also sung alone over the silent beat before a drop, and starts again with the band. Another phrasing in **Edit vocals** goes back to that delivery's own scripts.
 
-Two sources shaped this. Attack Magazine's breakdown of [Disclosure's *Bang That*](https://www.attackmagazine.com/technique/deconstructed/disclosure-bang-that/) shows a hook stated in full at the drop, then swapped for chops of itself while instruments answer. The second was a finished track made from the same recordings, measured bar by bar: its voice sounds in about two thirds of all sixteenths, about 7 loudness units (LU) under the music in the drops. Houser's used to sound in 31 to 47% and sit as much as 17 LU under the drop. It now sounds in 40 to 53% of a track with Hook or Chops, and sits 3 to 10 LU under the drop depending on the style. No published bar map of *Free Your Mind* turned up, so none of these scripts is a copy of it.
+Cut syllables are an accent. The arranger used to play them in up to 45% of the bars of a style with Chops, often four or more to a bar with the same syllable twice in a row, and listeners heard a stutter. They now fall in under a tenth of the bars. [tests/cuts.cjs](../tests/cuts.cjs) holds the limits.
+
+The voice rests through the build. A reversed vowel then pulls into one more line, timed backwards so that its last word lands on the drop. In every second groove with a big drop, a short line fills the gap instead and the hook opens the drop. The band stops for the last beat. The singer does not.
+
+When a track is mixed in, its singer starts about 14 dB down and reaches her own level five bars later.
+
+Two sources shaped this. Attack Magazine's breakdown of [Disclosure's *Bang That*](https://www.attackmagazine.com/technique/deconstructed/disclosure-bang-that/) shows a hook stated in full at the drop, then swapped for chops of itself while instruments answer. The second was a finished track made from the same recordings, measured bar by bar: its voice sounds in about two thirds of all sixteenths, about 7 loudness units (LU) under the music in the drops. Houser's used to sound in 31 to 47% and sit as much as 17 LU under the drop. It now sounds in 35 to 45% of a track with Hook and in 24 to 41% with Chops, and sits 3 to 10 LU under the drop depending on the style. No published bar map of *Free Your Mind* turned up, so none of these scripts is a copy of it.
 
 Compression, a soft drive and doubled copies keep the voice in front. While it sings, the lead plays softer and the chords thin out. Mute Voice to hear the same instrumental at its full level.
 
@@ -94,13 +100,13 @@ Select **Piano House**, enter seed **71** in Settings and choose *Lose Your Mind
 
 | Bars | Section starts | Listen for |
 | --- | --- | --- |
-| 1–8 | 0:00 | The last word of the hook, through a telephone band. Then its syllables, then the whole line in bar 5. |
+| 1–8 | 0:00 | The last word of the hook, through a telephone band. Then the whole line in bar 5. |
 | 9–16 | 0:15.36 | Hook, reply, hook, a new line. The last word echoes between them. |
-| 17–24 | 0:30.72 | The hook is doubled and joined by a harmony. Cut syllables answer it. |
+| 17–24 | 0:30.72 | The hook is doubled and joined by a harmony. Replies answer it. |
 | 25–36 | 0:46.08 | The drums drop out and the singer does not go down with them. |
 | 37–40 | 1:09.12 | The voice rests while the build rises. The full line returns in bar 40. |
-| 41–48 | 1:16.80 | Its last word lands with the kick and bass. A bar of cut syllables, then the hook again in bar 43. |
-| 49–56 | 1:32.16 | Four new lines in four bars, then the hook over its own cuts. |
+| 41–48 | 1:16.80 | Its last word lands with the kick and bass. A few cut syllables, then the hook again. |
+| 49–56 | 1:32.16 | Four new lines in four bars, then the hook. |
 
 Over 144 bars of every style, a track now has about 12 different lines where it had 8 or 9, and its most-sung line comes 12 times where it came 18.
 

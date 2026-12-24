@@ -93,9 +93,10 @@ function update() {
   const active=Boolean(session), settings=panel.settings, current=last||session?.config||settings;
   const {revision,holding,queued,jump}=panel.cues;
   if(deckView==='composition') {
+    const drawn=panel.seed(true);
     // When stopped, preview the very seed that the next Play will resolve.
     chart.update({
-      config:last?.scoreState?.config || session?.config || panel.vocals.resolve({...settings,seed:panel.seed(true)}),
+      config:last?.scoreState?.config || session?.config || panel.vocals.resolve({...settings,seed:drawn}),
       info:last, session, mask:panel.mask(), mix:settings.mix
     });
   } else chart.hide();
@@ -439,7 +440,7 @@ function endRender() {
 }
 $('export').onclose=()=>{endRender();resetDownload();};
 function renderWorker() {
-  const code=djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser,makeWave,renderFile,renderLoop]
+  const code=djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalAccents,recordScript,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,songDice,songPush,songTraits,songTaste,trackBeat,playedBeat,songLines,songFit,writeSong,writeDrop,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser,makeWave,renderFile,renderLoop]
     .map(fn=>fn.toString()).join('\n')+'\nself.onmessage=e=>postMessage((e.data.loop?renderLoop:renderFile)(e.data,n=>postMessage(n)))';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   try {return new Worker(url);}
@@ -480,7 +481,7 @@ exportForm.onsubmit=event=>{
     worker.onerror=fail;
     const current=worker;
     Promise.all([library.bank(rate),panel.vocals.bank(rate)]).then(([samples,take])=>{
-      if(worker===current) current.postMessage({...params,config:atLevel(params.config,$('level').value),recordings:voiceBank(params.dj?null:config),samples,take});
+      if(worker===current) current.postMessage({...params,config:atLevel(params.config,$('level').value),recordings:voiceBank(params.dj?null:config),acoustic:instrumentBank(rate),samples,take});
     }).catch(()=>{if(worker===current) fail();});
   } catch {fail();}
 };
@@ -489,7 +490,8 @@ document.addEventListener('keydown',event=>{
   if(event.code==='Space' && !event.target.closest('input,select,button,a')) {
     event.preventDefault();$('play').click();
   }
-  const id={KeyH:'hold',KeyB:'back',KeyN:event.shiftKey?'hardNext':'next',KeyF:'fill',KeyD:'break',KeyV:'cueVoice'}[event.code];
+  const id={KeyH:'hold',KeyB:'back',KeyN:event.shiftKey?'hardNext':'next',KeyF:'fill',KeyD:'break',KeyV:'cueVoice',
+    KeyL:event.shiftKey?'dislike':'like'}[event.code];
   if(id) $(id).click();
 });
 refresh();

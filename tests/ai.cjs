@@ -113,7 +113,7 @@ test('every track a model can ask for plays',()=>{
     for(let step=0;step<48*16;step++) score.playStep();
     n++;
   }
-  assert.equal(n,12);
+  assert.equal(n,Object.keys(presets).length);
 });
 
 test('a question goes out in the format of the connection, and the key travels only in a header',()=>{

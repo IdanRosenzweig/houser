@@ -59,7 +59,8 @@ const jamFields=(()=>{
     hook:value=>value==='' || typeof value==='string' && value.length<=48 && value.split(' ').every(word=>Object.hasOwn(words,word))?value:undefined,
     mix:some(channels,percent),variants:some(['bass','chords','lead'],int(0,99)),stages:some(stageNames,flag),
     grid:value=>value===null?null:Array.isArray(value) && value.length===4 &&
-      value.every(row=>Array.isArray(row) && row.length===16 && row.every(n=>int(0,3)(n)!==undefined))?value.map(row=>[...row]):undefined,
+      value.every(row=>row===null || Array.isArray(row) && row.length===16 && row.every(n=>int(0,3)(n)!==undefined))?value.map(row=>row && [...row]):undefined,
+    taste:value=>tasteCheck(value),
     // Only what differs from the arranger's own choice is kept, as the panel
     // keeps it.
     voice:value=>{
@@ -96,6 +97,7 @@ function jamPlan(raw) {
     recent:names(raw.recent),played:names(raw.played),salt:Number.isInteger(raw.salt)?raw.salt:0};
   if(plan.queue.length<3) delete plan.queue;
   if(Object.hasOwn(presets,raw.base)) plan.base=raw.base;
+  if(raw.taste && typeof raw.taste==='object') plan.taste=Object.fromEntries(Object.keys(presets).map(base=>[base,tasteCheck(raw.taste[base])]).filter(([,taste])=>taste));
   if(Array.isArray(raw.sung)) plan.sung=raw.sung.filter(id=>jamFields.sessionId(id)).slice(0,40);
   return plan;
 }
@@ -131,7 +133,7 @@ function jamCommand(raw) {
   }
   if(raw.live) {
     const live=jamValues(raw.live);
-    for(const key of ['base','mode','profile','stages','seed','manualSeed','djMode']) delete live[key];
+    for(const key of ['base','mode','profile','stages','seed','manualSeed','djMode','taste']) delete live[key];
     if(Object.keys(live).length) m.live=live;
   }
   for(const key of ['hold','vocalCue']) if(typeof raw[key]==='boolean') m[key]=raw[key];
@@ -142,6 +144,7 @@ function jamCommand(raw) {
   if(m.mask!==undefined && Array.isArray(raw.parts) && raw.parts.length===2 && raw.parts.every(n=>Number.isInteger(n) && n>=0 && n<=511)) m.parts=[...raw.parts];
   if(Number.isInteger(raw.filter) && raw.filter>=-100 && raw.filter<=100) m.filter=raw.filter;
   if(bars(raw.trackBars)) m.trackBars=raw.trackBars;
+  if('taste' in raw) { const taste=tasteCheck(raw.taste); if(taste || raw.taste===null) m.taste=taste||null; }
   if('dj' in raw) { const plan=jamPlan(raw.dj); if(plan || raw.dj===null) m.dj=plan; }
   if('ai' in raw) { const list=jamList(raw.ai); if(list || raw.ai===null) m.ai=list; }
   return m;
@@ -195,7 +198,7 @@ function jamAllow(part,m) {
         const set=pick(value.set), drop=value.drop.filter(id=>may(id) || (denied.push(id),false));
         if(Object.keys(set).some(id=>id!=='mode') || drop.length) kept.change={...value,set,drop};
       }
-    } else if(key==='id') continue;
+    } else if(key==='id' || key==='taste' && !may(key)) continue;
     // A new style arrives with every channel open and the cue off.
     else if(may(key) || m.change?.restart && may('base')) kept[key]=value;
     else denied.push(key);

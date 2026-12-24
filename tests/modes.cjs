@@ -108,15 +108,13 @@ test('a person can tell the panel how long a track will run, as Auto does',()=>{
   for(const name of Object.keys(presets)) {
     const config=settings(name,31,stageNames);
     const open=drop(config), at=seconds=>drop(config,{trackBars:setBars(config.bpm,seconds)});
-    // Left open, a track takes its time. One of 40 bars has its first drop at
-    // bar 25, with two phrases still to run. In about a minute the drop is
-    // the last phrase, and half a minute has no room for one.
-    assert(open>=33,name+' drops at '+open);
-    assert.equal(drop(config,{trackBars:40}),25,name);
-    assert.equal(at(60),25,name);
+    // Left open, a track drops where its style does (tests/record.cjs). With
+    // less time it drops there or sooner, and half a minute has no room for one.
+    assert(open>=17 && open<=41,name+' drops at '+open);
+    for(const early of [drop(config,{trackBars:40}),at(60)]) assert([17,25].includes(early) && early<=open,name+' drops at '+early);
     assert.equal(setBars(config.bpm,60),32,name);
     assert(at(30)===0 || at(30)>16,name+' drops at '+at(30)+' in a track of 16 bars');
-    for(const seconds of [90,120,150,180]) assert(at(seconds)>=25 && at(seconds)+15<=setBars(config.bpm,seconds),name+' at '+seconds+' drops at '+at(seconds));
+    for(const seconds of [90,120,150,180]) assert(at(seconds)>=17 && at(seconds)<=open && at(seconds)+15<=setBars(config.bpm,seconds),name+' at '+seconds+' drops at '+at(seconds));
     // The length counts from the track's first step and not after it.
     const beats=[];
     const late=makeScore(structuredClone(config),()=>{},()=>{},info=>beats.push(info));
@@ -124,7 +122,7 @@ test('a person can tell the panel how long a track will run, as Auto does',()=>{
     assert.equal(beats.filter(info=>info.beat===0).findIndex(info=>info.section==='Drop')+1,open,name);
   }
   // Mixed in by hand, a style is told its length in the same command.
-  const config=settings('Deep House',31,stageNames), next=settings('Garage',31,stageNames);
+  const config=settings('Deep House',31,stageNames), next=settings('Acid House',31,stageNames);
   const arrive=change=>{
     const beats=[];
     const panel=makeScore(structuredClone(config),()=>{},()=>{},info=>beats.push(info));
@@ -185,13 +183,13 @@ test('the page is organised the same way: a panel module, a modes module and a p
   // The mode on the page reaches the panel only through what the panel
   // offers a mode: it reads the parameters, moves them, and takes a seat.
   const reached=new Set([...view.matchAll(/\bpanel\.(\w+)/g)].map(match=>match[1]));
-  assert.deepEqual([...reached].sort(),['cues','hooks','move','resolved','seat','setLength','settings']);
+  assert.deepEqual([...reached].sort(),['cues','hooks','move','resolved','seat','setLength','settings','taste','tastes']);
   assert(!/panel\.settings(\.\w+|\[[^\]]+\])\s*=[^=]/.test(view) && !view.includes('Object.assign(panel.settings'));
   assert(!/\blive:|\bchange:|\bmask:|\bfilter:/.test(view),'a mode sends its own commands and the ones move() hands it');
   // The AI's part of the page is held to the same line, and reaches less:
   // it reads the panel, moves it, and sends the engine its set list.
   const touched=new Set([...desk.matchAll(/\bpanel\.(\w+)/g)].map(match=>match[1]));
-  assert.deepEqual([...touched].sort(),['cues','hooks','move','settings']);
+  assert.deepEqual([...touched].sort(),['cues','hooks','move','settings','taste']);
   assert(!/panel\.settings(\.\w+|\[[^\]]+\])\s*=[^=]/.test(desk) && !desk.includes('Object.assign(panel.settings'));
   assert(!/\blive:|\bchange:|\bmask:|\bfilter:|\bhold:|\bjump:/.test(desk));
   assert.deepEqual([...new Set([...desk.matchAll(/send\(\{(\w+)/g)].map(match=>match[1]))].sort(),['ai','djSkip']);

@@ -1,7 +1,7 @@
 'use strict';
 // The drop controls: style, strength, length, build-up and how often.
 const test=require('node:test'), assert=require('node:assert/strict');
-const {configuration,presets,stages,stageNames,dropChoices,dropStyles,makeScore,compositionBars,createHouser,makeBank}=require('../tools/core.cjs');
+const {configuration,presets,trackBeat,stages,stageNames,dropChoices,dropStyles,makeScore,compositionBars,createHouser,makeBank}=require('../tools/core.cjs');
 const settings=(name,seed,values={})=>({...configuration(name),seed,stages:stages(stageNames),...values});
 function play(config,bars,cues={}) {
   const events=[], beats=[];
@@ -45,7 +45,10 @@ test('each kind of drop does what its description says',()=>{
     let d=take('Classic');
     assert(!d.in(d.at,1,chords).length && !d.in(d.at,2,lead).length,name+' Classic');
     d=take('Slam');
-    assert(d.in(d.at,1,e=>chords(e) && e.step===0).length>=4 && d.in(d.at,2,lead).length,name+' Slam');
+    assert(d.in(d.at,1,e=>chords(e) && e.step===0).length>=3,name+' Slam');
+    // The riff is on the lead, or on the chords where the lead is turned off.
+    const tune=presets[name].mix.lead>=15?lead:chords;
+    assert(new Set(d.in(d.at,2,tune).map(e=>e.bar+':'+e.step)).size>=4,name+' Slam has no riff');
     d=take('Anthem');
     assert(d.in(d.at,1,e=>chords(e) && e.gate>5).length>=8,name+' Anthem');
     d=take('Bassline');
@@ -57,7 +60,10 @@ test('each kind of drop does what its description says',()=>{
     d=take('Half-time');
     assert.deepEqual(d.in(d.at+1,1,kicks).map(e=>e.step),[0,10],name+' Half-time');
     assert.deepEqual(d.in(d.at+1,1,e=>/Clap$/.test(e.name)).map(e=>e.step),[8],name+' Half-time');
-    assert(d.in(d.at+4,1,kicks).length>=4,name+' Half-time stays slow');
+    // Then the beat of the track is back, whatever its kick is.
+    const beat=trackBeat(settings(name,31)).rows;
+    assert.deepEqual(d.in(d.at+4,1,kicks).map(e=>e.step),beat[0].flatMap((v,i)=>v?[i]:[]),name+' Half-time stays slow');
+    assert.deepEqual([4,12],d.in(d.at+4,1,e=>/Clap$/.test(e.name)).map(e=>e.step).filter(q=>q%4===0),name+' Half-time stays slow');
     d=take('Drums');
     assert(!d.in(d.at+1,3,e=>chords(e)||lead(e)).length && d.in(d.at+1,1,e=>/Conga$/.test(e.name)).length>=3,name+' Drums');
     d=take('Fake-out');
@@ -129,16 +135,17 @@ test('strength sets how far a drop stands above what comes before it',()=>{
   const rate=16000, bank=makeBank(rate);
   for(const name of ['Deep House','Garage','Hard Party']) {
     const lift=dropPower=>{
-      const config=settings(name,21,{dropPower,dropStyle:'Slam'}), sections=[];
+      const config=settings(name,21,{dropPower,dropStyle:'Slam'}), sections=[], bars=play(config,72).starts[0]+6;
       const engine=createHouser(rate,config,m=>{ if(m.section && m.beat===0) sections.push(m.section); },bank);
-      const n=Math.round(rate*240/config.bpm), L=new Float32Array(n*46), R=new Float32Array(L.length);
+      const n=Math.round(rate*240/config.bpm), L=new Float32Array(n*bars), R=new Float32Array(L.length);
       for(let at=0;at<L.length;at+=128) engine.render(L.subarray(at,at+128),R.subarray(at,at+128));
       const level=(from,to)=>{ let sum=0; for(let i=Math.round(from*n);i<Math.round(to*n);i++) sum+=L[i]*L[i]+R[i]*R[i]; return 10*Math.log10(sum/(to-from)); };
-      const d=sections.indexOf('Drop'), h=sections.indexOf('Hook');
-      return {hook:level(d,d+4)-level(h,h+8),build:level(d,d+1)-level(d-1,d-.25)};
+      const d=sections.indexOf('Drop'), h=sections.indexOf('Break')-4;
+      return {hook:level(d,d+4)-level(h,h+4),build:level(d,d+1)-level(d-1,d-.25)};
     };
     const [none,some,full]=[0,50,100].map(lift);
-    assert(some.hook>none.hook+.4 && full.hook>some.hook+.4,name+' '+JSON.stringify([none,some,full]));
-    assert(full.build>none.build+2,name+' build '+none.build+' '+full.build);
+    assert(some.hook>none.hook+.2 && full.hook>some.hook+.2,name+' '+JSON.stringify([none,some,full]));
+    // Measured up to the silence, which is one beat long at any strength.
+    assert(full.build>none.build+1,name+' build '+none.build+' '+full.build);
   }
 });

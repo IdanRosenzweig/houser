@@ -160,9 +160,8 @@ h1{display:flex;align-items:center;gap:11px;font-size:29px;letter-spacing:-1.4px
 .presets button{font-size:13px}
 .custom button{padding:0 12px;min-height:32px;border-radius:7px}
 .presets{margin:16px 0}
-.preset-track{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));flex:1;gap:4px;min-width:0}
-.preset-track button{padding:0 6px;height:37px}
-@media(max-width:970px){.preset-track{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.preset-track{display:flex;flex-wrap:wrap;flex:1;gap:4px;min-width:0}
+.preset-track button{padding:0 10px;height:37px;flex:0 1 auto}
 /* The control panel: everything that makes the music. A mode operates it. */
 #panelHead{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:24px 2px 0}
 #panelHead h2{font-size:20px;letter-spacing:-.04em;font-weight:640;white-space:nowrap}
@@ -312,6 +311,15 @@ dialog::backdrop{background:#1414188c;backdrop-filter:blur(4px)}
 dialog h2{font-size:23px;letter-spacing:-.04em}
 dialog h3{font-size:16px;margin-top:18px}
 dialog p{color:var(--muted);line-height:1.5;margin:10px 0 18px;font-size:14px}
+#voteList{list-style:none;margin:14px 0;padding:0;max-height:min(330px,40vh);overflow:auto}
+#voteList li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+#voteList li i,#voteList li svg{width:18px;height:18px;flex:none}
+#voteList b{font-weight:600}
+#voteList time{color:var(--muted);font-size:12px;margin-left:auto}
+.voteFoot{min-height:36px;gap:10px;color:var(--muted)}
+.voteTools{gap:10px;justify-content:space-between}
+#voteStyle{min-height:38px;padding:0 10px;border:1px solid var(--border);border-radius:7px;background:var(--field);color:var(--ink);font:inherit;font-size:14px}
+@media (max-width:520px){#voteList li{flex-wrap:wrap}#voteList time{order:3;flex-basis:100%;margin:-6px 0 0 28px}#voteList .slim{margin-left:auto}}
 dialog .sets{color:var(--muted);line-height:1.5;margin:-8px 0 18px;padding-left:18px;font-size:14px}
 dialog .sets li{margin:5px 0}
 dialog .sets b{color:var(--ink);font-weight:600}
@@ -380,7 +388,9 @@ kbd{font:12px var(--mono);padding:2px 5px;background:var(--paper);border:1px sol
   .transport button{font-size:11px;min-width:41px;justify-self:center}
   #hold{grid-area:1/1}
   #play{margin:0;min-width:55px;width:55px;height:55px}
-  .volume{grid-area:2/1/3/-1;justify-content:center}
+  .volume{grid-area:2/1/3/4;justify-content:center}
+  #like{grid-area:2/4}
+  #dislike{grid-area:2/5}
   .volume input{max-width:210px;min-width:20px}
   .perform{grid-template-columns:1fr;gap:10px}
   .perform button{font-size:12px;min-width:105px;padding:0 8px}

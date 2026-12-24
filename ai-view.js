@@ -77,6 +77,8 @@ function aiView(panel) {
   }
   const build=(track,ahead)=>{
     const config=aiConfig(track,{seed:randomSeed(),sung:[...ahead,...panel.hooks]});
+    const taste=panel.taste(config.base);
+    if(taste) config.taste=taste;
     return {config,bars:setBars(config.bpm,track.seconds)};
   };
   const listed=tracks=>tracks.map(({id,config,bars})=>({id,config,bars}));

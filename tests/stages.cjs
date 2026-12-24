@@ -272,7 +272,7 @@ const ceiling=10**(-1.2/20);
 test('master stage: every style has a loudness target and a measured gain',()=>{
   assert.deepEqual(Object.keys(loudness),Object.keys(presets));
   for(const [name,[target,gain]] of Object.entries(loudness)) {
-    assert(target===-10 || target===-12,name);
+    assert(target===({'Relaxing Beach':-12,'Beach':-12,'Relaxing Party':-12}[name]??target) && target>=-12 && target<=-10,name);
     assert(Number.isFinite(gain) && gain>-6 && gain<12,name+' gain '+gain);
   }
 });
