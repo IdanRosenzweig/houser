@@ -73,6 +73,8 @@ Suppose the outgoing track A has our 32-bar exit, bars 129–160. The incoming t
 
 Try starting B one bar late. Both beat grids can still line up perfectly while the bass exchange misses its moment. Try starting B eight bars late. Loop bars 129–136 of A once more before continuing, so its bass will end at the right moment. Avoid accidentally looping A's last bass phrase unless you want an overlap. [DJ.Studio's set guide](https://dj.studio/blog/make-a-dj-set) describes a bass EQ swap and other transition options.
 
+Houser matches keys as well. A song takes the key its hook was sung in, so when Auto, AI mode or the **Mix** button brings in a track, it prefers a hook whose key shares all or all but one of its notes with the one playing. Over nine Auto sets, 74% of the mixes are that close and 3% are more than two steps round the circle of fifths apart. Without the rule it was 22% and 63%. A hook you pin, a seed you type and **Cut** are left alone.
+
 ## How each style is built
 
 Houser used to arrange every style with the same few forms, so two styles could play the same parts in the same bars. Now each has a plan of its own (`plans` in [presets.js](../presets.js)): what it opens with, where it drops, which parts leave between drops and what the singer does. A seed picks one of three forms.
@@ -97,6 +99,20 @@ These are this project's choices. They follow from what each style is [made of](
 Counted bar by bar over kick, clap, hats, bass, chords and lead, two styles now differ in 35% of their bars on average, against 21% before. Of the 66 pairs of styles, 11 had tracks that were nearly the same shape. Now none do. [tests/record.cjs](../tests/record.cjs) holds that.
 
 All of them keep one silent beat before a drop. A track that Auto leaves early takes a shorter way to its drop, and no breakdown starts that has no time left for one. Choosing another **Arrangement** in Settings than the style's own brings the shared forms back.
+
+### The second drop
+
+A song that drops twice has to give a reason for the second time. The first drop is the promise kept. The second brings the same riff, so that it is recognised at once, and something that was not there before. Nothing is taken away, and the singer keeps her lines.
+
+| What is added | Styles |
+| --- | --- |
+| A new line above the riff that answers it where it rests | Deep House, Afro House, Garage, Relaxing Beach, Beach, Relaxing Party, Party |
+| High held strings | Deep House, Piano House, Relaxing Party |
+| The riff answers itself an octave up | Piano House, Beach, Hard Beach, Party, Hard Party |
+| Hand drums that echo the percussion | Afro House, Acid House, Tech House, Hard Beach |
+| A busier bass, with short octaves in its rests. The acid line flips its last half bar up | Garage, Acid House, Tech House, Hard Party |
+
+`grow` in [presets.js](../presets.js) lists them, and `writeOver` in [writer.js](../writer.js) writes the new line. A short track may end before its second drop.
 
 ## Follow three drops in Houser
 

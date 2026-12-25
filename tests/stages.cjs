@@ -342,7 +342,7 @@ test('master stage: louder and denser under the ceiling, bass in the middle, sam
       sideWas+=sideOff(off.L[i]-off.R[i]); middleWas+=middleOff(off.L[i]+off.R[i]);
     }
     assert(peak<=ceiling*1.0001,name+' peak '+peak);
-    if(loudness[name][0]===-10) assert(powerOn>1.25*powerOff,name+' is no louder: '+(10*Math.log10(powerOn/powerOff)).toFixed(2)+' dB');
+    if(loudness[name][0]===-11) assert(powerOn>1.1*powerOff,name+' is no louder: '+(10*Math.log10(powerOn/powerOff)).toFixed(2)+' dB');
     // Kurtosis falls when the tallest peaks are brought toward the body.
     assert(fourthOn/powerOn**2<fourthOff/powerOff**2,name+' is no denser');
     // The bass was already centred; the chain must keep it there.

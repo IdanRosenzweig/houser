@@ -440,7 +440,7 @@ function endRender() {
 }
 $('export').onclose=()=>{endRender();resetDownload();};
 function renderWorker() {
-  const code=djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalAccents,recordScript,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,songDice,songPush,songTraits,songTaste,trackBeat,playedBeat,songLines,songFit,writeSong,writeDrop,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser,makeWave,renderFile,renderLoop]
+  const code=djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,keySteps,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalJourney,hookTail,vocalCuts,vocalAccents,recordScript,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,songDice,songPush,songTraits,songTaste,trackBeat,playedBeat,songLines,songFit,writeSong,writeDrop,writeOver,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser,makeWave,renderFile,renderLoop]
     .map(fn=>fn.toString()).join('\n')+'\nself.onmessage=e=>postMessage((e.data.loop?renderLoop:renderFile)(e.data,n=>postMessage(n)))';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   try {return new Worker(url);}

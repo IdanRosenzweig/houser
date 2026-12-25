@@ -10,13 +10,21 @@ function makeMidi({config,bars,mask=511,loop=false,trackBars}) {
   const levels=[0.75,0.58,0.32,0.25,0.46,0.16,0.20,0.11,0.36];
   // General MIDI note numbers and zero-based program numbers.
   const kit={Kick:36,Clap:39,Snare:38,Tambourine:54,Open:46,Closed:42,Shaker:70,
-    Crash:49,Ride:51,Rise:57,Impact:41,Sweep:52,Rim:37,Cowbell:56,Clave:75,LowConga:64,HighConga:63};
+    Crash:49,Ride:51,Rise:57,Riser:57,Boom:35,Blast:55,Impact:41,Sweep:52,Rim:37,Cowbell:56,Clave:75,LowConga:64,HighConga:63};
   const programs={Velvet:33,Pick:34,Rubber:38,Acid:39,Sub:38,Organ:16,Tines:4,
     Piano:0,Stab:62,Strings:48,Brass:61,Glass:11,Wood:12,Flute:73,Saw:81,Pluck:45,Pad:89,Voice:54};
   const tracks=['Drums','Bass','Chords','Lead','Pad','Voice'].map(name=>({name,notes:[],patches:new Map(),events:[]}));
-  // A response can overlap the hook. Give each lead timbre its own channel
-  // so that switching instruments cannot change an earlier sustained note.
-  const leadChannels=[2,4,5,6,7,8,10,11,12,13,14], voiceChannel=15;
+  // Every sound has a channel of its own, because a channel plays one
+  // instrument at a time and parts share a track: a drop's riff or its high
+  // strings sound over the chords. The first sound of bass, chords, lead and
+  // pad has a fixed channel, and the others take the free ones in turn.
+  const home={4:0,5:1,6:2,7:3}, free=[4,5,6,7,8,10,11,12,13,14], voiceChannel=15;
+  function channelFor(sound,bus) {
+    const taken=[...tracks[bus-3].patches.values()];
+    if(!taken.includes(home[bus])) return home[bus];
+    // With none left, a sound joins the same one on another track.
+    return free.shift()??tracks.slice(1,5).map(track=>track.patches.get(sound)).find(channel=>channel!==undefined)??home[bus];
+  }
   const encoder=new TextEncoder();
   function textEvent(time,type,text) {
     const bytes=encoder.encode(text);
@@ -46,7 +54,7 @@ function makeMidi({config,bars,mask=511,loop=false,trackBars}) {
       lyric=sound;
     } else {
       if(!track.patches.has(sound)) {
-        track.patches.set(sound,bus===6?leadChannels[track.patches.size]:bus-4);
+        track.patches.set(sound,channelFor(sound,bus));
       }
       channel=track.patches.get(sound);
     }
@@ -91,7 +99,7 @@ function makeMidi({config,bars,mask=511,loop=false,trackBars}) {
     const active=new Map();
     for(const note of notes.sort((a,b)=>a.start-b.start)) {
       const {channel,pitch,start}=note;
-      const key=channel===0?'bass':channel===9 && (pitch===46 || pitch===42)?'hat':channel*128+pitch;
+      const key=name==='Bass'?'bass':channel===9 && (pitch===46 || pitch===42)?'hat':channel*128+pitch;
       const prev=active.get(key);
       if(prev && prev.stop>start) prev.stop=start;
       active.set(key,note);

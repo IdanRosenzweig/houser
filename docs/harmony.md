@@ -21,6 +21,8 @@ Continue with [the four-bar bass pattern](groove.md) at 124 BPM or hold a single
 
 The last two notes of the Am9 voicing rub against one another. If the B and C sound too crowded on bright piano, move B3 up to B4. This opens up the top of the chord and creates a conspicuous high point. An alternative is to omit B, leaving Am7 and room for the melody to supply the ninth.
 
+A loop is a circle, so check the step from its last chord to its first as well. That step comes round more often than any other. Houser's `connect` stage picks the inversions of a whole progression together, with that step included, and starts new chords from the last ones played.
+
 Loop just bars one and two. Now hold D2 beneath both. That persistent pitch is a **pedal**. Listen to how much of the change between bars comes from the small movement inside the chord. Try extending the pedal through all four bars. The chord labels above refer to the original bass anchors, so expect a different result.
 
 ## Make the rhythm memorable on one pitch

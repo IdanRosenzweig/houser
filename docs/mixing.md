@@ -66,7 +66,13 @@ Delay time in milliseconds is 60,000 divided by BPM, multiplied by the number of
 
 Try opening the vocal send only for the final syllable of every fourth bar. Place a compressor after the reverb, triggered by the dry vocal, to bring the tail forward in the gaps. Compare it with a shorter decay. The better choice is the one that leaves the next lyric intelligible. Check the loop after several repeats because the tails accumulate.
 
+### Clear the box, then feed the body
+
+Chords, a lead and a pad all have most of their energy between 200 and 500 Hz. Each sounds warm alone. Together they sound like a box, and the bass seems thin beside them. In December 2026 seven of Houser's styles held 3 to 6 dB more there than two vocal house records measured the same way, and 1 to 4 dB less between 80 and 140 Hz. `clearing` in [presets.js](../presets.js) takes 3 to 4.5 dB off the keys around 310 Hz and adds 1.5 to 3 dB to the bass around 105 Hz, which closes about half of the gap. The rest is what makes those styles warm. Styles built on drums and bass were clear already and are left alone.
+
 ## Control peaks without losing the backbeat
+
+Loudness is paid for with peaks. Houser's club styles are set to −11 LUFS and the soft ones to −12. At −10, where the club styles used to be, their drops lost up to 1.5 dB of the distance between the kick's peak and the rest, and stood less far above the hook. Turn the volume up instead.
 
 A compressor reduces gain according to how far the signal exceeds a threshold. At a 2:1 ratio, a steady input 6 dB above a hard threshold settles about 3 dB above it, before added output gain. Attack and release control the path into and out of that reduction. [FabFilter's illustrated explanation](https://www.fabfilter.com/learn/compression/basic-compressor-controls) is useful for hearing the timing.
 

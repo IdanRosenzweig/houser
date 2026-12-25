@@ -96,7 +96,7 @@ const aiStyles={
   'Piano House':'the piano is the tune; bright and uplifting',
   'Afro House':'hand drums in front, a bass under them, the rest is air',
   'Garage':'organ bass, shuffled hats, short stabs and a singer',
-  'Acid House':'drums and the 303, with a cut-up voice passing through',
+  'Acid House':'drums and a 303 line that never stops, with a voice passing through',
   'Tech House':'kick, bass and tops, with a stab now and then',
   'Relaxing Beach':'pads and keys carry it; the drums only keep time',
   'Beach':'a tune on mallets and flute in front of light drums',
@@ -134,7 +134,7 @@ A track needs only "style". Every style has good settings of its own, so set a f
 
 style: one of
 ${styles}
-seconds: how long the track plays before the next is mixed in: ${trackLengths.join(', ')}. 90 if left out. 30 has no room for a drop. 60 ends on its first drop. From 90 up there is a breakdown, a build-up and a drop, with time after it.
+seconds: how long the track plays before the next is mixed in: ${trackLengths.join(', ')}. 90 if left out. 30 has no room for a drop. 60 ends on its first drop. From 90 up there is a breakdown, a build-up and a drop, with time after it. From 150 up many tracks drop a second time, and that drop is the bigger one: give a track 180 when it is meant to be a peak.
 tempo: 100 to 145 BPM. Neighbouring tracks mix best within about 8 BPM of each other.
 key: ${keys.join(', ')}. With vocals on, the song takes the key the hook was sung in and this is ignored.
 scale: ${list('scale')}.
@@ -264,15 +264,16 @@ function aiDecision(text) {
 }
 // The config of a track: the style, with what the model set. seed: the song
 // to compose. sung: hooks heard lately, the latest first, which a track
-// that names no hook avoids.
-function aiConfig(track,{seed=0,sung=[]}={}) {
+// that names no hook avoids. from: the config of the track before it, whose key
+// the hook should fit.
+function aiConfig(track,{seed=0,sung=[],from=null}={}) {
   const config={...configuration(track.style),...track.set,djMode:'AI',manualSeed:false,seed:seed>>>0};
   Object.assign(config.mix,track.levels);
   if(track.vocals===false) Object.assign(config,{vocal:'Off',savedVocal:'Studio'});
   else {
     if(track.hook) config.sessionId=track.hook;
     if(track.voice) config.voice={...track.voice};
-    config.seed=freshSeed(config,sung,config.seed);
+    config.seed=freshSeed(config,sung,config.seed,from?vocalKey(from):undefined);
   }
   return config;
 }
@@ -288,8 +289,9 @@ function aiLine(track,config) {
 // list runs short and when the listener says something, and hands the list
 // on through `changed`.
 //   ask(system,user,signal)  put a question to the model; resolves to its text
-//   build(track,ahead)       {config,bars} for a checked track. ahead: hooks
-//                            already on the list, the latest first
+//   build(track,ahead,from)  {config,bars} for a checked track. ahead: hooks
+//                            already on the list, the latest first. from: the
+//                            config of the track it follows, if one is known
 //   changed({now})           the list is another one. now: mix at once
 //   tell(kind,text)          'ai', 'you', 'track' or 'error', for the log
 function aiConductor({ask,build,changed=()=>{},tell=()=>{},clock=Date.now}) {
@@ -320,7 +322,7 @@ function aiConductor({ask,build,changed=()=>{},tell=()=>{},clock=Date.now}) {
       if(token!==serial) return;
       const list=keep?[...upcoming]:[];
       for(const track of decision.tracks) {
-        const made=build(track,[...list].reverse().map(item=>item.hookId).filter(Boolean));
+        const made=build(track,[...list].reverse().map(item=>item.hookId).filter(Boolean),(list.at(-1)||playing)?.config);
         list.push({...track,...made,id:++count,hookId:made.config.vocal==='Studio'?studioSet(made.config).id:''});
         const last=list.at(-1);
         if(last.hookId && !last.asked.hook) last.heard={...last.asked,hookSung:studioSet(made.config).title};

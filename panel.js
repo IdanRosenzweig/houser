@@ -108,16 +108,17 @@ function controlPanel() {
   }
   // A seed for another song, with a hook not sung here lately.
   // It is written with the taste of the votes so far, and keeps it.
-  function newSeed() {
+  // from: the track it will be mixed into, whose key its hook should fit.
+  function newSeed(from) {
     const taste=tasteFor(votes,settings.base);
     if(taste) settings.taste=taste;
     else delete settings.taste;
-    return freshSeed({...settings,seed:0},hooks,randomSeed());
+    return freshSeed({...settings,seed:0},hooks,randomSeed(),from);
   }
   // A style chosen by hand is another song, unless Settings locks the seed.
-  function newSong() {
+  function newSong(from) {
     if(settings.seed!==null) return;
-    previewSeed=newSeed();
+    previewSeed=newSeed(from);
     if(session) session.seed=previewSeed;
   }
   function sang(config) {
@@ -251,6 +252,8 @@ function controlPanel() {
     drawArrive();
   };
   drawArrive();
+  // The track a style chosen now would be mixed into.
+  const underneath=()=>session && arrive==='Mix'?vocalKey(resolved()):undefined;
   // Every style is on the panel, the ones Auto visits in its sets included.
   for(const name of Object.keys(presets)) {
     const btn=document.createElement('button');
@@ -258,16 +261,18 @@ function controlPanel() {
     btn.dataset.mode=name;
     btn.onclick=()=>{
       if(name===settings.mode && !operator.auto && !settings.djMode) return;
+      const from=underneath();
       settings=withVocals(configuration(name),settings);
-      newSong();
+      newSong(from);
       configure(true,arrive==='Mix');
     };
     $('modes').append(btn);
   }
   $('custom').onclick=()=>{
     if(!custom || settings.mode==='Custom') {showSettings();return;}
+    const from=underneath();
     settings=withVocals(clone(custom),settings);
-    newSong();
+    newSong(from);
     configure(true,arrive==='Mix');
   };
 

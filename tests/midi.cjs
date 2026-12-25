@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path');
-const {configuration,presets,makeScore}=require('../tools/core.cjs');
+const {configuration,presets,makeScore,stages,stageNames,vocalKey}=require('../tools/core.cjs');
 const source=fs.readFileSync(path.join(__dirname,'../midi.js'),'utf8');
 const load=Function('makeScore',source+'\nreturn makeMidi;');
 const makeMidi=load(makeScore);
@@ -192,4 +192,24 @@ assert(!decode(sing({config:phrase,bars:1,mask:255}),1,config.bpm).Voice);
 phrase.mix.voice=0;
 const muted=decode(sing({config:phrase,bars:1}),1,config.bpm).Voice;
 assert.deepEqual([muted.notes,muted.lyrics,muted.cues],[[],[],[]]);
+// With everything on, as the app plays: the riff of a drop, its strings and the
+// octave answers share a track with the chords. Each keeps its own instrument,
+// and every drum is a real one.
+for(const name of Object.keys(presets)) for(const seed of [3,21]) {
+  const full=vocalKey({...configuration(name),seed,stages:stages(stageNames)}), owner=new Map();
+  const seen=new Map();
+  const spy=Function('makeScore',source+'\nreturn makeMidi;')((config,hit,...rest)=>makeScore(config,(sound,bus,...more)=>{
+    if(bus>3 && bus<8) seen.set(bus+sound,true);
+    hit(sound,bus,...more);
+  },...rest));
+  const bytes=spy({config:full,bars:64}), tracks=decode(bytes,64,full.bpm);
+  let count=0;
+  for(const part of ['Bass','Chords','Lead','Pad']) for(const [channel,program] of tracks[part].patches) {
+    count++;
+    assert(owner.get(channel)===undefined || owner.get(channel)===program,`${name} ${seed}: two instruments on channel ${channel}`);
+    owner.set(channel,program);
+  }
+  assert(count && count<=seen.size,name);
+  assert(tracks.Drums.notes.every(note=>note.key>=35 && note.key<=81),`${name} ${seed}: an unknown drum`);
+}
 console.log('MIDI format, tempo, meter, gates, swing, masks, lyrics, vocal cues and all presets passed');

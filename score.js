@@ -195,6 +195,26 @@ function makeScore(initial, hit, apply, beat, preview=null) {
   // leave where, and what the singer does. An arrangement picked by hand in
   // Settings brings the shared forms back.
   const R=initial.stages?.record!==false && Z && K && initial.stages?.vocals!==false;
+  // The "second" stage: when a song drops again, the drop has grown: the same
+  // riff with a line of its own over it, and what else the plan lists (grow).
+  const Q=initial.stages?.second!==false && R;
+  // The "connect" stage: a progression is voiced as the circle it is, so that
+  // its last chord leads back to its first, and a new groove sets out from the
+  // last chord that played. A chord shape that slides (Parallel) stays as it is.
+  // The bass and the tunes choose among a chord's notes by their order. They read
+  // it as it was first voiced (plain), so the voicing moves nothing but the chords.
+  const J=initial.stages?.connect!==false && H;
+  const chordBefore=last=>J && last && s.harmony!=='Parallel'?last.bars[7%last.bars.length].notes:undefined;
+  // The "journey" stage: the singer comes closer in the breakdowns and grows
+  // wider with every drop (vocalJourney). before: the drops of the song so far.
+  // last: with the time it has left, the track will not drop again.
+  const travels=()=>{
+    if(initial.stages?.journey===false || !R) return null;
+    const order=sectionOrder(), starts=order.flatMap((name,i)=>name==='Drop' && order[i-1]!=='Drop'?[i]:[]);
+    return {before:starts.filter(i=>i<=phrase).length+(groove>1?2:0),
+      last:room<Infinity && !starts.some(i=>i>(section==='Build'||section==='Break'?phrase+1:phrase) && i*8+4<room)};
+  };
+  const chordOf=bar=>bar.plain||bar.notes;
   const planOf=()=>R?plans[s.base]:undefined;
   const formOf=g=>{ const {forms}=plans[s.base]; return forms[(choice(61,forms.length)+(g>>1))%forms.length]; };
   const moreForms={
@@ -321,7 +341,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     if(last?.book===chosen && book.length>1) chosen=(chosen+1)%book.length;
     const kind=hands[s.profile]||hands.Deep, voicing=voicings[kind[mixSeed(state^0x7a3)%kind.length]];
     result.book=chosen;
-    result.bars=voiceBars(book[chosen],voicing);
+    result.bars=voiceBars(book[chosen],voicing,chordBefore(last));
     return result;
   }
   // The mode keeps its own colour: Dorian's major IV, Phrygian's flat II in
@@ -335,9 +355,10 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     }
     return [semis,name];
   }
-  function voiceBars(list,voicing) {
+  function voiceBars(list,voicing,before) {
+    const circle=J && s.harmony!=='Parallel', options=[];
     let prev, shape;
-    return list.map(chord=>{
+    const bars=list.map(chord=>{
       const [semis,name]=colour(chord);
       const root=s.tonic+semis, tones=voicing(qualities[name]);
       let notes;
@@ -347,15 +368,18 @@ function makeScore(initial, hit, apply, beat, preview=null) {
         while(notes[0]<50) notes=notes.map(n=>n+12);
       } else {
         const pcs=[...new Set(tones.map(t=>(root+t)%12))].sort((a,b)=>a-b);
+        const ways=[];
         let cost=Infinity;
         for(let i=0;i<pcs.length;i++) for(const oct of [48,60]) {
           const c=pcs.map((_,k)=>oct+pcs[(i+k)%pcs.length]+(i+k>=pcs.length?12:0));
           if(c[0]<50 || c[c.length-1]>77) continue;
           let score=Math.abs(c[0]-55)*0.65+Math.abs(c[c.length-1]-67)*0.45;
-          if(prev) for(let k=0;k<c.length;k++) score+=Math.abs(c[k]-prev[k]);
           if(c[1]-c[0]<3) score+=3;
+          ways.push([c,score]);
+          if(prev) score+=travel(c,prev);
           if(score<cost) { notes=c; cost=score; }
         }
+        options.push(ways);
       }
       if(!shape) { shape=notes.slice(); shape.semis=semis; }
       prev=notes;
@@ -364,6 +388,28 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       for(let d=1;d<7;d++) if(Math.abs(scales[s.scale][d]-semis)<Math.abs(scales[s.scale][degree]-semis)) degree=d;
       return {degree,notes,root:rootMidi(s.harmony==='Pedal'?s.tonic:root),semis,quality:name};
     });
+    if(circle) voiceCircle(options,before).forEach((notes,i)=>{ bars[i].plain=bars[i].notes;bars[i].notes=notes; });
+    return bars;
+  }
+  function travel(a,b) {
+    let sum=0;
+    for(let k=0;k<a.length;k++) sum+=Math.abs(a[k]-b[k]);
+    return sum;
+  }
+  // The voicings, one [notes, cost] of each bar's options, that travel least
+  // all the way round. before: the chord they set out from.
+  function voiceCircle(options,before) {
+    let best, low=Infinity;
+    for(const [first,start] of options[0]) {
+      let paths=[{cost:start+(before?travel(first,before):0),notes:[first]}];
+      for(const ways of options.slice(1)) paths=ways.map(([notes,own])=>{
+        let from, least=Infinity;
+        for(const path of paths) { const cost=path.cost+travel(notes,path.notes.at(-1)); if(cost<least) { least=cost;from=path; } }
+        return {cost:least+own,notes:[...from.notes,notes]};
+      });
+      for(const path of paths) { const cost=path.cost+travel(first,path.notes.at(-1)); if(cost<low) { low=cost;best=path.notes; } }
+    }
+    return best;
   }
   // The next pitch of the scale above (steps > 0) or below a note.
   function scaleStep(midi,steps) {
@@ -473,7 +519,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     if(!exposed && !rubs(pc)) return key;
     let dist=99, best=key;
     // The root is no place to go when the chord holds the seventh just below it.
-    for(const n of W && rubs(root)?bar.notes:[...bar.notes,root]) {
+    for(const n of W && rubs(root)?chordOf(bar):[...chordOf(bar),root]) {
       const cand=n+12*Math.round((key-n)/12);
       if(Math.abs(key-cand)<dist) { dist=Math.abs(key-cand); best=cand; }
     }
@@ -489,7 +535,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       loop:!!planOf()?.loop,book:(books[s.harmony]||books.Soul)[major?1:0],tones:chord=>{
         const [semis,name]=colour(chord), root=s.tonic+semis;
         return [...new Set([root%12,...voicing(qualities[name]).map(t=>(root+t)%12)])];
-      },bars:list=>{ const bars=voiceBars(list,voicing); return planOf()?.loop?bars.map((_,i)=>bars[i%2]):bars; },
+      },bars:list=>{ const bars=voiceBars(list,voicing,chordBefore(last)); return planOf()?.loop?bars.map((_,i)=>bars[i%2]):bars; },
       land:(d,bar,exposed)=>{ const raw=pitch(d)+60; return {raw,key:settle(raw,bar,exposed || s.harmony==='Parallel')}; },
       degree:midi=>{
         let best=0;
@@ -498,6 +544,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       },
       bass:bass[s.bassPattern],stabs:chords[s.profile],riffs:riffs[s.melody],contours};
     const song=writeSong(voted===undefined?s:{...s,taste:voted},kit), sign=X?{sign:writeDrop(s,{...kit,parts:song})}:null;
+    if(Q && sign) sign.sign.over=writeOver({...kit,parts:song},sign.sign.bars);
     let state=mixSeed(seed^0x3c6ef);
     const draw=()=>{ state=(Math.imul(state,1664525)+1013904223)>>>0; return state/4294967296; };
     return {...result,...song,...sign,sequence:keepBass?last.sequence:bassNotes(song.line,draw)};
@@ -1006,7 +1053,11 @@ function makeScore(initial, hit, apply, beat, preview=null) {
     const drop=section==='Drop';
     let run=0;
     if(D && drop) for(const order=sectionOrder();order[phrase]==='Drop' && order[phrase-run-1]==='Drop';) run++;
-    const bigger=F && peak && (groove%2===0 || run>0 && power()>=.3);
+    // again: not the first drop of the song, so it brings more than that did.
+    let drops=0;
+    if(Q && peak) sectionOrder().forEach((name,i,order)=>{ if(i<=phrase && name==='Drop' && order[i-1]!=='Drop') drops++; });
+    const again=Q && peak && (drops>1 || groove%2===0), grown=again && planOf()?.grow || [];
+    const bigger=F && peak && (groove%2===0 || run>0 && power()>=.3 || again);
     // The shape of the drop. Its head, the first four bars (two of a four-bar
     // drop), is where the kinds differ most. Then everything is in. A drop of
     // 32 bars lands a second time halfway.
@@ -1055,12 +1106,13 @@ function makeScore(initial, hit, apply, beat, preview=null) {
         if(mixing) { vocalEvents=[]; vocalState.busy=Math.max(0,(vocalState.busy||0)-16); }
         else {
           const part=vocalSong(s,{section,b,bar,bars:idea.bars,turn:vocalState.turn,repeat:vocalState.repeat,groove,run,shape,bigger,opening:opening||swept,mixin,plan,starting:!form?'':form.cold?'Cold':'Open',entry,
-            long,first:sectionOrder()[phrase-1]!=='Break',chops:C,gapped:gappedLanding(),
+            long,first:sectionOrder()[phrase-1]!=='Break',chops:C,gapped:gappedLanding(),journey:travels(),
             late:s.swing/1000*(G?(presets[s.base]?.bpm||s.bpm)/s.bpm:1)},vocalState);
           vocalEvents=part.events;
           stabAnswer=part.answer;
           const line=vocalEvents.find(event=>!event[7].chop);
-          if(line) singing={from:singing.to>0?0:line[0],to:Math.min(16,part.until)};
+          const begins=part.from??line?.[0];
+          if(begins!==undefined) singing={from:singing.to>0?0:begins,to:Math.min(16,part.until)};
         }
       } else vocalEvents=mixing && !vocalCue?[]:vocalPlan(s,section,b,bar,loopBars,vocalCue,vocalState,idea.bars);
       if(written && vocalCue && vocalEvents.length) {
@@ -1094,7 +1146,7 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       // joined by a third above and a third below.
       if(A && s.vocal==='Studio' && voiceControls(s).harmony) vocalEvents=vocalEvents.map(event=>{
         const take=event[7];
-        return take && !take.thin && !take.chop && (written?take.lead && (peak || build):peak || build && event[4]>8) ? [...event.slice(0,7),{...take,harmony:true}] : event;
+        return take && !take.thin && !take.chop && (written?take.lead && (peak || build || take.duet):peak || build && event[4]>8) ? [...event.slice(0,7),{...take,harmony:true}] : event;
       });
       if(vocalEvents.length) {
         const [at,,,,gate,lag]=vocalEvents.at(-1);
@@ -1160,11 +1212,11 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       sungSpans=sungSpans.filter(span=>span.to>ticks);
       const marks=recordingMarks();
       for(const [at,,,,gate,,,take] of vocalEvents) if(take && !take.thin && !take.chop) {
-        const notes=marks[take.id]?.[3];
+        const notes=marks[take.id]?.[3], start=at-(take.after||0);
         if(!notes) continue;
         const sung=pc=>+notes[((pc-take.shift)%12+12)%12];
         const avoid=Array.from({length:12},(_,pc)=>sung(pc)<3 && (sung(pc+1)>=6 || sung(pc+11)>=6));
-        if(avoid.some(Boolean)) sungSpans.push({from:ticks+at,to:ticks+at+Math.ceil(gate)+1,avoid});
+        if(avoid.some(Boolean)) sungSpans.push({from:ticks+start,to:ticks+start+Math.ceil(gate+(take.skip||0))+1,avoid});
       }
     }
     for(const [at,word,level,note,gate,lag,send,take] of vocalEvents) {
@@ -1321,6 +1373,12 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       if(D && b===3 && !afro && !thin && !off('p') && !edited[3] && (p===13 || p===15)) {
         hit(tech?'Clave':'Rim',3,(p===15?.115:.08)*soft*variation(),.27,0,0,swing+.004);
       }
+      // The hand drums answer themselves five sixteenths later.
+      if(grown.includes('drums') && !head && !edited[3] && !off('p')) {
+        const reply=percussion()[1-odd][(p+5)%16];
+        if(reply) hit(p%8>=4?'LowConga':'HighConga',3,.17*vel[reply]/.92,p%8>=4?-.4:.42,0,0,swing+.003,p%8===5?1.06:1);
+        if(p%4===2) hit('Tambourine',1,.085,.42,0,0,swing+.004);
+      }
       if(kind==='hats' && !edited[2] && p>=12) {
         hit('Closed',2,(.15+.045*(p-12))*soft,-.30,0,0,swing);
         if(p>=14) hit('Closed',2,(.115+.04*(p-12))*soft,-.17,0,0,swing+7.5/s.bpm);
@@ -1421,11 +1479,13 @@ function makeScore(initial, hit, apply, beat, preview=null) {
           interval=riff[(odd*pattern.length+i)%8];
         } else if(!note.accent && !ghost && spot<.34) {
           // A weak note takes the chord's third or seventh.
-          const tones=bar.notes.map(n=>((n-bar.root)%12+12)%12).filter(d=>d!==0 && d!==7 && d!==2);
+          const tones=chordOf(bar).map(n=>((n-bar.root)%12+12)%12).filter(d=>d!==0 && d!==7 && d!==2);
           if(tones.length) interval=tones[hash(723+groove,p)%tones.length];
         }
       }
       let midi=bar.root + interval, says=false;
+      // An acid line keeps its notes, and flips the end of a phrase up.
+      if(grown.includes('bass') && s.bassPattern==='Sequence' && b%4===3 && p>=8 && midi<=48) midi+=12;
       if(signing && !signBus && s.bassPattern==='Sequence') {
         const said=sign.bars[b%4].find(([q])=>q===p);
         if(said) { midi=settle(pitch(said[1])+60,bar,!p)-24;while(midi>52) midi-=12;says=true; }
@@ -1465,6 +1525,11 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       // note, the octave above it now and then.
       hit(s.low,4,(0.404+0.062*E)*.42,0,bar.root+(unit(726+groove,p)<.3?12:0),.42,swing*(afro?0.67:1),.2+.2*E,false);
     }
+    // A bass that has grown fills some of its rests with a short octave.
+    else if(grown.includes('bass') && i<0 && !line && !stripped && !(end && p>12 && roll) && s.bassPattern!=='Sequence' && p>1 && p%4 &&
+      !pattern.includes(p-1) && !pattern.includes(p+1) && unit(728+groove,odd*16+p)<.6) {
+      hit(s.low,4,(.404+.062*E)*.6,0,bar.root+12,.8,swing*(afro?0.67:1),.3+.34*E,false);
+    }
     // The breakdown keeps a floor under it: one long root a bar, which goes
     // before the build's last two bars so the drop still brings the bass.
     if(X && quiet && !p && routine!=='bass' && s.low!=='Acid' && !(section==='Break' && b<2 && long) && b<6)
@@ -1482,6 +1547,9 @@ function makeScore(initial, hit, apply, beat, preview=null) {
           swell && b===7?gapAt-.6:14.6,0.009*k,0.48);
       }
     }
+    // High held strings over a drop that has grown.
+    if(grown.includes('strings') && !p && !off('d') && !(end && roll)) for(const k of [1,2,3]) if(bar.notes[k]+12<=88)
+      hit('Strings',7,.075,(k-2)*.6,bar.notes[k]+12,14.4,.006*k,.5);
     // Draw once per lane per step so moving a stab never shifts a hat's
     // microtiming, a clap's level or the next lead attack.
     const stabTouch=variation(), leadTouch=variation();
@@ -1558,11 +1626,23 @@ function makeScore(initial, hit, apply, beat, preview=null) {
       }
     }
     if(mixing) return;
+    if(signing && signBus && drop && grown.includes('over')) {
+      const note=sign.over[b%4].find(([q])=>q===p);
+      if(note && !(end && roll && p>=10)) {
+        const [q,degree,length]=note;
+        let key=settle(pitch(degree)+60,bar,true);
+        if(key<67) key+=12;
+        const voice={Glass:'Flute',Flute:'Glass',Wood:'Flute',Brass:'Organ',Organ:'Brass',Saw:'Glass',Pluck:'Saw',Tines:'Flute',Piano:'Flute'}[idea.lead]||'Glass';
+        if(key<=88) hit(voice,signBus,(signBus===6?.13:.1)*(under?.6:1),.3,key,length,swing+.008,.42+.36*E);
+      }
+    }
     if(signing && signBus) {
       const note=sign.bars[hint?0:b%4].find(([q])=>q===p);
       if(!note || end && roll && p>=10 && !quiet || build && p>=(b===7?Z?12:Math.min(gapAt,8):16)) return;
       const [q,degree,length]=note, push=build?(b-4+p/16)/4:0;
       let key=settle(pitch(degree)+60,bar,!q);
+      // Grown, the riff answers itself an octave up every other two bars.
+      if(drop && grown.includes('rise') && b%4>=2 && key<=74) key+=12;
       // Beside the singer it takes the nearest chord note that agrees with
       // the voice, so that the riff has no hole in it.
       if(rubs(key)) for(const off of [1,-1,2,-2,3,-3,4,-4,5,-5])

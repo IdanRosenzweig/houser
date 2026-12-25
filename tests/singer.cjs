@@ -228,11 +228,11 @@ const voiced=(name,seed,voice,more={})=>full(name,seed,{...more,...(voice?{voice
 const strip=take=>take.events.filter(e=>e.bus!==8).map(e=>[e.at,e.name,e.bus,e.level,e.note]);
 
 test('the singer controls default to the arranger\'s own choices and reject anything else',()=>{
-  const plain={rest:[],lines:'All',double:true,harmony:true,second:true,cuts:100,echo:100};
+  const plain={rest:[],lines:'All',double:true,harmony:true,second:true,journey:true,cuts:100,echo:100};
   assert.deepEqual(voiceControls(),plain);
   assert.deepEqual(voiceControls({voice:{rest:'Drop',lines:'Loud',double:0,cuts:151,echo:-1,more:1}}),{...plain,double:true});
-  assert.deepEqual(voiceControls({voice:{rest:['Drop','Chorus','Groove'],lines:'Hook',double:false,harmony:false,second:false,cuts:0,echo:200}}),
-    {rest:['Groove','Drop'],lines:'Hook',double:false,harmony:false,second:false,cuts:0,echo:200});
+  assert.deepEqual(voiceControls({voice:{rest:['Drop','Chorus','Groove'],lines:'Hook',double:false,harmony:false,second:false,journey:false,cuts:0,echo:200}}),
+    {rest:['Groove','Drop'],lines:'Hook',double:false,harmony:false,second:false,journey:false,cuts:0,echo:200});
   // Saying nothing, or saying only the defaults, plays the same notes.
   for(const name of ['Deep House','Tech House']) {
     const a=sing(full(name,25),64).events, b=sing(voiced(name,25,{}),64).events, c=sing(voiced(name,25,plain),64).events;
@@ -265,11 +265,12 @@ test('the singer sits out the parts of a track that are switched off, and only t
 test('Hook only sings the hook and leaves its replies and verses to the band',()=>{
   for(const name of ['Deep House','Piano House','Garage','Party']) for(const seed of [21,71]) {
     const config=voiced(name,seed,{lines:'Hook',second:false}), set=studioSet(vocalKey(config));
-    const calls=new Set(set.call.map(id=>map[id].words));
+    // By recording: a hook may come back as its last words alone.
+    const calls=new Set(set.call);
     const take=sing(config,112), all=sing(voiced(name,seed,{second:false}),112);
     assert(take.lines.length>3,name);
-    for(const e of take.lines) assert(calls.has(e.name),name+' seed '+seed+' sings "'+e.name+'" at bar '+(e.bar+1));
-    assert(all.lines.some(e=>!calls.has(e.name)),name+' has no replies to leave out');
+    for(const e of take.lines) assert(calls.has(e.take.id),name+' seed '+seed+' sings "'+e.name+'" at bar '+(e.bar+1));
+    assert(all.lines.some(e=>!calls.has(e.take.id)),name+' has no replies to leave out');
     assert(take.lines.length<all.lines.length,name);
   }
 });

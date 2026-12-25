@@ -74,6 +74,21 @@ Two sources shaped this. Attack Magazine's breakdown of [Disclosure's *Bang That
 
 Compression, a soft drive and doubled copies keep the voice in front. While it sings, the lead plays softer and the chords thin out. Mute Voice to hear the same instrumental at its full level.
 
+### How the hook travels
+
+A hook that sounds the same at bar 9 and at bar 81 wears out. The lines and their places stay as written, and the delivery changes with how far the song has come (`vocalJourney` in [vocals.js](../vocals.js)):
+
+| Return | Delivery |
+| --- | --- |
+| First hook | Doubled, but narrower than later |
+| First breakdown | Alone and close: less than half the reverb, less echo |
+| First drop | Doubled, with quiet harmonies |
+| Later hooks | Wider. The second hook of a phrase may be only its last words |
+| Later breakdowns | Close, with harmonies far under the voice |
+| Last build and drop | The widest double and the fullest harmonies |
+
+A track that will be left after its only drop gets the last drop's delivery there. Only 12 hooks can come back as their last words (`hookTail`): those where the singer pauses before them, so that no word is cut. The voice stays within 1 dB of its earlier level in every section measured.
+
 ## The singer's controls
 
 The second row of the Vocals panel holds what the arranger otherwise decides by itself. Each control starts at the arranger's own choice, so a track nobody has touched sings exactly as described above. A change lands on the next bar, is kept with your settings, and follows you from style to style. **Reset** returns every control to its start.
@@ -82,7 +97,7 @@ The second row of the Vocals panel holds what the arranger otherwise decides by 
 | --- | --- | --- |
 | Sings in | Grooves, Hooks, Breakdowns, Build-ups, Drops | Switch a part off and the singer sits it out. A line already begun runs to its end. Grooves include the opening and the dub passages. Build-ups hold the line that lands its last word on the drop. Drops include the lifts |
 | Lines | Hook, replies and verses · Hook only | Hook only leaves the bars of the replies and verses to the band. The cut syllables still play |
-| Layers | Doubling, Harmonies, Second hook | Doubling is the second take under the hook where the track is full. Harmonies are the third above and below at the peaks and into the drop. Second hook is the other hook by the same singer that a long track brings in every other time round |
+| Layers | Doubling, Harmonies, Second hook, Journey | Doubling is the second take under the hook where the track is full. Harmonies are the third above and below at the peaks and into the drop. Second hook is the other hook by the same singer that a long track brings in every other time round. Journey delivers every return of the hook in its own way, as described below |
 | Cut syllables | 0 to 150% | The level of every syllable cut from a sung line: the riffs, the echoed last word and the reversed vowel before a drop. At 0 there are none |
 | Echo | 0 to 200% | How much of the voice is sent to the echo |
 

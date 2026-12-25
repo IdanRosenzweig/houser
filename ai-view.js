@@ -75,8 +75,8 @@ function aiView(panel) {
     log.prepend(item);
     while(log.children.length>60) log.lastChild.remove();
   }
-  const build=(track,ahead)=>{
-    const config=aiConfig(track,{seed:randomSeed(),sung:[...ahead,...panel.hooks]});
+  const build=(track,ahead,from)=>{
+    const config=aiConfig(track,{seed:randomSeed(),sung:[...ahead,...panel.hooks],from});
     const taste=panel.taste(config.base);
     if(taste) config.taste=taste;
     return {config,bars:setBars(config.bpm,track.seconds)};

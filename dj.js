@@ -10,7 +10,7 @@
 // sets from slowest to fastest.
 const djModes={
   Journey:{
-    description:'All 13 styles · 112–132 BPM',
+    description:'All 12 styles · 112–132 BPM',
     about:'Every style in turn, each at its own tempo and with its own sound. The widest set, from Relaxing Beach at 112 BPM to Hard Party at 132.'
   },
   Beach:{
@@ -225,7 +225,7 @@ function nextTrack(s,plan) {
   delete to.taste;
   if(plan.taste?.[to.base]) to.taste=plan.taste[to.base];
   to.seed=(Math.imul(s.seed^0x3a4cb927,0x9e3779b1)+plan.salt)>>>0;
-  if(wholeBank(s)) to.seed=freshSeed(to,plan.sung||[],to.seed);
+  if(wholeBank(s)) to.seed=freshSeed(to,plan.sung||[],to.seed,s);
   else if(s.vocal==='Studio') {
     const last=studioSet(s).id;
     for(let i=0;i<8 && studioSet(to).id===last;i++) to.seed=(Math.imul(to.seed,1664525)+1013904223)>>>0;
@@ -237,6 +237,6 @@ function nextTrack(s,plan) {
 // bank and pure scheduling functions. Keep the audio bank out of this code.
 function djSource() {
   return 'const presets='+JSON.stringify(presets)+',songScales='+JSON.stringify(songScales)+',djModes='+JSON.stringify(djModes)+
-    ',trackLengths='+JSON.stringify(trackLengths)+',stageNames='+JSON.stringify(stageNames)+',stageDefault='+JSON.stringify(stageDefault)+',loudness='+JSON.stringify(loudness)+',plans='+JSON.stringify(plans)+';\n'+
+    ',trackLengths='+JSON.stringify(trackLengths)+',stageNames='+JSON.stringify(stageNames)+',stageDefault='+JSON.stringify(stageDefault)+',loudness='+JSON.stringify(loudness)+',clearing='+JSON.stringify(clearing)+',plans='+JSON.stringify(plans)+';\n'+
     [stages,configuration,djNames,setBars,planSet,djPreset,nextTrack].map(fn=>fn.toString()).join('\n')+'\n';
 }

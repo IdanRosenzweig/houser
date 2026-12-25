@@ -116,19 +116,30 @@ function studioChoices(s) {
   return (fixed?own.filter(set=>Math.abs(set.shift)<=2):own).sort((a,b)=>a.id<b.id?-1:1);
 }
 function studioPick(seed,count) { return (Math.imul(seed^0x4123ab,0x9e3779b1)>>>6)%count; }
+// How far apart two songs are in key: steps round the circle of fifths between
+// the scales they use. 0 shares every note, 1 all but one, 6 is the far side.
+function keySteps(a,b) {
+  const home=x=>x.tonic+({Major:0,Mixolydian:5,Dorian:10,Minor:3,Phrygian:8}[x.scale]||0);
+  const steps=(((home(a)-home(b))*7)%12+12)%12;
+  return Math.min(steps,12-steps);
+}
 // A seed for a new song, made from the one given, whose hook has not been sung
 // lately. heard lists the hooks sung so far, the latest first. A hook not heard
 // yet comes before any other, then the one heard longest ago. Between equals,
 // another group of songs is better than the same one, whose verses are shared.
-function freshSeed(s,heard,seed) {
+// from: the track this one is mixed into (the "blend" stage). A hook whose key
+// is a neighbour of that track's then comes before one that is further away.
+function freshSeed(s,heard,seed,from) {
   const open=studioChoices(s);
   if(s.vocal!=='Studio' || s.sessionId || open.length<2) return seed;
   const before=heard.slice(0,5).map(id=>studioSets(s).find(set=>set.id===id)).filter(Boolean);
   const draw=()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; };
+  const blend=from && s.stages?.blend!==false && wholeBank(s);
+  const apart=set=>blend?[0,0,8,30,40,50,60][keySteps(from,{tonic:s.tonic-set.shift,scale:s.scale})]:0;
   let best=0, low=Infinity;
   open.forEach((set,i)=>{
     const age=heard.indexOf(set.id), near=before.findIndex(other=>other.group===set.group);
-    const cost=(age<0?0:200-age)+(near<0?0:(5-near)*3)+4*draw();
+    const cost=(age<0?0:200-age)+(near<0?0:(5-near)*3)+4*draw()+apart(set);
     if(cost<low) { low=cost; best=i; }
   });
   while(studioPick(seed,open.length)!==best) draw();

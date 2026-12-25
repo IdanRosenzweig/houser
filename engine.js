@@ -511,6 +511,13 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
     return [a*norm,-2*Math.cos(w)*norm,(1-a)*norm];
   })();
   const dipState=new Float64Array(8);
+  // The "clear" stage: two band-passes whose output is added to or taken from
+  // the keys and the bass, so a change of style can glide.
+  const clean=S && initial.stages?.clear!==false;
+  const bandpass=(hz,q)=>{ const w=2*Math.PI*hz/rate, a=Math.sin(w)/(2*q), norm=1/(1+a); return [a*norm,-2*Math.cos(w)*norm,(1-a)*norm]; };
+  const boxy=bandpass(310,.75), body=bandpass(105,.8), clearState=new Float64Array(12);
+  const cleared=(config,k)=>10**((clearing[config.base]?.[k]||0)/20)-1;
+  let boxGain=cleared(initial,0), bodyGain=cleared(initial,1);
   const fx=makeSpace(rate,false,S), plate=makeSpace(rate,true,S);
   const hall=S?makeRoom(rate):null, tank=S?makePlate(rate):null, far=S?makeThrow(rate):null;
   // Channel trims in dB: kick, clap, hats, perc, bass, chords, lead, pad.
@@ -904,6 +911,7 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
       keyTop=1.12*.851/drive(current); keyKnee=.5*keyTop; keyRoom=keyTop-keyKnee;
     }
     const knee=keyKnee;
+    const boxTo=clean?cleared(current,0):0, bodyTo=clean?cleared(current,1):0, C=clearState;
     for(let i=from;i<to;i++,f++) {
       e+=smooth*(wantEcho-e);
       sp+=smooth*(wantSpace-sp);
@@ -993,6 +1001,14 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
         sL+=sw*(cL-sL); sR+=sw*(cR-sR);
         l-=sL; r-=sR;
       }
+      if(clean) {
+        boxGain+=drift*(boxTo-boxGain); bodyGain+=drift*(bodyTo-bodyGain);
+        const yL=boxy[0]*(cL-C[1])-boxy[1]*C[2]-boxy[2]*C[3], yR=boxy[0]*(cR-C[5])-boxy[1]*C[6]-boxy[2]*C[7];
+        C[1]=C[0]; C[0]=cL; C[3]=C[2]; C[2]=yL; C[5]=C[4]; C[4]=cR; C[7]=C[6]; C[6]=yR;
+        const low=(L[4]+R[4])*.5, y=body[0]*(low-C[9])-body[1]*C[10]-body[2]*C[11];
+        C[9]=C[8]; C[8]=low; C[11]=C[10]; C[10]=y;
+        l+=boxGain*yL+bodyGain*y; r+=boxGain*yR+bodyGain*y;
+      }
       if(V) {
         // Under the voice the instruments give up 1 to 4 kHz, where the words
         // are, and keep most of their level everywhere else.
@@ -1017,8 +1033,8 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
         fx.run(lead+chords*0.47+0.073*(L[3]+R[3]),0,e,sp,chords+(L[7]+R[7])*0.5+0.26*lead);
         far.run((thr-1)*(lead+chords*0.47)*(.35+e));
         hall.run(sp*(send+0.21*tails));
-        plate.run(sung*voice.send*1.76,0,e,sp,sung*.67);
-        tank.run(sp*(sung*1.05+breakSend*send)+.2*(plate.out[0]+plate.out[1]),plateDecay);
+        plate.run(sung*voice.send*1.76,0,e,sp,sung*.67*voice.room);
+        tank.run(sp*(sung*1.05*voice.room+breakSend*send)+.2*(plate.out[0]+plate.out[1]),plateDecay);
         // Every return steps back for the kick, about 3 to 5 dB.
         const under=.55+.45*dk, wetVoice=1-.32*rm;
         l+=fx.out[0]+plate.out[0]*wetVoice+under*(far.out[0]+.7*hall.out[0]+1.25*tank.out[0]*wetVoice);
@@ -1030,7 +1046,7 @@ function createEngine(rate, initial, report, bank, host=panel=>panel) {
         e,sp,chords+(L[7]+R[7])*0.5+0.26*lead);
       // Duck the vocal return under the next word. The dry centre stays
       // intact in mono while the short modulated reflections add width.
-      plate.run(sung*voice.send*1.76,sung*.92,e,sp,sung*.67);
+      plate.run(sung*voice.send*1.76,sung*.92*voice.room,e,sp,sung*.67*voice.room);
       const wetVoice=1-.32*rm;
       l+=fx.out[0]+plate.out[0]*wetVoice;
       r+=fx.out[1]+plate.out[1]*wetVoice;
@@ -1189,7 +1205,7 @@ function installProcessor() {
   registerProcessor('houser',HouserProcessor);
 }
 function processorSource() {
-  return djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalCuts,vocalAccents,recordScript,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,drumPattern,songDice,songPush,songTraits,songTaste,trackBeat,playedBeat,songLines,songFit,writeSong,writeDrop,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser].map(fn=>fn.toString()).join('\n')+
+  return djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,keySteps,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalJourney,hookTail,vocalCuts,vocalAccents,recordScript,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,drumPattern,songDice,songPush,songTraits,songTaste,trackBeat,playedBeat,songLines,songFit,writeSong,writeDrop,writeOver,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser].map(fn=>fn.toString()).join('\n')+
     '\n('+installProcessor.toString()+')()';
 }
 // variants: also build the extra takes of hats, claps, shaker and congas that

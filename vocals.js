@@ -362,12 +362,13 @@ function vocalScript(s,c,long) {
 //   double   the hook is double-tracked where the track is full
 //   harmony  a third above and below at the peaks
 //   second   a long track brings a second hook by the same singer
+//   journey  every return of the hook is delivered in its own way
 //   cuts     level of the cut syllables, in percent. 0 leaves them out
 //   echo     how much of the voice goes to the echo, in percent
 function voiceControls(s) {
   const v=s?.voice||{}, level=(x,max)=>Number.isInteger(x) && x>=0 && x<=max?x:100;
   return {rest:['Groove','Hook','Break','Build','Drop'].filter(part=>Array.isArray(v.rest) && v.rest.includes(part)),
-    lines:v.lines==='Hook'?'Hook':'All',double:v.double!==false,harmony:v.harmony!==false,second:v.second!==false,
+    lines:v.lines==='Hook'?'Hook':'All',double:v.double!==false,harmony:v.harmony!==false,second:v.second!==false,journey:v.journey!==false,
     cuts:level(v.cuts,150),echo:level(v.echo,200)};
 }
 // A long track has more than one song in it. Every second time round, the same
@@ -377,6 +378,33 @@ function vocalTheme(s,groove) {
   if(!(turn&1) || !set.partners.length || !voiceControls(s).second) return set;
   const at=Math.imul(s.seed^0x5bd1e995,0x9e3779b1)>>>7;
   return studioSet({...s,sessionId:set.partners[(at+(turn>>1))%set.partners.length]});
+}
+// The "journey" stage: how close, how wide and how many the singer is, by how
+// far the song has come. The lines and their places stay the same.
+//   room     how much of the voice reaches the reverb
+//   send     how much of it is thrown to the echo, where that differs
+//   wide     level of the two late copies beside a doubled line
+//   thirds   level of the harmonies
+//   duet     the harmonies join in a breakdown, where there are none otherwise
+//   tail     the second hook of a phrase may come back as its last words alone
+// before is the number of drops so far, with the one that plays. last: no
+// other drop comes after this one, so it takes the place of the biggest.
+function vocalJourney(section,before,last) {
+  switch(section) {
+    case 'Hook': case 'Response': return before?{wide:1.2,tail:true}:{wide:.7};
+    case 'Break': return before?{room:.6,send:.6,thirds:.5,duet:true}:{room:.42,send:.5,level:1.05};
+    case 'Build': return before || last?{wide:1.3,thirds:1.2}:{};
+    case 'Drop': case 'Lift': return before>1 || last?{wide:1.6,thirds:1.35}:{wide:.85,thirds:.75};
+  }
+  return {};
+}
+// Hooks that can be said by their last words: where those begin, in sixteenths
+// from the start of the clip, and what they are. Each begins after a pause the
+// singer makes herself, so that no word is cut into.
+function hookTail(id) {
+  return {'e_128-15':[17.9,'I feel'],'fs_122-44':[14.2,'Ready to go'],'e_125-21':[8.4,'I\'m burning up'],'ab_124-6':[14.2,'Understand me'],
+    'e_128-20':[16.9,'Lose yourself'],'fs_122-7':[4.4,'Feel it'],'fs_122-6':[3.2,'Feel it'],'ab_124-62':[2.5,'My way'],
+    'e_128-37':[5.9,'Top of the world'],'e_128-33':[8.2,'Going down'],'f_124-15':[8.3,'Next to you'],'fs_122-82':[5.9,'What I know']}[id];
 }
 // One bar of the part: {events, answer}. c is what the score knows of the bar,
 // state the singer's memory. state.busy is how many sixteenths of this bar the
@@ -388,11 +416,17 @@ function vocalSong(s,c,state) {
   const hook=set.call[roll(3,set.call.length)], H=map[hook];
   const reach=id=>map[id].offset+map[id].steps, long=reach(hook)>27;
   const take=id=>({id,shift:set.shift,bpm:map[id].bpm});
-  let busy=state.busy||0, answer=null;
+  let busy=state.busy||0, answer=null, from;
+  // The last words of a hook that began to count in the bar before.
+  if(state.later) {
+    if(state.later.clock===state.clock) events.push(state.later.event);
+    if(state.later.clock<=state.clock) state.later=null;
+  }
   const peak=c.section==='Drop' || c.section==='Lift', quiet=c.section==='Break' || c.section==='Build';
   // What someone set in the Vocals box. A part of the track the singer sits
   // out has no voice at all, and a line already begun runs to its end.
   const ctl=voiceControls(s), cutLevel=ctl.cuts/100;
+  const way=c.journey && ctl.journey?vocalJourney(c.section,c.journey.before,c.journey.last):null;
   const echo=send=>ctl.echo===100?send:Math.min(1.25,send*ctl.echo/100);
   if(ctl.rest.includes({Groove:'Groove',Dub:'Groove',Hook:'Hook',Response:'Hook',Break:'Break',Build:'Build',Drop:'Drop',Lift:'Drop'}[c.section])) {
     state.busy=Math.max(0,busy-16);
@@ -401,7 +435,19 @@ function vocalSong(s,c,state) {
   function sing(id,level,send,start=map[id].offset,extra={},steps=map[id].steps) {
     const at=Math.floor(start);
     if(!ctl.double) delete extra.double;
-    events.push([at,map[id].words,level,0,steps,(start-at)*15/s.bpm,echo(send),{...take(id),...extra}]);
+    if(way) {
+      level*=way.level??1; send=way.send??send;
+      for(const name of ['room','wide','thirds']) if(way[name]) extra[name]=way[name];
+      if(way.duet && extra.lead) extra.duet=true;
+    }
+    if(extra.tail) {
+      // The place of the whole line is kept, for the band to leave free.
+      const [skip,words]=extra.tail, place=start+skip, on=Math.floor(place)%16;
+      const event=[on,words,level,0,steps-skip,(place-Math.floor(place))*15/s.bpm,echo(send),{...take(id),...extra,tail:undefined,skip,after:Math.floor(place)-at,from:skip*1500/map[id].bpm}];
+      if(place<16) events.push(event); else state.later={clock:state.clock+Math.floor(place/16),event};
+      from=at;
+    }
+    else events.push([at,map[id].words,level,0,steps,(start-at)*15/s.bpm,echo(send),{...take(id),...extra}]);
     busy=start+steps;
     state.words=map[id].words; state.last=id;
     state.heard={...state.heard,[id]:state.clock};
@@ -491,8 +537,9 @@ function vocalSong(s,c,state) {
     if(id) {
       const main=id===hook || set.call.includes(id), full=peak || c.section==='Hook';
       const after=script[c.b+1], open=!after || '.a'.includes(after);
+      const tail=way?.tail && letter==='H' && script.indexOf('H')<c.b && hookTail(id);
       sing(id,(main?.45:.42)*(c.section==='Groove'?.92:1),quiet?.8:open?.62:.4,Math.max(map[id].offset,Math.min(busy,map[id].offset+1)),
-        {...(full && main?{double:true}:null),...(main && set.harmonize?{lead:true}:null),...(c.opening && c.b<4?{thin:true}:null)});
+        {...(full && main?{double:true}:null),...(main && set.harmonize?{lead:true}:null),...(c.opening && c.b<4?{thin:true}:null),...(tail?{tail}:null)});
     }
     // The second time round the cut-up riff plays on under the hook.
     if(letter==='H' && peak && c.bigger && !sparse && s.stages?.cuts===false) for(const [k,q] of [7,10,14].entries()) if(q>H.offset+4)
@@ -531,7 +578,7 @@ function vocalSong(s,c,state) {
     if(apart.length>1) answer=Object.fromEntries(apart.slice(0,5).map((q,i,all)=>[q,i===all.length-1?3.4:Math.min(1.8,all[i+1]-q-.2)]));
   }
   state.busy=Math.max(0,busy-16);
-  return {events,answer,until:busy};
+  return {events,answer,until:busy,from};
 }
 
 // Original additive singing voice. Formants describe the vowel independently
@@ -724,7 +771,7 @@ function makeSinger(rate,bank,polish=false) {
   let noise=0,noiseStep=0,seed=17,y1=0,y2=0,pole=0,source=null,from=0,speed=1;
   let level=0,colour=1,breath=0,lower=0,slide=0,previous=0,lastEnd=0;
   const radius=Math.exp(-Math.PI*1450/rate), drive=Math.sqrt(1-radius**2);
-  const out={left:0,right:0,send:0,active:false};
+  const out={left:0,right:0,send:0,room:1,active:false};
   // A manual retrigger can interrupt a long recording. Bring the previous
   // sample to zero during the new pickup to avoid a splice click.
   const ramp=Math.round(.003*rate);
@@ -749,7 +796,7 @@ function makeSinger(rate,bank,polish=false) {
   const marks=polish?recordingMarks():null;
   if(polish) for(const id in bank.recordings) bank.recordings[id].polished??=polishVoice(bank.recordings[id].left,marks[id]?.[1]);
   const live=new Float64Array(12), copies=new Float32Array(4096);
-  let doubled=false, thin=false, head=0;
+  let doubled=false, thin=false, head=0, wide=.33, thirds=.35;
   const lift=(()=>{
     // Peaking filter: +3 dB around 3.4 kHz.
     const A=10**(3/40), w=2*Math.PI*3400/rate, a=Math.sin(w)/(2*.9), c=Math.cos(w), norm=1/(1+a/A);
@@ -781,8 +828,8 @@ function makeSinger(rate,bank,polish=false) {
       live[7]+=1/rate;
       const a=head-rate*(.017+.0004*Math.sin(2*Math.PI*.31*live[7])), b=head-rate*(.026+.0004*Math.sin(2*Math.PI*.43*live[7]+1));
       const i=Math.floor(a), j=Math.floor(b);
-      left+=.33*(copies[i&4095]+(a-i)*(copies[(i+1)&4095]-copies[i&4095]));
-      right+=.33*(copies[j&4095]+(b-j)*(copies[(j+1)&4095]-copies[j&4095]));
+      left+=wide*(copies[i&4095]+(a-i)*(copies[(i+1)&4095]-copies[i&4095]));
+      right+=wide*(copies[j&4095]+(b-j)*(copies[(j+1)&4095]-copies[j&4095]));
     }
     head++;
     out.left=left; out.right=right;
@@ -842,12 +889,14 @@ function makeSinger(rate,bank,polish=false) {
     doubled=thin=stacked=false;
     wait=Math.round(rate*lag);
     length=Math.max(1,Math.round(gate*frames));
-    t=-wait;level=gain;out.send=send;
+    t=-wait;level=gain;out.send=send;out.room=take?.room??1;
     recorded=!!take;
     if(recorded) {
       const clip=bank.recordings[take.id];
       if(!clip) {clear();return;}
-      studio.start(polish?clip.polished:clip.left,take.shift,take.bpm,s.bpm);
+      const whole=polish?clip.polished:clip.left;
+      studio.start(take.from?whole.subarray(Math.round(take.from*441)):whole,take.shift,take.bpm,s.bpm);
+      wide=.33*(take.wide??1); thirds=.35*(take.thirds??1);
       throwGain=send;
       doubled=polish && !!take.double; thin=polish && !!take.thin;
       const sung=take.harmony && (pitches??=recordingPitch())[take.id];
@@ -959,7 +1008,7 @@ function makeSinger(rate,bank,polish=false) {
         // The parts are written eight times faster than they are read.
         if((t&63)===0) for(const part of parts) part.advance(Math.ceil(512*44100/rate));
         // 9 dB under the line, the upper part to the left and the lower to the right.
-        const a=above.run()*envelope*.35, b=below.run()*envelope*.35;
+        const a=above.run()*envelope*thirds, b=below.run()*envelope*thirds;
         out.left+=.9*a+.3*b; out.right+=.3*a+.9*b;
       }
     } else if(source) {

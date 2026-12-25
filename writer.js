@@ -481,3 +481,37 @@ function writeDrop(s,kit) {
     Afro:['Pluck','Wood','Brass'],Coast:['Pluck','Glass','Saw']}[s.profile]||['Organ','Pluck','Saw']);
   return {bars,bass,layer};
 }
+// The line a second drop adds: long notes above the riff that start where it
+// rests, and move by step while it repeats. One held note answers the first
+// and third bar, a short run of two or three the others.
+function writeOver(kit,riff) {
+  const dice=songDice(kit.state^0x51c3e), chords=kit.parts.bars;
+  const land=chords.map(bar=>Array.from({length:15},(_,d)=>kit.land(d,bar,true).key));
+  let best=null, high=-Infinity;
+  for(let k=0;k<48;k++) {
+    let at=5+Math.floor(dice()*6), score=0;
+    const phrase=riff.map((bar,c)=>{
+      const on=bar.map(x=>x[0]), free=[];
+      for(let q=2;q<15;q++) if(!on.includes(q)) free.push(q);
+      const starts=[], want=c%2?2+Math.floor(dice()*2):1;
+      for(let tries=0;starts.length<want && tries<24;tries++) {
+        const q=free[Math.floor(dice()*free.length)];
+        if(q===undefined || !(c%2) && q>8 || starts.some(x=>Math.abs(x-q)<3)) continue;
+        starts.push(q);
+      }
+      return starts.sort((a,b)=>a-b).map((q,i)=>{
+        at=Math.max(4,Math.min(12,at+[-2,-1,-1,0,1,1,2][Math.floor(dice()*7)]));
+        // Right after a stroke of the riff is an answer to it.
+        score+=on.includes(q-1)?.25:on.includes(q-2)?.15:0;
+        return [q,at,+((starts[i+1]??16)-q-.15).toFixed(2)];
+      });
+    });
+    const keys=chords.flatMap((_,c)=>phrase[c%4].map(([,d])=>land[c][d]));
+    let leaps=0, still=0;
+    keys.forEach((key,i)=>{ const step=i?Math.abs(key-keys[i-1]):0; if(step>5) leaps++; if(i && !step) still++; });
+    score-=(2*leaps+1.2*Math.max(0,still-keys.length*.25))/Math.max(1,keys.length)*4;
+    score+=.4*Math.min(4,new Set(keys).size)+.3*dice();
+    if(score>high) { high=score; best=phrase; }
+  }
+  return best;
+}
