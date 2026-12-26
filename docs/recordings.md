@@ -22,9 +22,10 @@ their licence, CC BY 3.0 or 4.0, asks for the name, the song, the source and the
 line to copy. The lines are cut out of their songs, stretched to the tempo and mixed with new music.
 
 Lines longer than two bars, and long lines sung slowly, are not packed (`drawn_out` in the packer).
+Every cut sits in a gap in the singing or is faded (`EDGES` in the packer).
 
 200 clips are whole takes from a pinned [mirror](https://github.com/neshanjo/strudel-producer-space-samples/tree/a117eab0fb5d52872a158ae28dbc23544d664f0f)
-of Mandy Jones's two packs. The other 92 are single lines cut from the vocal tracks of 12 songs. The hashes
+of Mandy Jones's two packs. The other 91 are single lines cut from the vocal tracks of 12 songs. The hashes
 refer to the original files. [The packer](../tools/recordings.py) removes rumble and silence around the performance,
 balances levels and stores mono 16-bit PCM, packed without loss, in [recordings.js](../recordings.js) and
 [singers.js](../singers.js). Everyday playback and export are offline. To rebuild, run
@@ -52,96 +53,95 @@ Where each line was cut, in seconds:
 | ID | Words | From | To |
 | --- | --- | ---: | ---: |
 | corey-0 | We need a holiday | 27.05 | 29.56 |
-| corey-1 | Baby we can leave today | 269.64 | 272.9 |
-| corey-2 | Baby we can leave today | 276.62 | 280 |
-| corey-3 | Don't you wanna get away | 321.85 | 323.87 |
-| corey-4 | To find a special place | 323.93 | 325.5 |
-| corey-6 | Here comes the sun | 171.21 | 173.1 |
-| corey-7 | Pack your bags and follow me | 332.75 | 334.88 |
-| corey-8 | Hurry up | 26.25 | 27.05 |
-| corey-9 | Hurry up | 344.16 | 345.25 |
-| corey-10 | I just want to hear my music | 67.12 | 68.72 |
-| corey-11 | Taking me away | 72.33 | 73.9 |
-| corey-15 | I just can't wait to shake it up tonight | 30.45 | 33.41 |
-| corey-16 | We deserve a holiday | 340.32 | 342.1 |
+| corey-1 | Baby we can leave today | 269.525 | 273.05 |
+| corey-2 | Baby we can leave today | 276.59 | 280.26 |
+| corey-3 | Don't you wanna get away | 321.8 | 323.9 |
+| corey-4 | To find a special place | 323.88 | 325.54 |
+| corey-7 | Pack your bags and follow me | 332.75 | 335.01 |
+| corey-8 | Hurry up | 26.195 | 27.13 |
+| corey-9 | Hurry up | 344.16 | 345.55 |
+| corey-10 | I just want to hear my music | 66.98 | 68.76 |
+| corey-11 | Taking me away | 72.26 | 73.91 |
+| corey-15 | I just can't wait to shake it up tonight | 30.4 | 33.41 |
+| corey-16 | We deserve a holiday | 340.32 | 342.3 |
 | rafa-1 | You are like nature to me | 13.3 | 16.6 |
 | rafa-2 | You are like nature to me | 28.34 | 31.6 |
-| rafa-3 | Run free, run free | 10.66 | 13.2 |
-| rafa-4 | With you I can be me | 150.46 | 154 |
-| rafa-5 | With you I can feel free | 154.32 | 157.9 |
-| rafa-6 | It's beautiful | 105.02 | 107.1 |
+| rafa-3 | Run free, run free | 10.66 | 13.45 |
+| rafa-4 | With you I can be me | 150.44 | 154.0 |
+| rafa-5 | With you I can feel free | 154.21 | 157.9 |
+| rafa-6 | It's beautiful | 105.02 | 107.42 |
 | rafa-7 | It's natural | 107.19 | 109.2 |
-| rafa-8 | You are like nature to me | 102.13 | 105 |
-| rafa-9 | You and me all night | 91.86 | 94.45 |
-| rafa-10 | You are like nature, baby | 232.65 | 235.3 |
+| rafa-8 | You are like nature to me | 102.13 | 105.0 |
+| rafa-9 | You and me all night | 91.654 | 94.45 |
+| rafa-10 | You are like nature, baby | 232.63 | 235.7 |
 | rafa-11 | With you I can be me | 139.04 | 142.7 |
-| rafa-12 | With you I can feel free | 271.56 | 274.75 |
-| rafa-13 | Natural | 160.95 | 163 |
-| vasas-0 | Dancing, I'm sweet on you | 84.97 | 86.86 |
-| vasas-1 | Dancing, I'm sweet on you | 98.37 | 100.36 |
-| vasas-2 | Dancing on the living room floor | 88.83 | 90.81 |
-| vasas-3 | Dancing on the living room floor | 104.31 | 106.29 |
-| vasas-4 | Dancing, I'm in love with you | 102.31 | 104.26 |
-| vasas-5 | Dancing, I'm dancing with you | 110.12 | 111.95 |
+| rafa-12 | With you I can feel free | 271.345 | 274.91 |
+| rafa-13 | Natural | 160.95 | 163.0 |
+| vasas-0 | Dancing, I'm sweet on you | 84.94 | 86.86 |
+| vasas-1 | Dancing, I'm sweet on you | 98.135 | 100.36 |
+| vasas-2 | Dancing on the living room floor | 88.805 | 90.81 |
+| vasas-3 | Dancing on the living room floor | 104.265 | 106.3 |
+| vasas-4 | Dancing, I'm in love with you | 102.26 | 104.26 |
+| vasas-5 | Dancing, I'm dancing with you | 110.095 | 111.965 |
 | vasas-6 | I'm sweet on you | 83.87 | 84.92 |
-| vasas-7 | On the living room floor | 209.46 | 211.6 |
+| vasas-7 | On the living room floor | 209.41 | 211.6 |
 | vasas-8 | Dance | 179.75 | 180.25 |
-| vasas-9 | I'm patiently waiting to get home to you | 72.42 | 74.22 |
-| vasas-10 | Wanna dance some more | 217.3 | 218.6 |
-| vasas-11 | Forever more | 221.34 | 222.4 |
+| vasas-9 | I'm patiently waiting to get home to you | 72.425 | 74.22 |
+| vasas-10 | Wanna dance some more | 217.265 | 218.6 |
+| vasas-11 | Forever more | 221.29 | 222.48 |
 | fredy-0 | Your love always saves me | 78.53 | 81.9 |
 | fredy-1 | Your love always saves me | 81.95 | 85.3 |
-| fredy-2 | Your love always saves me | 92.94 | 95.95 |
+| fredy-2 | Your love always saves me | 92.915 | 95.95 |
 | fredy-3 | Your love always saves me | 96.27 | 99.6 |
 | fredy-5 | I won't lose my way | 90.8 | 92.9 |
-| fredy-6 | But now you should know | 89.28 | 90.78 |
-| fredy-8 | I'mma lean on you, you lean on me so good | 154.59 | 156.93 |
+| fredy-6 | But now you should know | 89.275 | 90.84 |
+| fredy-8 | I'mma lean on you, you lean on me so good | 154.59 | 157.07 |
 | fredy-9 | So please hold on tight | 65.71 | 68.2 |
 | fredy-10 | Wherever I go | 85.52 | 87.47 |
 | fredy-11 | Wherever I lay | 87.53 | 89.26 |
-| esara-6 | Stretching to infinity | 56.99 | 59.75 |
-| esara-7 | Take my hand, let's get away | 70.39 | 73.3 |
-| esara-10 | Stretching to infinity | 83.53 | 86.4 |
-| esara-11 | Forever burning | 31.48 | 34.1 |
-| esara-13 | Get away | 45.7 | 47.25 |
-| light-2 | I'm so alive and excited | 88.99 | 92.3 |
-| light-7 | I'm not going anywhere, I'm here to stay | 66.2 | 69.41 |
-| light-9 | So let the world turn, 'cause we're in no rush | 73.45 | 77.04 |
-| light-10 | My little heart skips a beat | 92.3 | 94.81 |
+| esara-6 | Stretching to infinity | 57.13 | 60.02 |
+| esara-7 | Take my hand, let's get away | 70.39 | 73.62 |
+| esara-10 | Stretching to infinity | 83.77 | 86.615 |
+| esara-11 | Forever burning | 31.48 | 34.025 |
+| esara-13 | Get away | 45.7 | 47.57 |
+| light-2 | I'm so alive and excited | 88.81 | 92.225 |
+| light-7 | I'm not going anywhere, I'm here to stay | 66.14 | 69.56 |
+| light-9 | Let the world turn, 'cause we're in no rush | 73.79 | 77.14 |
+| light-10 | My little heart skips a beat | 92.225 | 94.81 |
 | light-11 | When you're smiling | 94.82 | 96.53 |
-| mag-6 | So show no mercy | 42.01 | 43.75 |
-| mag-7 | Don't be shy | 43.77 | 45 |
+| mag-6 | So show no mercy | 41.91 | 43.66 |
+| mag-7 | Don't be shy | 43.85 | 45.035 |
 | mag-8 | Start a new chapter | 12.93 | 15.8 |
-| eve-1 | Just want an evening to myself | 54.02 | 57.8 |
-| eve-2 | Don't wanna sleep with someone else | 83.3 | 87.32 |
-| eve-3 | Just want an evening to myself | 87.58 | 91.42 |
+| eve-1 | Just want an evening to myself | 54.02 | 57.94 |
+| eve-2 | Don't wanna sleep with someone else | 83.3 | 87.39 |
+| eve-3 | Just want an evening to myself | 87.41 | 91.42 |
 | eve-5 | Just want an evening to myself | 95.83 | 99.64 |
-| eve-7 | It's not that unusual | 36.98 | 39.6 |
-| eve-8 | Don't wanna sleep with someone else | 41.5 | 45.42 |
-| seas-2 | I owe you my world, so I hope you see | 40.61 | 44 |
-| seas-8 | When I was in need | 33.58 | 35.82 |
-| seas-9 | You came to me | 35.82 | 37.36 |
-| seas-10 | When I was in need | 81.81 | 83.81 |
-| seas-11 | You came to me | 83.81 | 85.36 |
-| lead-4 | I'm set in stone | 21.39 | 24.41 |
-| lead-5 | I'm set in stone | 38.94 | 41.84 |
-| lead-6 | I've been waiting | 45.75 | 48.25 |
-| lead-7 | Set in stone | 51.4 | 54.16 |
-| lead-8 | I've been waiting | 55.11 | 57.5 |
+| eve-7 | It's not that unusual | 36.88 | 39.86 |
+| eve-8 | Don't wanna sleep with someone else | 41.5 | 45.62 |
+| seas-8 | When I was in need | 33.58 | 35.825 |
+| seas-9 | You came to me | 35.815 | 37.51 |
+| seas-10 | When I was in need | 81.54 | 83.815 |
+| seas-11 | You came to me | 83.805 | 85.51 |
+| seas-12 | I owe you my world | 40.515 | 42.42 |
+| lead-4 | I'm set in stone | 21.35 | 24.59 |
+| lead-5 | I'm set in stone | 38.86 | 41.96 |
+| lead-6 | I've been waiting | 45.75 | 48.43 |
+| lead-7 | Set in stone | 51.375 | 54.31 |
+| lead-8 | I've been waiting | 55.025 | 57.64 |
 | lead-9 | Would you lead me | 197.8 | 200.84 |
 | lead-10 | As long as it points to you | 170.5 | 174.19 |
-| stoll-0 | Send off the birds in flight | 62.8 | 65.62 |
-| stoll-1 | Under a covered sky | 114.8 | 117.98 |
-| stoll-2 | Send off the birds in flight | 117.98 | 120.35 |
-| stoll-3 | Waiting for your command | 74.08 | 76.34 |
-| stoll-4 | Under covered skies | 76.35 | 78.12 |
-| stoll-5 | Waiting for your command | 129.35 | 131.72 |
-| stoll-7 | Fall down, fall down, fall down | 170.83 | 174.97 |
-| stoll-8 | Roll down, roll down, roll down | 176.17 | 180.29 |
-| wena-0 | Chorus, line 1 | 83.8 | 86.52 |
-| wena-2 | Chorus, line 2, middle | 89.01 | 89.82 |
+| stoll-0 | Send off the birds in flight | 62.8 | 65.72 |
+| stoll-1 | Under a covered sky | 114.87 | 117.98 |
+| stoll-2 | Send off the birds in flight | 117.98 | 120.59 |
+| stoll-3 | Waiting for your command | 73.915 | 76.165 |
+| stoll-4 | Under covered skies | 76.38 | 78.145 |
+| stoll-5 | Waiting for your command | 129.055 | 131.41 |
+| stoll-7 | Fall down, fall down, fall down | 170.83 | 175.27 |
+| stoll-8 | Roll down, roll down, roll down | 176.17 | 180.55 |
+| wena-0 | Chorus, line 1 | 83.795 | 86.52 |
+| wena-2 | Chorus, line 2, middle | 89.01 | 89.97 |
 | wena-4 | Chorus, line 4 | 99.03 | 101.78 |
-| wena-6 | Chorus, line 2, start | 87.06 | 88.81 |
+| wena-6 | Chorus, line 2, start | 87.04 | 88.96 |
 | wena-7 | Chorus, line 5, start | 101.83 | 103.58 |
 
 ## Mandy Jones

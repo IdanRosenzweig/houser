@@ -31,7 +31,7 @@ The first vocal engine could put words on chord tones, but its vowels sounded el
 
 ## How Houser arranges a singer
 
-Auto DJ starts every track with **Recorded singer**. Houser groups [292 recordings](recordings.md) into 78 vocal sets. Mandy Jones sings 46 of them. Beside her hooks and sung replies, the sets hold a few of her shouts ("Come on", "Oh yeah", "Woo-hoo"), which answer a hook or lead into a drop. Opening the vocal editor hands control back to you. In Manual, changing the singer or muting the vocal leaves the selected style and saved Custom mix intact. In **Edit vocals**, choose **Do You Feel It** and **Hook**. Press **Preview** to hear a question and a separately sung answer. Press **Use hook** to hear the exchange in the mix. There are three takes of the answer, so the melody or emphasis can change even when the words stay the same.
+Auto DJ starts every track with **Recorded singer**. Houser groups [291 recordings](recordings.md) into 78 vocal sets. Mandy Jones sings 46 of them. Beside her hooks and sung replies, the sets hold a few of her shouts ("Come on", "Oh yeah", "Woo-hoo"), which answer a hook or lead into a drop. Opening the vocal editor hands control back to you. In Manual, changing the singer or muting the vocal leaves the selected style and saved Custom mix intact. In **Edit vocals**, choose **Do You Feel It** and **Hook**. Press **Preview** to hear a question and a separately sung answer. Press **Use hook** to hear the exchange in the mix. There are three takes of the answer, so the melody or emphasis can change even when the words stay the same.
 
 ### Who sings what
 
@@ -68,6 +68,8 @@ A voice does not suit every style, so each style has its own **cast**, in `casti
 The numbers weigh four things that can be measured in each recording: how fast the words come, how long the notes are held, how bright the voice is, and how far its song has to be stretched to reach the style's tempo. No voice is slowed below 77% or sped up beyond 142%. What each style asks for follows house custom: open lines for Relaxing Beach, soul for Deep House, a belted chorus for Piano House, short dry lines for Tech House. The table is a judgement made without listening, so change a number if your ear disagrees.
 
 **No line is drawn out.** A recording lasts two bars at most, and the longer it is, the faster its words have to come: 0.8 syllables a second at one bar, 1.7 at two. [The packer](../tools/recordings.py) leaves out every line that is longer or slower. Where a long line has a clear pause, its halves are used as short lines instead, such as *Wherever I go* and *Wherever I lay*.
+
+**No line starts or stops abruptly.** The lines by the other nine singers are cut out of whole songs. Each cut sits in the nearest gap in the singing, or has a longer rounded fade where the singer runs straight on (`EDGES` in the packer). A doubled line lets its two late copies finish before it falls silent. [A test](../tests/edges.cjs) holds every recording to this.
 
 The lines were cut where the voice pauses, and the held notes were checked against the key of their set: more than 80% belong to it for every singer. In Auto, a singer who has just been heard waits, so about half the tracks go to the nine others. Keys still come first: a hook far from the key of the playing track is not chosen for its singer.
 

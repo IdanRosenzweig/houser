@@ -399,7 +399,7 @@ function hookTail(id) {
   return {'e_128-15':[17.9,'I feel'],'fs_122-44':[14.2,'Ready to go'],'e_125-21':[8.4,'I\'m burning up'],'ab_124-6':[14.2,'Understand me'],
     'fs_122-7':[4.4,'Feel it'],'fs_122-6':[3.2,'Feel it'],'ab_124-62':[2.5,'My way'],
     'e_128-37':[5.9,'Top of the world'],'e_128-33':[8.2,'Going down'],'f_124-15':[8.3,'Next to you'],'fs_122-82':[5.9,'What I know'],
-    'vasas-0':[7,'I\'m sweet on you'],'vasas-1':[8.2,'I\'m sweet on you'],'vasas-2':[7.1,'The living room floor'],'vasas-3':[7,'The living room floor']}[id];
+    'vasas-0':[7.2,'I\'m sweet on you'],'vasas-1':[10.1,'I\'m sweet on you'],'vasas-2':[7.3,'The living room floor'],'vasas-3':[7.4,'The living room floor']}[id];
 }
 // One bar of the part: {events, answer}. c is what the score knows of the bar,
 // state the singer's memory. state.busy is how many sixteenths of this bar the
@@ -787,6 +787,7 @@ function makeSinger(rate,bank,polish=false) {
   if(polish) for(const id in bank.recordings) bank.recordings[id].polished??=polishVoice(bank.recordings[id].left,marks[id]?.[1]);
   const live=new Float64Array(12), copies=new Float32Array(4096);
   let doubled=false, thin=false, head=0, wide=.33, thirds=.35;
+  const echoTail=Math.ceil(.027*rate);
   const lift=(()=>{
     // Peaking filter: +3 dB around 3.4 kHz.
     const A=10**(3/40), w=2*Math.PI*3400/rate, a=Math.sin(w)/(2*.9), c=Math.cos(w), norm=1/(1+a/A);
@@ -978,6 +979,12 @@ function makeSinger(rate,bank,polish=false) {
     if(cutting) chop();
   }
   function sing() {
+    if(doubled && length && t>=length && t<length+echoTail) {
+      // The two copies run behind the line. Let them finish it.
+      t++;out.left=out.right=0;
+      produce();
+      return;
+    }
     if(t<0 || t>=length) {
       t++;lastEnd++;
       const amount=fade ? fade--/ramp : 0;

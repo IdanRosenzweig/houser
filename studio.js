@@ -80,8 +80,8 @@ function studioSets(s) {
     // open.
     set('holiday','We Need a Holiday','corey',10,['Garage','Piano','Coast'],[0],[3],[9],[4,1]),
     set('leave','Leave Today','corey',10,['Garage','Tech','Afro'],[2],[7],[9],[3,4]),
-    set('deserve','We Deserve a Holiday','corey',10,['Piano','Afro','Coast'],[16],[6],[8],[10,11]),
-    set('shakeup','Shake It Up Tonight','corey',10,['Tech','Acid','Garage','Piano'],[15],[10],[8],[11,6]),
+    set('deserve','We Deserve a Holiday','corey',10,['Piano','Afro','Coast'],[16],[7],[8],[10,11]),
+    set('shakeup','Shake It Up Tonight','corey',10,['Tech','Acid','Garage','Piano'],[15],[10],[8],[11,3]),
     set('runfree','Run Free','rafa',1,['Afro','Tech','Acid','Coast'],[3],[1],[6],[5]),
     set('nature','Like Nature','rafa',1,['Afro','Deep','Coast'],[1],[4],[6],[9,7]),
     set('beme','I Can Be Me','rafa',1,['Deep','Coast','Garage'],[4,11],[5,12],[13],[9,8]),
@@ -103,7 +103,7 @@ function studioSets(s) {
     set('newchapter','Start a New Chapter','mag',4,['Tech','Acid','Piano'],[8],[6],[7],[6]),
     set('evening','An Evening to Myself','eve',7,['Deep','Coast'],[1,3],[2],[7],[8,5]),
     set('someone','With Someone Else','eve',7,['Deep','Garage'],[8,2],[5],[7],[3,1]),
-    set('inneed','When I Was in Need','seas',10,['Coast','Deep'],[8,10],[9],[11],[2]),
+    set('inneed','When I Was in Need','seas',10,['Coast','Deep'],[8,10],[9],[11],[12]),
     // The DoneFors, with a warm, patient lead, and their singer Janine Stoll.
     set('leadme','Would You Lead Me','lead',7,['Deep','Coast','Afro'],[9],[10],[5],[6,8]),
     set('stone','Set in Stone','lead',7,['Deep','Afro','Coast'],[4,5],[6,8],[7],[10]),

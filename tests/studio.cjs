@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const {presets,configuration,withVocals,studioSets,studioSet,studioPlayer,recordingMap,makeBank,makeScore,compositionBars,stages,stageNames,
-  renderFile,renderLoop}=require('../tools/core.cjs');
+  renderFile,renderLoop,clipPCM,unpackVoice}=require('../tools/core.cjs');
 
 const config={...configuration(),seed:71};
 const noop=()=>{};
@@ -41,7 +41,7 @@ test('the built-in bank contains distinct, finite recordings and the session pic
     hashes.add(createHash('sha256').update(left).digest('hex'));
   }
   assert.equal(hashes.size,Object.keys(recordingMap()).length,'Duplicate or missing recording');
-  assert.equal(hashes.size,292,'Incomplete recording bank');
+  assert.equal(hashes.size,291,'Incomplete recording bank');
   const sessions=studioSets(config);
   assert(sessions.length>=29);
   for(const set of sessions) {
@@ -71,8 +71,16 @@ test('manual vocal choices follow the player independently of the custom instrum
 test('no line is drawn out: two bars at most, and the longer it is the faster its words come',()=>{
   const syllables=words=>words.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean)
     .reduce((n,word)=>n+((word.replace(/([^aeiouyl]|[aeiouy]l?[^aeiouyl])e$/,'$1').match(/[aeiouy]+/g)||[]).length||1),0);
-  for(const [id,{words,steps,bpm}] of Object.entries(recordingMap())) {
-    assert(steps<=32,id+' lasts '+(steps/16).toFixed(1)+' bars');
+  // From the first to the last moment she is heard, without the fades.
+  const sung=x=>{
+    const power=Array.from({length:Math.floor(x.length/441)},(_,i)=>x.subarray(i*441,i*441+441).reduce((e,v)=>e+v*v,0));
+    const loud=Math.max(...power)*.01;
+    return (power.findLastIndex(e=>e>loud)-power.findIndex(e=>e>loud)+1)/100;
+  };
+  const pcm=clipPCM();
+  for(const [id,{words,steps:whole,bpm}] of Object.entries(recordingMap())) {
+    assert(whole<=32,id+' lasts '+(whole/16).toFixed(1)+' bars');
+    const steps=Math.min(whole,sung(unpackVoice(pcm[id]))*bpm/15);
     if(words.startsWith('Chorus, line')) assert(steps<=24,id);
     else if(steps>16) assert(syllables(words)/(steps*15/bpm)>=.8+(steps-16)*.056-1e-6,id+' is slow');
   }

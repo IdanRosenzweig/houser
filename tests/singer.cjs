@@ -207,7 +207,7 @@ test('every clip names its singer and the terms',()=>{
     assert(who?.name && who.work && /^https:/.test(who.url),id);
     assert.equal(who.licence,free.has(who.name)?'CC0 1.0':who.name==='Tom McKenzie'?'CC BY 4.0':'CC BY 3.0',id);
   }
-  assert.equal(Object.keys(map).length,292);
+  assert.equal(Object.keys(map).length,291);
   for(const set of studioSets(full('Beach'))) assert(set.call.length && set.answer.length && set.verse.length>=2,set.id);
 });
 

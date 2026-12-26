@@ -171,15 +171,15 @@ GUESTS = {
         ('There is nothing that can break this moment', 73.42, 79),
         ('Get away', 45.7, 47.25)]),
     # Tom McKenzie: four songs of one album. The dry vocal of each is a file in a
-    # zip. fade: seconds, for long notes that are cut short.
+    # zip.
     'light': dict(url=ALBUM+'06 Let The Light In/vox_lead.wav', bpm=130, cuts=[
         ('My eyes open wide, let the light in', 81.01, 85.29), ("Fire in the sky, it's inviting", 85.11, 88.99),
         ("I'm so alive and excited", 88.99, 92.3), ("My little heart skips a beat when you're smiling", 92.3, 96.53),
         ('My eyes open wide, let the light in', 44.05, 48.45), ("My little heart skips a beat when you're smiling", 99.3, 102.95),
         ("Right here, right now, it's only us", 77.06, 81.01), ("I'm not going anywhere, I'm here to stay", 66.2, 69.41),
-        ("With you by my side, it's a perfect day", 69.41, 73.31), ("So let the world turn, 'cause we're in no rush", 73.45, 77.04),
+        ("With you by my side, it's a perfect day", 69.41, 73.31), ("Let the world turn, 'cause we're in no rush", 73.45, 77.04),
         ('My little heart skips a beat', 92.3, 94.81), ("When you're smiling", 94.82, 96.53)]),
-    'mag': dict(url=ALBUM+'04 Magistrates/vox_lead.wav', bpm=120, fade=.25, cuts=[
+    'mag': dict(url=ALBUM+'04 Magistrates/vox_lead.wav', bpm=120, cuts=[
         ('We just wanna get by', 157.3, 161.5), ('We just wanna survive', 164.1, 168.1),
         ('We just wanna get by', 170.03, 174.1), ('We just wanna survive', 176.04, 180),
         ('Na na na na', 146.51, 151.01), ('Na na na na', 151.01, 155.25),
@@ -196,7 +196,8 @@ GUESTS = {
         ('I know you belong with me', 162.3, 166.7), ('I know you belong with me', 169.45, 173.4),
         ('When I was in trouble, you set me free', 37.36, 41.05), ('When I was in trouble, you set me free', 85.36, 89.22),
         ('When I was in need', 33.58, 35.82), ('You came to me', 35.82, 37.36),
-        ('When I was in need', 81.81, 83.81), ('You came to me', 83.81, 85.36)]),
+        ('When I was in need', 81.81, 83.81), ('You came to me', 83.81, 85.36),
+        ('I owe you my world', 40.61, 42.42)]),
     # Two songs of one band, played without a click, so each line has its own tempo.
     'lead': dict(url=IA+'LeadMe_201402/Raw Tracks/LeadVoc.wav', cuts=[
         ('Would you lead me out into the water', 8.95, 13.7, 108.8, 8.61), ('Lay me down in the arms of the sea', 13.7, 18.42, 108, 13.614),
@@ -219,21 +220,54 @@ GUESTS = {
         ('Chorus, line 2, start', 87.06, 88.81), ('Chorus, line 5, start', 101.83, 103.58)]),
 }
 
+# The cuts above mark the words. Few singers pause there, so this moves an edge
+# to the nearest gap, or gives it the fade it needs, all in milliseconds: how far
+# the start moves, its fade in, how far the end moves, its fade out. A minus is
+# earlier. tests/edges.cjs holds every clip to it.
+EDGES = {
+    'corey-0': (0, 90, 0, 90), 'corey-1': (-115, 40, 150, 190), 'corey-2': (-30, 50, 260, 280), 'corey-3': (-50, 30, 30, 70),
+    'corey-4': (-50, 15, 40, 80), 'corey-7': (0, 12, 130, 170), 'corey-8': (-55, 12, 80, 150), 'corey-9': (0, 12, 300, 220),
+    'corey-10': (-140, 15, 40, 90), 'corey-11': (-70, 50, 10, 160), 'corey-15': (-50, 30, 0, 90), 'corey-16': (0, 12, 200, 300),
+    'rafa-1': (0, 12, 0, 120), 'rafa-2': (0, 12, 0, 120), 'rafa-3': (0, 12, 250, 180), 'rafa-4': (-20, 20, 0, 120),
+    'rafa-5': (-110, 15, 0, 100), 'rafa-6': (0, 12, 320, 200), 'rafa-7': (0, 60, 0, 120), 'rafa-8': (0, 50, 0, 120),
+    'rafa-9': (-206, 25, 0, 100), 'rafa-10': (-20, 12, 400, 250), 'rafa-12': (-215, 15, 160, 200),
+    'vasas-0': (-30, 12, 0, 60), 'vasas-1': (-235, 12, 0, 60), 'vasas-2': (-25, 12, 0, 60), 'vasas-3': (-45, 15, 10, 60),
+    'vasas-4': (-50, 15, 0, 60), 'vasas-5': (-25, 12, 15, 80), 'vasas-7': (-50, 15, 0, 60), 'vasas-9': (5, 15, 0, 60),
+    'vasas-10': (-35, 60, 0, 60), 'vasas-11': (-50, 12, 80, 120),
+    'fredy-2': (-25, 12, 0, 90), 'fredy-6': (-5, 12, 60, 120), 'fredy-8': (0, 12, 140, 180),
+    'esara-6': (140, 40, 270, 220), 'esara-7': (0, 12, 320, 220), 'esara-10': (240, 40, 215, 220), 'esara-11': (0, 12, -75, 80),
+    'esara-13': (0, 15, 320, 220),
+    'light-2': (-180, 20, -75, 70), 'light-7': (-60, 20, 150, 170), 'light-9': (340, 15, 100, 90), 'light-10': (-75, 30, 0, 60),
+    'mag-6': (-100, 15, -90, 60), 'mag-7': (80, 12, 35, 110), 'mag-8': (0, 12, 0, 250),
+    'eve-1': (0, 12, 140, 130), 'eve-2': (0, 12, 70, 90), 'eve-3': (-170, 20, 0, 90), 'eve-7': (-100, 20, 260, 300),
+    'eve-8': (0, 12, 200, 150),
+    'seas-8': (0, 12, 5, 110), 'seas-9': (-5, 45, 150, 300), 'seas-10': (-270, 20, 5, 110), 'seas-11': (-5, 45, 150, 300),
+    'seas-12': (-95, 20, 0, 130),
+    'lead-4': (-40, 12, 180, 180), 'lead-5': (-80, 12, 120, 160), 'lead-6': (0, 12, 180, 110), 'lead-7': (-25, 12, 150, 150),
+    'lead-8': (-85, 15, 140, 120),
+    'stoll-0': (0, 12, 100, 100), 'stoll-1': (70, 30, 0, 90), 'stoll-2': (0, 12, 240, 130), 'stoll-3': (-165, 15, -175, 60),
+    'stoll-4': (30, 12, 25, 110), 'stoll-5': (-295, 15, -310, 60), 'stoll-7': (0, 12, 300, 300), 'stoll-8': (0, 12, 260, 260),
+    'wena-0': (-5, 15, 0, 90), 'wena-2': (0, 12, 150, 160), 'wena-6': (-20, 40, 150, 160),
+}
+
 # Where the last word of a line starts, in sixteenths from the start of the
 # clip, for lines sung so smoothly that tools/annotate.cjs cannot tell from the
 # level. Timed with a speech model.
 LANDS = {
-    'corey-0': 6.8, 'corey-2': 14.4, 'corey-5': 13.4, 'corey-8': 2.2, 'corey-9': 4.5, 'corey-10': 10.6,
-    'corey-11': 7.6, 'corey-14': 13, 'corey-16': 8.4, 'rafa-6': 6.8, 'rafa-7': 4.2, 'rafa-8': 13.3,
-    'rafa-10': 12.4, 'rafa-13': .5, 'vasas-1': 13.1, 'vasas-6': 5.2, 'vasas-9': 12.3, 'fredy-1': 16.4,
+    'corey-0': 6.8, 'corey-2': 14.7, 'corey-5': 13.4, 'corey-8': 2.7, 'corey-9': 4.5, 'corey-10': 11.8,
+    'corey-11': 8.2, 'corey-14': 13, 'corey-16': 8.4, 'rafa-6': 6.8, 'rafa-7': 4.2, 'rafa-8': 13.3,
+    'rafa-10': 12.6, 'rafa-13': .5, 'vasas-1': 15, 'vasas-6': 5.2, 'vasas-9': 12.3, 'fredy-1': 16.4,
     'fredy-4': 27, 'esara-0': 9.6, 'esara-1': 23.7, 'esara-2': 22, 'esara-3': 29.7, 'esara-5': 29.5,
-    'esara-6': 15.5, 'esara-7': 20.5, 'esara-9': 29, 'esara-10': 15.5, 'esara-11': 10.8, 'esara-12': 34.9,
-    'light-0': 32.1, 'light-3': 26.5, 'light-4': 32.2, 'light-5': 29.1, 'light-7': 26.5, 'light-9': 26.8,
-    'mag-4': 27.1, 'mag-6': 8.3, 'mag-8': 6.7, 'eve-0': 18.2, 'eve-4': 17.6, 'eve-7': 8.7,
+    'esara-6': 14.2, 'esara-7': 20.5, 'esara-9': 29, 'esara-10': 13.2, 'esara-11': 10.8, 'esara-12': 34.9,
+    'light-0': 32.1, 'light-2': 23.3, 'light-3': 26.5, 'light-4': 32.2, 'light-5': 29.1, 'light-7': 27, 'light-9': 23.9,
+    'mag-4': 27.1, 'mag-6': 9.1, 'mag-8': 6.7, 'eve-0': 18.2, 'eve-4': 17.6, 'eve-7': 9.5,
     'seas-0': 31.6, 'seas-1': 29.5, 'seas-2': 29.5, 'seas-3': 36.5, 'seas-5': 19.1, 'lead-3': 24.4,
-    'lead-6': 6.1, 'lead-7': 6.1, 'lead-8': 5.7, 'lead-10': 16.5, 'stoll-1': 10.5, 'stoll-4': 6.7, 'stoll-6': 10.3,
-    'light-11': 3.2, 'fredy-11': 8.1, 'seas-8': 16.2, 'seas-9': 11.2, 'seas-10': 13.9, 'seas-11': 11.2, 'esara-13': 2.5,
+    'lead-6': 6.1, 'lead-7': 6.3, 'lead-8': 6.3, 'lead-10': 16.5, 'stoll-1': 10.1, 'stoll-4': 6.5, 'stoll-6': 10.3,
+    'light-11': 3.2, 'fredy-11': 8.1, 'seas-8': 16.2, 'seas-9': 11.2, 'seas-10': 16.4, 'seas-11': 11.2, 'esara-13': 2.5,
 }
+
+# The note that word is held at, where a fade hides it from the annotator.
+HELD = {'corey-1': 6, 'light-2': 4, 'stoll-7': 6, 'stoll-8': 6}
 
 
 BY = 'https://creativecommons.org/licenses/by/3.0/'
@@ -326,22 +360,28 @@ def decode(file):
     return x
 
 
-def prepare(file, cut=None, fade=.05):
+def prepare(file, cut=None, fades=(.012, .09)):
     # Keep the mid signal. Filter low mic rumble before matching body levels,
     # retain natural breaths and leave headroom on emphatic syllables.
     x = decode(file)
     if cut:
-        # One line of a song, with the cuts faded so that they do not click.
+        # One line of a song, with rounded fades at both cuts.
         x = x[round(cut[0]*RATE):round(cut[1]*RATE)]
-        for i in range(220):
-            x[i] *= i/220
-        tail = round(fade*RATE)
+        rise, tail = (round(v*RATE) for v in fades)
+        for i in range(rise):
+            x[i] *= .5-.5*math.cos(math.pi*i/rise)
         for i in range(tail):
-            x[-1-i] *= i/tail
+            x[-1-i] *= .5-.5*math.cos(math.pi*i/tail)
     size = RATE // 100
     power = [sum(v*v for v in x[i:i+size])/size for i in range(0, len(x), size)]
     voiced = [i for i, p in enumerate(power) if p > max(power)*0.00003]
     start = max(0, (voiced[0]-4)*size)
+    if not cut and voiced[0] < 2:
+        # A take that begins with the voice already sounding.
+        x = x[:]
+        rise = round((.03 if power[0] > max(power)*.03 else .015)*RATE)
+        for i in range(rise):
+            x[i] *= .5-.5*math.cos(math.pi*i/rise)
     stop = min(len(x), (voiced[-1]+9)*size)
     body = sorted(p for p in power if p > max(power)*0.009)
     gain = .235/math.sqrt(body[int(len(body)*.7)])
@@ -355,7 +395,8 @@ def prepare(file, cut=None, fade=.05):
 
 
 # Short enough, but no set sings them.
-UNUSED = ['corey-5', 'corey-13', 'corey-14', 'light-5']
+# corey-6 runs into its neighbours at both ends, seas-2 at its end.
+UNUSED = ['corey-5', 'corey-6', 'corey-13', 'corey-14', 'light-5', 'seas-2']
 
 
 def syllables(words):
@@ -366,15 +407,19 @@ def syllables(words):
     return count
 
 
-def drawn_out(words, steps, bpm):
+def drawn_out(words, steps, bpm, sung=None):
     # A line that would hold up the song: over two bars, or over one bar and
     # slow. The longer it is, the faster its words have to come: 0.8 syllables a
     # second at one bar, 1.7 at two. Where the words are not known, a bar and a
     # half is the limit.
     if words.startswith('Chorus, line'):
         return steps > 24
-    pace = syllables(words)/(steps*15/bpm)
-    return steps > 32 or steps > 16 and pace < .8+(steps-16)*.056
+    if steps > 32:
+        return True
+    # How fast she sings, without the fade after the last word.
+    if sung:
+        steps = min(steps, sung*bpm/15)
+    return steps > 16 and syllables(words)/(steps*15/bpm) < .8+(steps-16)*.056
 
 
 def pack(pcm):
@@ -402,8 +447,8 @@ def pack(pcm):
 
 
 def clip(job):
-    name, words, bpm, pitch, file, cut, beat, fade = job
-    start, data = prepare(file, cut, fade)
+    name, words, bpm, pitch, file, cut, beat, fades, sung = job
+    start, data = prepare(file, cut, fades)
     unit = bpm / (RATE*15)
     if cut:
         start += round((cut[0]-beat)*RATE)
@@ -425,7 +470,7 @@ def build(cache):
             path = index[key][i]
             name = f'{group}-{i}'
             source[name] = (path, hashlib.sha256(fetch(path, cache / (name+'.wav'))).hexdigest())
-            jobs.append((name, words, bpm, pitch, cache / (name+'.wav'), None, 0, 0))
+            jobs.append((name, words, bpm, pitch, cache / (name+'.wav'), None, 0, None, None))
     songs = []
     for group, song in GUESTS.items():
         file = cache / (group+'.wav')
@@ -439,11 +484,19 @@ def build(cache):
         songs.append(f"| {group} | [{name}]({url}) | `{digest}` |")
         for i, (words, first, last, *free) in enumerate(song['cuts']):
             bpm, beat = free or (song['bpm'], int(first*song['bpm']/60)*60/song['bpm'])
-            jobs.append((f'{group}-{i}', words, bpm, SUNG, file, (first, last), beat, song.get('fade', .05)))
+            name = f'{group}-{i}'
+            early, rise, late, tail = EDGES.get(name, (0, 12, 0, 90))
+            sung = last-first
+            first, last = round(first+early/1000, 3), round(last+late/1000, 3)
+            # A line that now begins before its beat counts from the one before.
+            if first < beat:
+                beat -= 60/bpm
+            jobs.append((name, words, bpm, HELD.get(name, SUNG), file, (first, last), beat, (rise/1000, tail/1000), sung))
     with ProcessPoolExecutor(6) as pool:
         made = list(pool.map(clip, jobs, chunksize=12))
     # Lines that are too long stay in the lists above, but are not packed.
-    long = [name for name, entry, *_ in made if name in UNUSED or drawn_out(entry['words'], entry['steps'], entry['bpm'])]
+    sung = {job[0]: job[8] for job in jobs}
+    long = [name for name, entry, *_ in made if name in UNUSED or drawn_out(entry['words'], entry['steps'], entry['bpm'], sung[name])]
     print(len(long), 'lines left out:', ' '.join(long))
     made = [item for item in made if item[0] not in long]
     jobs = [job for job in jobs if job[0] not in long]
@@ -484,6 +537,7 @@ their licence, CC BY 3.0 or 4.0, asks for the name, the song, the source and the
 line to copy. The lines are cut out of their songs, stretched to the tempo and mixed with new music.
 
 Lines longer than two bars, and long lines sung slowly, are not packed (`drawn_out` in the packer).
+Every cut sits in a gap in the singing or is faded (`EDGES` in the packer).
 
 {len(rows)} clips are whole takes from a pinned [mirror](https://github.com/neshanjo/strudel-producer-space-samples/tree/{REV})
 of Mandy Jones's two packs. The other {len(lines)} are single lines cut from the vocal tracks of {len(GUESTS)} songs. The hashes
