@@ -63,7 +63,7 @@ function lakeAtDawn(c,w,h,mode,rnd) {
   // the valley while keeping its upper rim clear of the selector.
   const phone=w<610, wide=Math.max(0,Math.min(1,(w-1040)/85));
   const x=w*(phone ? (w<320 ? .84 : .804) : (w<860 ? .656 : .605));
-  const y=h*(phone ? .411 : .425-.038*wide), r=Math.min(w*.109,h*(.154+.053*wide));
+  const y=h*(phone ? .411 : .465-.078*wide), r=Math.min(w*.109,h*(.132+.075*wide));
   const water=h*(phone ? .647 : .61), relief=phone ? .59 : 1;
   function gradient(g,...colors) {
     colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));
@@ -166,7 +166,8 @@ function visualization(canvas) {
   let labelEdge=0,metadataY=0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const sky=document.createElement('canvas'), backing=sky.getContext('2d');
-  let w,h,scale,source,split,animation,channels=[],time=0,mode='Deep',bars=false,rate=48000;
+  const scope=spectrumView(document.getElementById('spectrum'),ctx);
+  let w,h,scale,source,split,animation,weigh=[],centre=null,channels=[],time=0,mode='Deep',bars=false,full=true,rate=48000;
   let daylight=document.documentElement.dataset.theme==='light';
   const themes={
     Deep:['#ff6f36','#ffbb6e','#7656cb'],Piano:['#ff4e56','#ffcf92','#9868ec'],
@@ -182,16 +183,17 @@ function visualization(canvas) {
     Acid:['channel-3','channel-4','channel-5'],Afro:['channel-1','accent','channel-7'],
     Coast:['channel-2','channel-4','channel-5']
   };
-  let shimmer,meter;
+  let shimmer;
   function prepare() {
     if(!w||!h) return;
     const [hot,sun]=themes[mode];
     if(bars) {
       const css=getComputedStyle(canvas);
       const color=name=>css.getPropertyValue('--'+name).trim();
-      meter=daylight
-        ? ['score','scope-track','scope-label','scope-stereo',...dayBands[mode]].map(color)
-        : ['#151422','#ffffff0e','#c9c8ce','#8ee6ad',hot,sun,'#ab9afa'];
+      const [track,label,stereo,low,mid,high]=daylight
+        ? ['scope-track','scope-label','scope-stereo',...dayBands[mode]].map(color)
+        : ['#ffffff0e','#c9c8ce','#8ee6ad',hot,sun,'#ab9afa'];
+      scope.paint({track,label,stereo,low,mid,high,rule:color('rule'),line:color('ink'),under:color('score')});
       return;
     }
     sky.width=canvas.width; sky.height=canvas.height;
@@ -217,7 +219,7 @@ function visualization(canvas) {
     atmosphere.addColorStop(1,'#18172a');
     c.fillStyle=atmosphere; c.fillRect(0,0,w,h);
     const small=w<610;
-    const x=w*(small?0.823:0.704),y=h*(small?0.446:0.555),r=Math.min(w*0.149,h*(small?0.209:0.278));
+    const x=w*(small?0.823:0.704),y=h*(small?0.446:0.58),r=Math.min(w*0.149,h*(small?0.17:0.25));
     function glow(x,y,r,color,alpha) {
       const g=c.createRadialGradient(x,y,0,x,y,r);
       g.addColorStop(0,color+alpha);g.addColorStop(1,color+'00');
@@ -247,9 +249,15 @@ function visualization(canvas) {
     for(const ch of channels) {
       ch.node.getFloatFrequencyData(ch.freq);
       ch.node.getFloatTimeDomainData(ch.samples);
+      if(bars && full) ch.loud.getFloatTimeDomainData(ch.weighed);
       bass=Math.max(bass,Math.min(1,1+ch.freq[Math.round(62*ch.samples.length/rate)]/60));
     }
-    if(bars) { spectrum();return; }
+    if(bars) {
+      if(centre && full) centre.node.getFloatTimeDomainData(centre.samples);
+      ctx.clearRect(0,0,w,h);
+      scope.draw(channels,centre?.samples,rate,scale,ms);
+      return;
+    }
     ctx.drawImage(sky,0,0,w,h);
     const phase=reduced.matches?0:ms/3900;
     if(daylight) {
@@ -312,42 +320,6 @@ function visualization(canvas) {
     floor.addColorStop(0,veil+'00');floor.addColorStop(1,veil+'fe');
     ctx.fillStyle=floor;ctx.fillRect(0,0,w,h);
   }
-  const levels=new Float32Array(112), peaks=levels.slice();
-  function spectrum() {
-    const [background,track,label,stereo,lowColor,midColor,highColor]=meter;
-    const small=w<680,start=small?18:Math.max(w*0.39,labelEdge+24),width=w-start-(small?59:82),n=Math.max(16,Math.min(110,Math.floor(width/7)));
-    const bottom=h-(w<450?86:74), height=small?57:h-145;
-    ctx.fillStyle=background;ctx.fillRect(0,0,w,h);
-    const grad=ctx.createLinearGradient(start,0,start+width,0);
-    grad.addColorStop(0,lowColor);grad.addColorStop(0.55,midColor);grad.addColorStop(1,highColor);
-    function column(x,width,v,color) {
-      ctx.fillStyle=track;ctx.fillRect(x,bottom-height,width,height);
-      ctx.fillStyle=color;ctx.fillRect(x,bottom-height*v,width,height*v);
-    }
-    const bins=channels[0]?.freq.length||2048;
-    const top=Math.min(16500,rate/2);
-    for(let j=0;j<n;j++) {
-      const edge=i=>Math.floor(32*(top/32)**(i/n)*bins*2/rate);
-      const low=Math.max(1,edge(j)),hi=Math.max(low+1,edge(j+1));
-      let db=-Infinity;
-      for(const ch of channels) for(let k=low;k<hi;k++) db=Math.max(db,ch.freq[k]);
-      levels[j]=Math.max(0,levels[j]-0.085,Math.min(1,(db+81)/76));
-      peaks[j]=Math.max(levels[j],peaks[j]-0.021);
-      const x=start+width*j/n;
-      column(x,width/n-2,levels[j],grad);
-      if(peaks[j]>0) ctx.fillRect(x,bottom-peaks[j]*height-2,width/n-2,1);
-    }
-    ctx.font='10px monospace';ctx.textAlign='center';ctx.fillStyle=label;
-    for(const hz of [50,200,1000,5000,10000]) if(hz<top && !(small&&hz===10000))
-      ctx.fillText(hz>=1000?hz/1000+'k':hz,start+width*Math.log(hz/32)/Math.log(top/32),bottom+14);
-    for(let i=0;i<2;i++) {
-      let pk=0;
-      if(channels[i]) for(const val of channels[i].samples) pk=Math.max(pk,Math.abs(val));
-      const x=start+width+10+i*13;
-      column(x,9,Math.max(0,1+20*Math.log10(pk)/45),stereo);
-      ctx.fillText(i?'R':'L',x+4,bottom+14);
-    }
-  }
   function measureText() {
     labelEdge=readout.offsetLeft+readout.offsetWidth;
     metadataY=readout.offsetTop+readout.offsetHeight-12;
@@ -370,19 +342,38 @@ function visualization(canvas) {
     source=master;rate=audio.sampleRate;
     split=audio.createChannelSplitter(2);
     master.connect(split);
+    // Loudness is measured through the K weighting of ITU-R BS.1770: a lift
+    // above 1.5 kHz and a cut below 40 Hz.
+    const filter=(type,frequency,Q,gain)=>{
+      const node=audio.createBiquadFilter();
+      node.type=type;node.frequency.value=frequency;node.Q.value=Q;node.gain.value=gain;
+      return node;
+    };
+    weigh=[filter('highshelf',1682,0,4),filter('highpass',38.1,-6.01,0),audio.createChannelSplitter(2)];
+    master.connect(weigh[0]).connect(weigh[1]).connect(weigh[2]);
     channels=[0,1].map(i=>{
-      const node=audio.createAnalyser();
-      node.fftSize=2**Math.min(15,Math.round(Math.log2(rate/11)));
+      const node=audio.createAnalyser(), loud=audio.createAnalyser();
+      node.fftSize=loud.fftSize=2**Math.min(15,Math.round(Math.log2(rate/6)));
       node.smoothingTimeConstant=0.49;
-      split.connect(node,i);
-      return {node,freq:new Float32Array(node.frequencyBinCount),samples:new Float32Array(node.fftSize)};
+      split.connect(node,i);weigh[2].connect(loud,i);
+      return {node,loud,freq:new Float32Array(node.frequencyBinCount),
+        samples:new Float32Array(node.fftSize),weighed:new Float32Array(node.fftSize)};
     });
+    // The two sides mixed to one, to tell how alike they are.
+    centre={node:audio.createAnalyser(),samples:new Float32Array(channels[0].samples.length)};
+    centre.node.fftSize=centre.samples.length;
+    centre.node.channelCount=1;centre.node.channelCountMode='explicit';
+    master.connect(centre.node);
     if(!canvas.hidden) animation=requestAnimationFrame(animate);
   }
   function stop() {
     cancelAnimationFrame(animation);
-    if(source) { source.disconnect(split);split.disconnect();source=null; }
-    channels=[];levels.fill(0);peaks.fill(0);paint(0);
+    if(source) {
+      source.disconnect(split);source.disconnect(weigh[0]);source.disconnect(centre.node);
+      for(const node of [split,...weigh]) node.disconnect();
+      source=null;
+    }
+    channels=[];centre=null;scope.reset();paint(0);
   }
   new ResizeObserver(resize).observe(canvas);
   new ResizeObserver(()=>{
@@ -391,15 +382,15 @@ function visualization(canvas) {
     if(!source) paint(time);
   }).observe(readout);
   resize();
-  return {start,stop,set(profile,view){
+  return {start,stop,set(profile,view,detail=true){
     const wasHidden=canvas.hidden;
     canvas.hidden=view==='composition';
     const wasBars=bars;
     bars=view==='spectrum';
     const light=document.documentElement.dataset.theme==='light';
     const changed=profile!==mode||light!==daylight||bars!==wasBars;
-    mode=profile;daylight=light;
-    canvas.parentElement.classList.toggle('spectrum',bars);
+    if(detail!==full) scope.detail(detail);
+    mode=profile;daylight=light;full=detail;
     canvas.setAttribute('aria-label',bars?'Stereo output spectrum and peak meters':'Audio-reactive landscape');
     if(canvas.hidden) { cancelAnimationFrame(animation);return; }
     if(wasHidden) {

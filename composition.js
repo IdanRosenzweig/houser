@@ -22,7 +22,7 @@ function compositionView(panel) {
   const eventName=e=>e.bus===voiceBus?lyric(e):e.note?pitch(e.note):soundName(e.name);
   const limits=[0.75,0.58,0.32,0.25];
   let current=null, score=null, cacheKey, pinned=null, rendered=null, selected=4;
-  let animation=null, selectedBar=0, samples={};
+  let animation=null, selectedBar=0, samples={}, silent=[];
   const barButtons=Array.from({length:8},(_,index)=>{
     const button=element('button');
     button.append(element('small',index+1),element('span'));
@@ -51,6 +51,38 @@ function compositionView(panel) {
     find('#lanes').append(button);
     return {button,track,sound,events:[]};
   });
+  // The minimal view: the band in five parts, one mark for each strike,
+  // chord or note, and the words she sings.
+  const parts=[['Drums',[0,1,2,3]],['Bass',[4]],['Chords',[5,7]],['Lead',[6]],['Voice',[voiceBus]]].map(([name,buses])=>{
+    const row=element('div',undefined,'miniLane'), track=element('span',undefined,'laneEvents');
+    row.style.setProperty('--lane','var(--channel-'+buses[0]+')');
+    row.append(element('b',name),track);
+    find('#miniLanes').append(row);
+    return {row,track,buses};
+  });
+  function drawPart({track,buses},bar) {
+    const marks=new Map();
+    for(const e of bar.events) {
+      if(!buses.includes(e.bus)) continue;
+      const x=e.step+e.lag*bar.bpm/15, drum=e.bus<4, id=e.bus+'/'+e.step;
+      const width=drum?.42:Math.min(16-x,e.gate), old=marks.get(id);
+      if(old) { old.width=Math.max(old.width,width);continue; }
+      marks.set(id,{e,x,width,drum});
+    }
+    track.replaceChildren(...Array.from(marks.values(),({e,x,width,drum})=>{
+      const mark=element('span',undefined,drum?'miniStrike':e.bus===7?'miniPad':'miniNote');
+      mark.dataset.bus=e.bus;
+      mark.style.left=100*x/16+'%';
+      mark.style.width=100*width/16+'%';
+      if(drum) {
+        mark.style.top=[76,50,24,50][e.bus]+'%';
+        mark.style.background='var(--channel-'+e.bus+')';
+      }
+      if(e.bus===voiceBus) { mark.classList.add('word');mark.dataset.word=e.name; }
+      return mark;
+    }));
+    if(buses.includes(voiceBus)) fitWords(track);
+  }
   follow.onclick=()=>{
     pinned=pinned===null?selectedBar:null;
     update(current);
@@ -106,14 +138,13 @@ function compositionView(panel) {
       }
     }
     row.track.replaceChildren(marks);
-    if(bus===voiceBus) fitWords();
+    if(bus===voiceBus) fitWords(row.track);
     const description=events.length?Array.from(byStep.values(),group=>stepName(group[0].step)+' '+
       group.map(eventName).join(' ')).join(', '):'Rest';
     row.button.setAttribute('aria-label',[cap(channels[bus]),sound,description].filter(Boolean).join(' · '));
   }
   // Short cuts on narrow displays keep their full label in the inspector.
-  function fitWords() {
-    const track=rows[voiceBus].track;
+  function fitWords(track) {
     const width=track.clientWidth;
     for(const mark of track.querySelectorAll('.word')) {
       const word=mark.dataset.word;
@@ -121,7 +152,7 @@ function compositionView(panel) {
       mark.textContent=fits?word:'';
     }
   }
-  if(rows[voiceBus]) new ResizeObserver(fitWords).observe(rows[voiceBus].track);
+  for(const track of [rows[voiceBus].track,parts.at(-1).track]) new ResizeObserver(()=>fitWords(track)).observe(track);
   function details() {
     rows.forEach(({button},i)=>press(button,i===selected));
     const row=rows[selected], events=row.events;
@@ -149,6 +180,14 @@ function compositionView(panel) {
       button.classList.toggle('silent',muted);
       button.title='Inspect '+channels[i]+(muted?' · muted in mix':'');
     });
+    silent=channels.map((name,i)=>!(mask&(1<<i))||mix[name]===0);
+    showSilent();
+  }
+  function showSilent() {
+    for(const {row,track,buses} of parts) {
+      row.classList.toggle('silent',buses.every(bus=>silent[bus]));
+      for(const mark of track.children) mark.classList.toggle('unheard',!!silent[mark.dataset.bus]);
+    }
   }
   function setSamples(names) {
     if(JSON.stringify(names)===JSON.stringify(samples)) return;
@@ -185,6 +224,8 @@ function compositionView(panel) {
       find('#scorePosition').textContent=bar.section+' · '+chordLabel(bar);
       find('#scoreNotes').textContent=bar.notes.map(pitch).join('  ');
       rows.forEach((row,i)=>drawTrack(row,bar,i));
+      for(const part of parts) drawPart(part,bar);
+      showSilent();
       details();
     }
     const moving=tracking&&!!info;
@@ -240,5 +281,6 @@ function compositionView(panel) {
     animation=current=score=rendered=pinned=null;
     cacheKey=undefined;
   }
-  return {update,hide,setMix,setSamples};
+  const setDetail=full=>panel.classList.toggle('minimal',!full);
+  return {update,hide,setMix,setSamples,setDetail};
 }

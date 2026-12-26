@@ -40,6 +40,7 @@
   <script defer src="loop.js"></script>
   <script defer src="midi.js"></script>
   <script defer src="display.js"></script>
+  <script defer src="spectrum.js"></script>
   <script defer src="composition.js"></script>
   <script defer src="jam-view.js"></script>
   <script defer src="ai-view.js"></script>
@@ -49,11 +50,11 @@
   <script defer src="player.js"></script>
 </head>
 <body>
-<div id="loading" role="dialog" aria-modal="true" aria-labelledby="loadingTitle">
+<div id="loading" class="opening" role="dialog" aria-modal="true" aria-labelledby="loadingTitle">
   <div>
     <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
     <h2 id="loadingTitle" role="status">Getting Houser ready</h2>
-    <p id="loadingText">Loading the recordings</p>
+    <p id="loadingText">Opening the page</p>
     <progress id="loadingBar" aria-labelledby="loadingTitle" max="1"></progress>
   </div>
 </div>
@@ -83,7 +84,39 @@
         <button id="visual" aria-pressed="false" data-view="spectrum"><i data-icon="spectrum"></i>Spectrum</button>
         <button id="compositionTab" aria-pressed="false" data-view="composition"><i data-icon="score"></i>Composition</button>
       </div>
+      <section id="spectrum" aria-label="Spectrum" hidden>
+        <div class="boxHead">
+          <h3>Spectrum</h3>
+          <div class="detail" role="group" aria-label="Spectrum detail">
+            <button data-detail="minimal" data-box="spectrum" aria-pressed="false" title="Show the essentials">Minimal</button>
+            <button data-detail="full" data-box="spectrum" aria-pressed="true" title="Show everything">Full</button>
+          </div>
+        </div>
+        <div id="scope">
+          <div id="ranges"></div>
+          <div id="plot"></div>
+          <div id="plainRanges" aria-hidden="true"><span>Bass</span><span>Mids</span><span>Highs</span></div>
+          <div id="fall" title="The last five seconds, newest on top"></div>
+        </div>
+        <div id="output">
+          <div id="outputBars"></div>
+          <dl id="readings">
+            <div title="The highest peak of the last three seconds"><dt>Peak</dt><dd id="readPeak">–</dd></div>
+            <div title="How loud the last three seconds sound"><dt>Loudness</dt><dd id="readLoudness">–</dd></div>
+            <div title="How far the peaks stand above the average"><dt>Punch</dt><dd id="readPunch">–</dd></div>
+            <div title="How different the left and right sides are"><dt>Stereo</dt><dd id="readStereo">–</dd></div>
+            <div title="The loudest frequency now and the nearest note"><dt>Strongest</dt><dd id="readStrongest">–</dd></div>
+          </dl>
+        </div>
+      </section>
       <section id="composition" aria-label="Composition" hidden>
+        <div class="boxHead">
+          <h3>Composition</h3>
+          <div class="detail" role="group" aria-label="Composition detail">
+            <button data-detail="minimal" data-box="composition" aria-pressed="false" title="Show the essentials">Minimal</button>
+            <button data-detail="full" data-box="composition" aria-pressed="true" title="Show everything">Full</button>
+          </div>
+        </div>
         <div class="phraseLine">
           <div id="chordMap" role="group" aria-label="Inspect a bar of the current phrase"></div>
           <button id="followScore" aria-pressed="true" title="Follow playback"><i data-icon="follow"></i>Follow</button>
@@ -97,6 +130,7 @@
         <div id="roll">
           <div class="ruler"><span id="scoreHeading"></span><div id="subdivisions"></div></div>
           <div id="lanes"></div>
+          <div id="miniLanes"></div>
           <div class="needle" aria-hidden="true" hidden></div>
         </div>
         <div id="eventInfo"></div>
@@ -431,7 +465,7 @@
   <div class="line"><h2>Playing Houser</h2><button class="close" aria-label="Close"><i data-icon="close"></i></button></div>
   <p>Choose a style, then press <kbd>Space</kbd> or Play. Changes land on the next bar. Stop ends the set.</p>
   <h3>Direct the band</h3>
-  <p>Landscape reacts to the low end. Spectrum measures the stereo output. Composition shows the score before the mixer. Pick a chord to inspect a bar, select a track to read its notes or drum hits, and press Follow to return to playback.</p>
+  <p>Landscape reacts to the low end. Spectrum measures the output you hear: its frequencies, level, loudness and stereo width. Point at the chart to read a frequency and its note. Composition shows the score before the mixer. Both boxes have a <b>Minimal</b> view with the essentials and a <b>Full</b> view with everything, at their top right. Each remembers your choice. Pick a chord to inspect a bar, select a track to read its notes or drum hits, and press Follow to return to playback.</p>
   <p><kbd>H</kbd> holds this groove. <kbd>N</kbd> moves on at the next eight-bar phrase. <kbd>Shift N</kbd> cuts to a new groove immediately. <kbd>B</kbd> recalls an earlier one.</p>
   <p><b>Like</b> (<kbd>L</kbd>) and <b>Dislike</b> (<kbd>Shift L</kbd>) judge the groove you hear: its beat, chords, bass, stabs and riff, not the voice or the mix. What plays now stays as it is. The next groove and every new track lean towards what your likes have in common, in Manual, Auto and AI. The drum beat changes only with a new track. A few votes already count, and votes in one style count for less in the others. Press again to take a vote back. In Settings, <b>Edit votes</b> lists every vote, so you can remove one given by accident, erase those of one style, or erase them all. Votes stay on this device.</p>
   <p>Every style builds to a drop. The kick and bass drop out, the rhythm tightens, the band stops for one beat, and everything returns together. Each groove has a riff of its own for the drop: you hear a quiet bar of it before the breakdown, it grows through the build, and it lands with the kick. Under Live cues, press Break (<kbd>D</kbd>) to start a breakdown on the next bar. The button changes to Drop. Press it to bring the beat back early on the next bar. Fill (<kbd>F</kbd>) adds a short snare roll near the end of the bar. Both cues switch Auto DJ to Manual. When a track is long enough to drop twice, the second drop keeps the riff and adds to it: a new line on top, strings, more hand drums or a busier bass, depending on the style.</p>

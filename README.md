@@ -6,7 +6,7 @@ Houser generates a continuous local stereo set in the browser. Press Play to sta
 
 Keep the source files beside index.html. Open it directly or run `python3 -m http.server 8000 --bind 127.0.0.1` in this directory and visit [localhost](http://localhost:8000). For longer sessions prefer localhost or HTTPS. Keep the device awake. A suspended tab may interrupt playback.
 
-For a portable copy, run `node tools/standalone.cjs`. The generated `dist/Houser.html` includes the audio bank, scripts and stylesheet. Open that file in a browser without a server. A popup shows while Houser unpacks its recordings, which [loading.js](loading.js) does in the background. The Markdown guide stays in the source project.
+For a portable copy, run `node tools/standalone.cjs`. The generated `dist/Houser.html` includes the audio bank, scripts and stylesheet. Open that file in a browser without a server. The page opens without preparing any sound. The first Play, export or vocal preview unpacks the recordings in the background ([loading.js](loading.js)), and on Play a popup shows how far it has come. Later ones start at once. The Markdown guide stays in the source project.
 
 To reproduce the two single-style demos, choose **Piano House** in Styles. For **Hard Beach**, choose it in Styles as well. For either track, enter seed **71** in Settings and export **40 bars** at **48 kHz** with the preset mix. In **Edit vocals**, choose *Lose Your Mind* for **Piano House** or *Into the Night* for **Hard Beach**. Use **Hook** phrasing. Both run at 125 BPM. Compare how the singer answers the piano around 15 seconds and fills the breakdown at 46 seconds. Switch Vocals off to hear the same backing alone.
 
@@ -24,8 +24,9 @@ To reproduce the two single-style demos, choose **Piano House** in Styles. For *
 | Cue hook · V | Bring the full vocal line in on the next bar. |
 | Moon or sun | Choose light or dark. Houser follows the system until you choose a theme and remembers that choice when storage is available. |
 | Landscape | The bass animates the sunrise reflections in light mode and the contour lines in dark mode. |
-| Spectrum | View the frequencies and stereo peaks of the monitored output. |
+| Spectrum | View the frequencies, level, loudness and stereo width of the monitored output. |
 | Composition | Follow the chord changes, drum events and pitched voices in the current eight-bar phrase. |
+| Minimal / Full, at the top right of the Spectrum and Composition boxes | Show the essentials or everything. Each box keeps its own choice, also after a reload. |
 
 Choose another preset to cue it for the next bar. The Custom button recalls the last manual edit. Its pencil jumps to **Settings**, the last panel of the control panel, and so do the tempo and key on the deck. Settings holds tempo, key, scale, drum kit, the bass, chord and lead sounds, bass rhythm, harmony, melody, arrangement and seed. A change takes effect as you make it, on the next bar while playing, and **Reset** puts the style's own values back. Local storage keeps settings when available. A blank seed gives a fresh set on each start, and choosing another style clears a seed you entered. Repeat a specific opening with the same settings, seed and engine version. Live edits affect subsequent choices.
 
@@ -182,10 +183,21 @@ A track follows entirely from its config, its seed and the commands given to it,
 
 Everyone needs the same version of Houser, and the host turns away a page that composes differently. [jam.js](jam.js) holds the rules and never touches the page or the network. [jam-view.js](jam-view.js) is the box, the dialog and the connections. Whatever arrives is rebuilt from the values Houser knows before it reaches the engine.
 
+## Read the spectrum
+
+Select **Spectrum** in the deck. It measures what you hear, after the volume slider, so a muted deck reads empty.
+
+- **Full** splits the output into Sub, Bass, Low mids, Mids, Highs and Air, each with its level. A bar is the level now, the mark above it a recent peak and the line the average of the last seconds. 0 dB is a tone at full scale. Point at the chart to read a frequency, its nearest note and its level. The strip below holds the last five seconds, newest on top (hidden when the system asks for reduced motion).
+- Beside it, the solid part of the left and right bars is the average and the pale part the peak. Peak, Loudness (LUFS, ITU-R BS.1770 weighting without its gate) and Punch (peak above average) cover the last three seconds. Stereo names how different the two sides are, from Mono to Very wide, or Out of phase. Strongest is the loudest frequency now and its nearest note.
+- **Minimal** keeps the bars and the left and right levels.
+
+[spectrum.js](spectrum.js) measures and draws it from the analysers in [display.js](display.js). The audio itself is untouched.
+
 ## Read the composition
 
 Select **Composition** in the deck. Before playback, Preview shows the opening phrase and its seed. Press Play to hear that exact opening. The playhead follows the audio clock. The footer shows the current and upcoming section unless a cue or Hold takes priority.
 
+- **Full** shows all nine parts, as described here. **Minimal** keeps the chords and the current bar in five rows: drums, bass, chords with the pad behind them, lead and voice.
 - Each chord button represents one bar. Select a bar to pin the phrase while the music plays on. Click **Follow** to return to the live bar. The pitches beside the chord name are the upper voicing, with bass shown separately in its lane.
 - Read the grid in sixteenths. Each beat is counted **1 e & a**. Drum height shows relative strike strength. Horizontal offsets include swing and human timing. Long blocks indicate sustained notes. Stacked lines show simultaneous voices.
 - Select a track to inspect its hits or pitches below the grid. On a narrow screen scroll the note list sideways. A crossed-out track still has a written part, even when muted. Changes to the mix affect Spectrum. The score continues to show what the instruments are playing.

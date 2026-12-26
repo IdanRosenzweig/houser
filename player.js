@@ -18,6 +18,9 @@ function readSetting(key) {
 const saved=readSetting(storage);
 let volume=Number.isInteger(saved?.volume)?Math.max(0,Math.min(100,saved.volume)):65;
 let muted=false, deckView='landscape';
+// How much the Spectrum and Composition boxes show, each on its own.
+const detail={spectrum:'full',composition:'full'};
+for(const box in detail) if(readSetting(storage+'-detail')?.[box]==='minimal') detail[box]='minimal';
 let session=null, last=null, busy=false;
 let problem='',take=null,finished=false;
 const scene=visualization($('scene'));
@@ -34,9 +37,10 @@ function send(m) {
 const panel=controlPanel();
 const modes=modeView(panel);
 const jam=jamView(panel,modes);
+const showScene=()=>scene.set(panel.settings.profile,deckView,detail.spectrum==='full');
 function syncTheme() {
   applyTheme();
-  scene.set(panel.settings.profile,deckView);
+  showScene();
   const dark=document.documentElement.dataset.theme==='dark';
   const label=dark?'Switch to light mode':'Switch to dark mode';
   $('theme').title=label;
@@ -70,16 +74,34 @@ $('mute').onclick=()=>{muted=!muted;gain();};
 $('volume').oninput=e=>{volume=e.target.valueAsNumber;muted=false;gain();panel.save();};
 $('volume').ondblclick=()=>{volume=65;muted=false;gain();panel.save();};
 const displayModes=document.querySelectorAll('[data-view]');
-for(const button of displayModes) {
-  button.onclick=()=>{
-    deckView=button.dataset.view;
-    for(const other of displayModes) press(other,other===button);
-    $('composition').hidden=deckView!=='composition';
-    $('scene').parentElement.classList.toggle('composing',deckView==='composition');
-    scene.set(panel.settings.profile,deckView);
-    update();
-  };
+function showView(view) {
+  deckView=view;
+  for(const button of displayModes) {
+    press(button,button.dataset.view===view);
+  }
+  $('composition').hidden=view!=='composition';
+  $('spectrum').hidden=view!=='spectrum';
+  const screen=$('scene').parentElement.classList;
+  screen.toggle('charting',view!=='landscape');
+  screen.toggle('composing',view==='composition');
+  showScene();
+  update();
 }
+for(const button of displayModes) button.onclick=()=>showView(button.dataset.view);
+// Minimal and Full sit at the top right of their own box.
+const detailButtons=document.querySelectorAll('[data-detail]');
+function drawDetail() {
+  for(const button of detailButtons) press(button,detail[button.dataset.box]===button.dataset.detail);
+  chart.setDetail(detail.composition==='full');
+}
+for(const button of detailButtons) button.onclick=()=>{
+  detail[button.dataset.box]=button.dataset.detail;
+  try { localStorage.setItem(storage+'-detail',JSON.stringify(detail)); } catch {}
+  drawDetail();
+  showScene();
+};
+drawDetail();
+showScene();
 
 const progress=Array.from({length:8},()=>$('progress').appendChild(document.createElement('div')));
 function chordLabel({notes,root,bass}) {
@@ -138,7 +160,7 @@ function refresh() {
   panel.sync();gain();
   recordingControls();sampleControls();
   update();
-  scene.set(panel.settings.profile,deckView);
+  showScene();
 }
 
 function recordingControls() {
@@ -262,14 +284,15 @@ function atLevel(config,target) {
     {...config,drive:gain+(Number(target)-style)/.85} : config;
 }
 // The singers' clips, unpacked and polished as the engine would do it
-// (makeSinger in vocals.js), or only those one song needs. loading.js has them
-// all ready before the page can be used.
+// (makeSinger in vocals.js), or only those one song needs. loading.js prepares
+// them the first time any are wanted.
 const loading=createLoading();
-function voiceBank(s) {
-  if(!s) return loading.voices;
-  if(s.vocal!=='Studio') return {};
-  return Object.fromEntries(studioSet(s).family.map(id=>[id,loading.voices[id]]));
+async function voiceBank(s) {
+  if(s && s.vocal!=='Studio') return {};
+  const voices=await loading.voices();
+  return s?Object.fromEntries(studioSet(s).family.map(id=>[id,voices[id]])):voices;
 }
+const loadedInstruments=rate=>loading.acoustic(rate);
 async function audioSource(ctx,config,update,opening) {
   const bank={...await loading.bank(ctx.sampleRate),samples:await library.bank(ctx.sampleRate),take:await panel.vocals.bank(ctx.sampleRate)};
   if(ctx.audioWorklet) {
@@ -480,8 +503,8 @@ exportForm.onsubmit=event=>{
     };
     worker.onerror=fail;
     const current=worker;
-    Promise.all([library.bank(rate),panel.vocals.bank(rate)]).then(([samples,take])=>{
-      if(worker===current) current.postMessage({...params,config:atLevel(params.config,$('level').value),recordings:voiceBank(params.dj?null:config),acoustic:instrumentBank(rate),samples,take});
+    Promise.all([library.bank(rate),panel.vocals.bank(rate),voiceBank(params.dj?null:config),loading.acoustic(rate)]).then(([samples,take,recordings,acoustic])=>{
+      if(worker===current) current.postMessage({...params,config:atLevel(params.config,$('level').value),recordings,acoustic,samples,take});
     }).catch(()=>{if(worker===current) fail();});
   } catch {fail();}
 };

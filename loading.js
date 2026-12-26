@@ -1,8 +1,9 @@
 'use strict';
 
 // Getting the sounds ready: unpacking and polishing the singers' clips and
-// building the instruments takes a second or more. It runs in workers, so the
-// page never stands still, and a popup shows how far it has come.
+// building the instruments takes a second or more. It waits until music is
+// asked for, and then runs in workers, so the page never stands still. A popup
+// shows how far it has come.
 
 // One worker's share of the work, or all of it on the page where there are no
 // workers. job: {clips: [[id,packed text,level]]} or {rate,instruments}.
@@ -31,15 +32,21 @@ self.onmessage=event=>{
 };`;
 }
 
-// The popup is in the page from its first line, so it shows while the scripts
-// are still being read.
+// The popup is in the page from its first line, for a slow connection: it shows
+// when the scripts take a while to arrive, and goes once they are here.
 function createLoading() {
   const box=document.getElementById('loading'), page=document.querySelector('main');
   const text=document.getElementById('loadingText'), bar=document.getElementById('loadingBar');
   const clips=clipPCM(), marks=recordingMarks(), ids=Object.keys(clips);
   const voices={}, kits={};
-  let voicesReady;
-  function show(on) { box.hidden=!on;page.inert=on; }
+  let preparing=null, focused=null;
+  function show(on) {
+    if(on) focused=document.activeElement;
+    box.classList.remove('opening');
+    box.hidden=!on;page.inert=on;
+    // A page that was inert has lost its place.
+    if(!on) { if(document.activeElement===document.body) focused?.focus({preventScroll:true});focused=null; }
+  }
   function run(job,heard) {
     return new Promise((resolve,reject)=>{
       const url=URL.createObjectURL(new Blob([soundWorkerSource()],{type:'text/javascript'}));
@@ -76,28 +83,24 @@ function createLoading() {
       kits[rate].kit=kit;
     }).then(()=>kits[rate].kit);
   }
-  // Everything the engine plays with, at the rate of the sound card.
+  // The voices, once: every caller after the first gets the same ones.
+  function voicesReady() {
+    return preparing??=prepareVoices().then(()=>voices,error=>{ preparing=null;throw error; });
+  }
+  // Everything the engine plays with, at the rate of the sound card. The first
+  // Play waits for it behind the popup. Later ones find it ready.
   async function bank(rate) {
-    // Next time the page opens with the instruments at this rate.
-    try {localStorage.setItem('houser-rate',rate);} catch {}
-    const slow=setTimeout(()=>{
-      if(!box.hidden) return;
-      bar.removeAttribute('value');
-      text.textContent='Preparing the instruments';
-      show(true);
-    },120);
+    const slow=setTimeout(()=>show(true),120);
     try {
-      const [kit]=await Promise.all([prepareKit(rate),voicesReady]);
+      const [kit]=await Promise.all([prepareKit(rate),voicesReady()]);
       return {...kit,recordings:voices};
     } finally {
       clearTimeout(slow);
       show(false);
     }
   }
-  let rate;
-  try {rate=Number(localStorage.getItem('houser-rate'));} catch {}
-  voicesReady=prepareVoices();
-  const ready=Promise.all([voicesReady,prepareKit(rate>=8000 && rate<=192000?rate:48000)]);
-  ready.catch(error=>console.error(error)).finally(()=>show(false));
-  return {voices,bank,ready};
+  show(false);
+  // An export and a vocal preview say that they are preparing in their own
+  // dialog, so they take their sounds without the popup.
+  return {bank,voices:voicesReady,acoustic:async rate=>(await prepareKit(rate)).acoustic};
 }

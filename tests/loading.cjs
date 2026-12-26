@@ -21,6 +21,46 @@ test('a worker makes the same sounds as the engine would, and hands them over',a
   assert.deepEqual(heard.find(m=>m.kit).kit,bank);
 });
 
+test('nothing is prepared until music is asked for, and then only once',async()=>{
+  const made=[], timers=[];
+  const element=()=>({hidden:false,inert:true,classList:{remove(){}},textContent:'',focus(){}});
+  const parts={loading:element(),loadingText:element(),loadingBar:element()}, main=element();
+  const document={getElementById:id=>parts[id],querySelector:()=>main,activeElement:null,body:{}};
+  class Worker {
+    constructor() { made.push(this); }
+    terminate() {}
+    postMessage(job) {
+      setImmediate(()=>{
+        for(const [id] of job.clips||[]) this.onmessage({data:{id,polished:id}});
+        if(job.rate) this.onmessage({data:{rate:job.rate,kit:{acoustic:job.rate}}});
+        this.onmessage({data:{done:true}});
+      });
+    }
+  }
+  const env={...core,document,Worker,navigator:{hardwareConcurrency:4},Blob:class{},URL:{createObjectURL:()=>'',revokeObjectURL(){}},
+    instrumentBank:Object.assign(()=>{},{cache:{}}),setTimeout:(f,ms)=>{ timers.push([f,ms]);return timers.length; },clearTimeout(){}};
+  const loading=Function(...Object.keys(env),read('loading.js')+'\nreturn createLoading();')(...Object.values(env));
+  assert.equal(made.length,0,'the page opens without preparing a sound');
+  assert(parts.loading.hidden && !main.inert,'and can be used at once');
+  const [first,second]=await Promise.all([loading.bank(48000),loading.bank(48000)]);
+  assert.equal(made.length,4,'three for the voices and one for the instruments');
+  assert.equal(Object.keys(first.recordings).length,Object.keys(core.clipPCM()).length);
+  assert.equal(first.recordings,second.recordings);
+  assert.equal(await loading.voices(),first.recordings);
+  assert.equal(await loading.acoustic(48000),48000);
+  assert.equal(made.length,4,'later calls find them ready');
+  timers[0][0]();
+  assert(!parts.loading.hidden && main.inert,'a slow start shows the popup');
+  await loading.bank(48000);
+  assert(parts.loading.hidden && !main.inert);
+});
+
+test('an export and a vocal preview hand the render worker every sound it cannot make',()=>{
+  // The worker has no instrumentBank of its own, so a job without one fails.
+  const sent=[['player.js',/current\.postMessage\(\{(.*?)\}\);/s],['voice-editor.js',/job\.postMessage\(\{(.*?)\}\);/s]];
+  for(const [file,job] of sent) for(const name of ['recordings','acoustic']) assert.match(read(file).match(job)[1],new RegExp('\\b'+name+'\\b'),file);
+});
+
 test('the popup is there before any script, and the page waits behind it',()=>{
   const page=read('index.html'), player=read('player.js');
   const popup=page.indexOf('<div id="loading"'), main=page.indexOf('<main inert>');

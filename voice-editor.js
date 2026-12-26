@@ -257,13 +257,14 @@ function vocalEditor(panel) {
       const config=resolve({...panel.resolved(),...values(),loopBars:4,mix:{...panel.settings.mix,voice:83}},draft);
       const rate=ctx.sampleRate;
       const clip=config.vocal==='Take'?await draft.library.bank(rate):null;
+      const [recordings,acoustic]=await Promise.all([voiceBank(config),loadedInstruments(rate)]);
       if(id!==previewId) {if(own) await ctx.close();return;}
       job=renderWorker();
       const wav=await new Promise((resolve,reject)=>{
         preview={stop:()=>resolve(null)};
         job.onmessage=e=>{if(typeof e.data!=='number') resolve(e.data);};
         job.onerror=reject;
-        job.postMessage({rate,recordings:voiceBank(config),take:clip,mask:256,filter:0,bars:config.vocal==='Studio'?4:config.delivery==='Sparse'?2:3,
+        job.postMessage({rate,recordings,acoustic,take:clip,mask:256,filter:0,bars:config.vocal==='Studio'?4:config.delivery==='Sparse'?2:3,
           config:{...config,audition:true}});
       });
       const audio=wav && await ctx.decodeAudioData(await wav.arrayBuffer());
