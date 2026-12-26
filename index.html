@@ -21,6 +21,7 @@
   <script defer src="presets.js"></script>
   <script defer src="dj.js"></script>
   <script defer src="recordings.js"></script>
+  <script defer src="singers.js"></script>
   <script defer src="instruments.js"></script>
   <script defer src="studio.js"></script>
   <script defer src="vocals.js"></script>
@@ -35,6 +36,7 @@
   <script defer src="synth.js"></script>
   <script defer src="engine.js"></script>
   <script defer src="samples.js"></script>
+  <script defer src="loading.js"></script>
   <script defer src="loop.js"></script>
   <script defer src="midi.js"></script>
   <script defer src="display.js"></script>
@@ -47,7 +49,15 @@
   <script defer src="player.js"></script>
 </head>
 <body>
-<main>
+<div id="loading" role="dialog" aria-modal="true" aria-labelledby="loadingTitle">
+  <div>
+    <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <h2 id="loadingTitle" role="status">Getting Houser ready</h2>
+    <p id="loadingText">Loading the recordings</p>
+    <progress id="loadingBar" aria-labelledby="loadingTitle" max="1"></progress>
+  </div>
+</div>
+<main inert>
   <header class="line">
     <h1><svg viewBox="0 0 40 32" class="mark" aria-hidden="true"><path d="M4 12v8m8-15v22m8-17v12m8-19v26m8-18v10"/></svg>Houser</h1>
     <div class="right">
@@ -198,6 +208,9 @@
           <button data-part="Drop" aria-pressed="true" title="The drops and lifts">Drops</button>
         </div>
       </div>
+      <label class="voiceGroup" title="Who sings. Auto lets the singers who suit the style take turns"><span class="voiceLabel">Singer</span>
+        <select id="voiceSinger"><option value="">Auto</option></select>
+      </label>
       <label class="voiceGroup" title="Whether the singer answers the hook with replies and verses, or sings the hook alone and leaves those bars to the band"><span class="voiceLabel">Lines</span>
         <select id="voiceLines"><option value="All">Hook, replies and verses</option><option value="Hook">Hook only</option></select>
       </label>
@@ -458,12 +471,14 @@
   <p>Auto DJ changes styles every 30 seconds to 3 minutes. Choose one of six paces, from ~30 sec to ~180 sec, and use Up next to pick the next style, or shuffle the queue. A track's second drop is its biggest, and it takes a long track to get there: about half of them at ~150 sec, and three in four at ~180 sec. Mix next starts a four-bar transition. Hold pauses the countdown.</p>
   <p>Touching the control panel puts you back in Manual. Choose Auto again to restore the current style’s mix, clear channel mutes, solos and the filter, and restart the countdown. Choose Custom to recall your edits. Monitor volume, recording and view changes leave Auto DJ running.</p>
   <h3>Arrange the vocals</h3>
-  <p>The second row of the Vocals box arranges the recorded singer: which parts of the track it sings in, whether it sings replies and verses or the hook alone, the doubling, harmonies and second hook, the journey of the hook from close and dry in the breakdowns to wide in the last drop, the level of the cut syllables, and the echo. Each starts at the arranger's own choice, and a change lands on the next bar.</p>
+  <p>The second row of the Vocals box arranges the recorded singer: who sings, which parts of the track they sing in, whether they sing replies and verses or the hook alone, the doubling, harmonies and second hook, the journey of the hook from close and dry in the breakdowns to wide in the last drop, the level of the cut syllables, and the echo. Each starts at the arranger's own choice, and a change lands on the next bar.</p>
   <p>Auto DJ turns on the recorded singers. Using any vocal control, including opening the editor, returns you to Manual. Vocal edits keep the current style selected and stay separate from Custom. In Edit vocals, Auto picks a vocal set for the track. Each Play and each new style brings one you have not heard lately, unless you lock the seed in Settings. Choose a set to keep it, or try New hook for a different one. Preview plays the voice alone. Use hook brings it into a live set on the next bar.</p>
   <p>One hook carries each track. Hook repeats it with replies and verses from the same singer, and gives some passages back to the band. Sparse keeps only a line here and there. Chops leaves more room for the band and answers the hook now and then with two or three of its own syllables, tuned to the chords. Cut syllables are a rare accent in every phrasing, and never repeat fast. The voice rests through the build, then one line leads into the drop. To use your own words, choose My recording for a microphone take or audio file. Synth voice sings a line of up to five words from the word list.</p>
   <p>Press <kbd>V</kbd> or Cue hook during a set to call the full line on the next bar. Solo Voice in the mixer to hear it against silence. Select Voice in Composition to see the words and notes. WAV includes the performance. MIDI carries lyrics and notes or cues for a recording.</p>
-  <h3>The singer</h3>
-  <p>Mandy Jones sings all 58 sets, from the free <a href="https://producerspace.com/" target="_blank" rel="noopener">Producer Space</a> packs. They are under CC0, so a track you publish needs no credit.</p>
+  <h3>The singers</h3>
+  <p>Ten singers share 78 vocal sets. With Singer on Auto in the Vocals box they take turns, and each style has its own cast: a slow, open voice suits Relaxing Beach, a short, hard one Tech House. The better a voice suits the style, the more often you hear it. Choose a name to hear only that singer. The menu puts those who suit the style first.</p>
+  <p>Mandy Jones sings 46 sets, from the free <a href="https://producerspace.com/" target="_blank" rel="noopener">Producer Space</a> packs, and <a href="https://archive.org/details/tenletters-intothelightstems-reality" target="_blank" rel="noopener">ESARA</a> two. Theirs are under CC0 and need no credit.</p>
+  <p>These singers ask for a credit when you publish a track with them. Under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>: <a href="https://archive.org/details/MONSIEUR_CORTEZ_feat._COREY_ANDREW_Holiday_accapella" target="_blank" rel="noopener">Corey Andrew</a>, <a href="https://archive.org/details/RAFA_Nature_to_me_accapella" target="_blank" rel="noopener">Rafa</a>, <a href="https://archive.org/details/living-room-floor-mike-vasas-full-song-multitrack" target="_blank" rel="noopener">Mike Vasas</a>, <a href="https://archive.org/details/FredyV_NotAlone_stems" target="_blank" rel="noopener">Fredy V</a>, <a href="https://archive.org/details/LeadMe_201402" target="_blank" rel="noopener">The DoneFors</a>, <a href="https://archive.org/details/UnderACoveredSky" target="_blank" rel="noopener">Janine Stoll</a> and <a href="https://archive.org/details/jamendo-157182" target="_blank" rel="noopener">GLM Nation</a>. Under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: <a href="https://zenodo.org/records/19683001" target="_blank" rel="noopener">Tom McKenzie</a>. Export shows the line to copy. If you record a live set, note who sang: the Vocals box names the singer.</p>
   <p>The piano, congas, shaker, tambourine and claves are recordings from the <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">Versilian Community Sample Library</a>, also under CC0. Houser synthesises the other instruments itself.</p>
   <h3>Shape the sound</h3>
   <p>Each style has its own mixer. A part that reads Off is one the style does without: Acid House is drums, a 303 and a voice, and Tech House has no lead or pad. Raise its fader to bring the part in.</p>
@@ -533,6 +548,7 @@
       <label id="levelField">Loudness<select id="level"><option value="">Style level</option><option value="-14">Streaming, about −14 LUFS</option></select></label>
       <label id="sampleRate">Sample rate<select id="rate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></label>
     </div>
+    <p id="exportCredit" hidden></p>
     <p id="exportStatus" role="status">Stereo · 24-bit WAV</p>
     <div class="line"><a id="saveExport" hidden>Download WAV</a><button class="primary" id="bounce">Render WAV</button></div>
   </form>

@@ -1205,7 +1205,7 @@ function installProcessor() {
   registerProcessor('houser',HouserProcessor);
 }
 function processorSource() {
-  return djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,keySteps,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalJourney,hookTail,vocalCuts,vocalAccents,recordScript,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,drumPattern,songDice,songPush,songTraits,songTaste,trackBeat,playedBeat,songLines,songFit,writeSong,writeDrop,writeOver,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser].map(fn=>fn.toString()).join('\n')+
+  return djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,casting,castFit,studioChoices,wholeBank,studioPick,studioDraw,keySteps,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalJourney,hookTail,vocalCuts,vocalAccents,recordScript,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,drumPattern,songDice,songPush,songTraits,songTaste,trackBeat,playedBeat,songLines,songFit,writeSong,writeDrop,writeOver,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser].map(fn=>fn.toString()).join('\n')+
     '\n('+installProcessor.toString()+')()';
 }
 // variants: also build the extra takes of hats, claps, shaker and congas that

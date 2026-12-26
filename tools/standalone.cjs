@@ -13,7 +13,7 @@ html=html.replace(/\s*<script defer src="([^"]+)"><\/script>/g,(_,file)=>{
   scripts.push('<script>\n'+js+'\n</script>');
   return '';
 });
-if(scripts.length!==27) throw new Error('Update the script list for index.html');
+if(scripts.length!==29) throw new Error('Update the script list for index.html');
 html=html.replace('</body>',()=>scripts.join('\n')+'\n</body>');
 const out=path.resolve(__dirname,'..','dist');
 fs.mkdirSync(out,{recursive:true});

@@ -85,6 +85,8 @@ test('in the whole engine every build climbs and every drop stands clear of it',
   for(const name of ['Garage','Tech House','Acid House','Relaxing Beach','Party']) {
     const config=full(name), sections=[], size=Math.round(rate*240/config.bpm), L=new Float32Array(size*60), R=new Float32Array(size*60);
     const engine=createHouser(rate,config,m=>{ if(m.section && m.beat===0) sections.push(m.section); },{...waves,recordings:makeBank(rate,studioBank(config)).recordings});
+    // The band alone: a long sung line can fill a build from its first bar.
+    engine.control({mask:255});
     for(let at=0;at<L.length;at+=128) engine.render(L.subarray(at,at+128),R.subarray(at,at+128));
     const power=(a,b)=>{ let p=0; for(let i=Math.round(a*size);i<Math.round(b*size);i++) p+=L[i]**2+R[i]**2; return p/(b-a); };
     const loud=b=>Math.max(power(b,b+.5),power(b+.5,b+1)), drop=sections.indexOf('Drop');

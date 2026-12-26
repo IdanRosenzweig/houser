@@ -188,9 +188,19 @@ function modeView(panel) {
       beatsLeft:skipPending?16:synced?live.beatsLeft:4*setBars(settings.bpm,dj.interval)});
   }
 
+  // The tracks a timed export goes through, for the names of their singers.
+  function songs(config,set,seconds) {
+    const list=[config];
+    while((seconds-=setBars(config.bpm,set.interval)*240/config.bpm)>0) {
+      config=vocalKey(nextTrack(config,set));
+      set=planSet(config,set);
+      list.push(config);
+    }
+    return list;
+  }
   // `auto`: a mode operates the panel, Auto or the AI. opening: what the
   // engine is started with for the mode, beside the panel's own commands.
-  const view={get auto() { return auto || ai.on || remote; },plan,opening:()=>({dj:plan(),...ai.opening()}),takeOver,follow,sent,heard,stopped,tasted,draw};
+  const view={get auto() { return auto || ai.on || remote; },plan,opening:()=>({dj:plan(),...ai.opening()}),takeOver,follow,sent,heard,stopped,tasted,draw,songs};
   panel.seat(view);
   // Older sessions could have a custom mix or an instrumental opening,
   // even with a named style active. Normalize both before the first Play.

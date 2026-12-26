@@ -16,7 +16,7 @@ function play(name,seed,on,{bars=112,voice,trackBars}={}) {
   for(;at<bars*16;at++) score.playStep();
   return {sung,band,lines:sung.filter(e=>!e.take?.chop)};
 }
-const songs=names.flatMap(name=>[3,21,71].map(seed=>({name,seed,now:play(name,seed,stageNames),old:play(name,seed,without)})));
+const songs=names.flatMap(name=>[3,21,71,447].map(seed=>({name,seed,now:play(name,seed,stageNames),old:play(name,seed,without)})));
 
 test('the band plays the same notes, and the singer the same lines in the same places',()=>{
   let whole=0, kept=0;
@@ -39,7 +39,7 @@ test('the band plays the same notes, and the singer the same lines in the same p
 test('close in the breakdown, widest in the last drop',()=>{
   for(const {name,seed,now} of songs) {
     const label=name+' '+seed, of=(...sections)=>now.lines.filter(e=>sections.includes(e.section));
-    const breaks=of('Break'), peaks=of('Drop','Lift').filter(e=>e.take.double);
+    const breaks=of('Break'), peaks=of('Drop','Lift');
     assert(breaks.every(e=>e.take.room<=.6 && e.send<=.6),label);
     assert(peaks.length>1,label);
     const widths=peaks.map(e=>e.take.wide);
@@ -65,7 +65,7 @@ test('some hooks come back once as their last words, after a drop and never as a
     for(const e of own) {
       assert(['Hook','Response'].includes(e.section),name+' '+seed);
       assert(map[e.take.id].words.toLowerCase().endsWith(e.sound.toLowerCase()),`${map[e.take.id].words} / ${e.sound}`);
-      assert(e.gate>2.5 && now.lines.some(x=>x.at<e.at && x.take.id===e.take.id && !x.take.skip));
+      assert(e.gate>2.5 && now.lines.some(x=>x.at<e.at && map[x.take.id].words===map[e.take.id].words && !x.take.skip));
     }
     assert(own.length<=3,`${name} ${seed}: ${own.length}`);
   }

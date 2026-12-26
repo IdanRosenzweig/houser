@@ -31,11 +31,51 @@ The first vocal engine could put words on chord tones, but its vowels sounded el
 
 ## How Houser arranges a singer
 
-Auto DJ starts every track with **Recorded singer**. Houser groups [266 recordings](recordings.md) into 58 vocal sets, all sung by Mandy Jones. Beside her hooks and sung replies, the sets hold a few of her shouts ("Come on", "Oh yeah", "Woo-hoo"), which answer a hook or lead into a drop. Opening the vocal editor hands control back to you. In Manual, changing the singer or muting the vocal leaves the selected style and saved Custom mix intact. In **Edit vocals**, choose **Do You Feel It** and **Hook**. Press **Preview** to hear a question and a separately sung answer. Press **Use hook** to hear the exchange in the mix. There are three takes of the answer, so the melody or emphasis can change even when the words stay the same.
+Auto DJ starts every track with **Recorded singer**. Houser groups [292 recordings](recordings.md) into 78 vocal sets. Mandy Jones sings 46 of them. Beside her hooks and sung replies, the sets hold a few of her shouts ("Come on", "Oh yeah", "Woo-hoo"), which answer a hook or lead into a drop. Opening the vocal editor hands control back to you. In Manual, changing the singer or muting the vocal leaves the selected style and saved Custom mix intact. In **Edit vocals**, choose **Do You Feel It** and **Hook**. Press **Preview** to hear a question and a separately sung answer. Press **Use hook** to hear the exchange in the mix. There are three takes of the answer, so the melody or emphasis can change even when the words stay the same.
+
+### Who sings what
+
+| Singer | Voice | Sets | Licence |
+| --- | --- | ---: | --- |
+| Mandy Jones | Woman, belted and close takes, ad-libs and shouts | 46 | CC0 |
+| Tom McKenzie | Man, clear tenor, four songs: *Let The Light In* (bright), *Magistrates* (hard), *An Evening To Myself* (late), *Take On The Seas* (slow) | 8 | CC BY 4.0 |
+| Corey Andrew | Man, stacked house chorus | 4 | CC BY 3.0 |
+| Rafa | Woman, light and close | 4 | CC BY 3.0 |
+| Mike Vasas | Man, short dry lines | 3 | CC BY 3.0 |
+| Fredy V | Man, soul | 3 | CC BY 3.0 |
+| ESARA | Woman, wide and open | 2 | CC0 |
+| The DoneFors | Man, warm and patient. The band does not say which member it is | 3 | CC BY 3.0 |
+| Janine Stoll | Woman, high and clear, from the same band | 3 | CC BY 3.0 |
+| GLM Nation | Man, layered chorus of a South African house record. Its words are not written out, because nobody has checked them | 2 | CC BY 3.0 |
+
+A voice does not suit every style, so each style has its own **cast**, in `casting()` in [studio.js](../studio.js). The number says how often a voice is drawn when nobody chooses: 3 is at home, 1 is a visitor, and whoever is missing does not sing there unless you pick them in the Vocals box. Mandy Jones has a number of her own, because her hooks share it.
+
+| Style | Mandy Jones | At home | Often | Now and then |
+| --- | ---: | --- | --- | --- |
+| Deep House | 25% | Fredy V | Tom McKenzie (*An Evening To Myself*), Rafa, The DoneFors, Janine Stoll | ESARA |
+| Piano House | 43% | Tom McKenzie (*Let The Light In*), Corey Andrew | – | Mike Vasas, Fredy V |
+| Afro House | 23% | GLM Nation, Rafa | The DoneFors | Corey Andrew, ESARA |
+| Garage | 38% | Corey Andrew, Mike Vasas | Fredy V | Tom McKenzie (*Let The Light In*), Tom McKenzie (*An Evening To Myself*) |
+| Acid House | 50% | – | Tom McKenzie (*Magistrates*) | Rafa, Mike Vasas |
+| Tech House | 33% | – | Tom McKenzie (*Magistrates*), Mike Vasas, Corey Andrew | Rafa, GLM Nation |
+| Relaxing Beach | 23% | Janine Stoll | ESARA, The DoneFors, Rafa | Tom McKenzie (*Take On The Seas*) |
+| Beach | 29% | – | ESARA, Corey Andrew, Rafa, Janine Stoll | Tom McKenzie (*Take On The Seas*), GLM Nation |
+| Hard Beach | 33% | GLM Nation | Corey Andrew, Rafa | Tom McKenzie (*Let The Light In*) |
+| Relaxing Party | 23% | Fredy V | Tom McKenzie (*An Evening To Myself*), Janine Stoll, The DoneFors | Tom McKenzie (*Take On The Seas*) |
+| Party | 40% | Corey Andrew, Tom McKenzie (*Let The Light In*) | Mike Vasas | Tom McKenzie (*Magistrates*) |
+| Hard Party | 40% | – | Tom McKenzie (*Magistrates*), Corey Andrew, Mike Vasas | – |
+
+The numbers weigh four things that can be measured in each recording: how fast the words come, how long the notes are held, how bright the voice is, and how far its song has to be stretched to reach the style's tempo. No voice is slowed below 77% or sped up beyond 142%. What each style asks for follows house custom: open lines for Relaxing Beach, soul for Deep House, a belted chorus for Piano House, short dry lines for Tech House. The table is a judgement made without listening, so change a number if your ear disagrees.
+
+**No line is drawn out.** A recording lasts two bars at most, and the longer it is, the faster its words have to come: 0.8 syllables a second at one bar, 1.7 at two. [The packer](../tools/recordings.py) leaves out every line that is longer or slower. Where a long line has a clear pause, its halves are used as short lines instead, such as *Wherever I go* and *Wherever I lay*.
+
+The lines were cut where the voice pauses, and the held notes were checked against the key of their set: more than 80% belong to it for every singer. In Auto, a singer who has just been heard waits, so about half the tracks go to the nine others. Keys still come first: a hook far from the key of the playing track is not chosen for its singer.
 
 ### How a hook is chosen
 
-The opening hook comes from an algorithm, not a fixed list per style. Each set is marked with the kinds of house it suits, which leaves 19 to 31 sets for a style. The song's **seed** picks one of them, so the same seed and style always give the same hook. The song then moves to that singer's key, and the recording plays at the pitch it was sung.
+### How a hook is chosen
+
+The opening hook comes from an algorithm, not a fixed list per style. Each set is marked with the kinds of house it suits, and each style has a cast, which leaves 19 to 41 sets for a style. The song's **seed** picks one of them, so the same seed and style always give the same hook. The song then moves to that singer's key, and the recording plays at the pitch it was sung.
 
 What changes from play to play is the seed. Unless you lock it in Settings, each Play and each change of style draws a new one. Houser remembers the last 40 hooks played on this device and gives you one that is not among them. When a style has run out, the one heard longest ago comes back first. Between two it has not used, it prefers another singer and another group of songs, because sets recorded together share their verses. Auto DJ plans its tracks by the same rule. Before this, changing style by hand kept the seed, so each style came back with the same hook all session.
 
@@ -97,6 +137,7 @@ The second row of the Vocals panel holds what the arranger otherwise decides by 
 | --- | --- | --- |
 | Sings in | Grooves, Hooks, Breakdowns, Build-ups, Drops | Switch a part off and the singer sits it out. A line already begun runs to its end. Grooves include the opening and the dub passages. Build-ups hold the line that lands its last word on the drop. Drops include the lifts |
 | Lines | Hook, replies and verses · Hook only | Hook only leaves the bars of the replies and verses to the band. The cut syllables still play |
+| Singer | Auto, or one of the ten | Keep to one singer. The hook changes to one of theirs made for the style, or to any of theirs where there is none. |
 | Layers | Doubling, Harmonies, Second hook, Journey | Doubling is the second take under the hook where the track is full. Harmonies are the third above and below at the peaks and into the drop. Second hook is the other hook by the same singer that a long track brings in every other time round. Journey delivers every return of the hook in its own way, as described below |
 | Cut syllables | 0 to 150% | The level of every syllable cut from a sung line: the riffs, the echoed last word and the reversed vowel before a drop. At 0 there are none |
 | Echo | 0 to 200% | How much of the voice is sent to the echo |

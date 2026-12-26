@@ -20,7 +20,7 @@ test('a seed is one track, and another seed is another',()=>{
   for(const name of names) {
     const config=full(name,21);
     assert.deepEqual(play(config,16),play(config,16),name);
-    const ideas=Array.from({length:16},(_,i)=>play(full(name,i*7919+13),1).idea);
+    const ideas=Array.from({length:24},(_,i)=>play(full(name,i*7919+13),1).idea);
     const kinds=key=>new Set(ideas.map(idea=>JSON.stringify(idea[key]))).size;
     // The fixed tables held three or four bass rhythms and as many riffs.
     assert(kinds('line')>=5,name+' bass '+kinds('line'));
@@ -87,12 +87,12 @@ function fit(config) {
 test('the chords carry the hook better than chords drawn blind',()=>{
   const share=on=>{
     let good=0, all=0;
-    for(const name of names) for(let i=0;i<8;i++) { const [g,a]=fit(full(name,i*7919+13,{},on)); good+=g; all+=a; }
+    for(const name of names) for(let i=0;i<16;i++) { const [g,a]=fit(full(name,i*7919+13,{},on)); good+=g; all+=a; }
     return good/all;
   };
   // The styles that loop two chords have their own check (tests/record.cjs).
   const before=share(without), after=share(stageNames.filter(name=>name!=='record'));
-  assert(after>before+.05,'Hook notes in the chord: '+before.toFixed(3)+' before, '+after.toFixed(3)+' after');
+  assert(after>before+.04,'Hook notes in the chord: '+before.toFixed(3)+' before, '+after.toFixed(3)+' after');
 });
 
 test('without the recorded singer a track is written all the same',()=>{

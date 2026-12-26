@@ -115,9 +115,9 @@ const aiOptions=id=>({...choices,...dropChoices})[aiPicks[id]];
 const aiVoiceParts=['Groove','Hook','Break','Build','Drop'];
 function aiGuide() {
   const list=id=>aiOptions(id).join(', ');
-  const styles=Object.entries(presets).map(([name,p])=>'  '+name+': '+p.bpm+' BPM, energy '+p.energy+', '+p.kit+' kit, voice family '+p.profile+
+  const styles=Object.entries(presets).map(([name,p])=>'  '+name+': '+p.bpm+' BPM, energy '+p.energy+', '+p.kit+' kit, voice family '+p.profile+', voices that suit it: '+[...new Set(studioSets({}).filter(set=>castFit({base:name},set)).map(set=>set.singer.name))].join(', ')+
     '. '+(aiStyles[name]||'')).join('\n');
-  const hooks=studioSets({}).map(set=>set.id+' "'+set.title+'" ['+set.profiles.join(' ')+']').join('; ');
+  const hooks=studioSets({}).map(set=>set.id+' "'+set.title+'" ['+set.profiles.join(' ')+'], '+set.singer.name).join('; ');
   return `You are the DJ of Houser, a house music generator that runs in a web browser. Houser composes and plays every track itself. You choose which track comes next and how it is set up on Houser's control panel. Houser then mixes from the playing track into yours over four bars, at the right moment. You are asked again whenever the set list runs short or the listener says something.
 
 Follow the listener's brief: its order ("first this, then that"), its durations and what it rules out. With no brief, shape a set of your own: start somewhere, build, release, and do not play the same style twice in a row.

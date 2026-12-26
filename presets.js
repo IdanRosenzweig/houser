@@ -231,7 +231,7 @@ const loudness={
 // `stages`. The names remain so that a tool or a test can render with some
 // left out and check each part on its own.
 const stageNames=['drop','master','groove','sound','space','harmony','vocals','form',
-  'patches','vocalkey','chops','harmonies','vocoder','song','signature','flow','acoustic','cuts','record','second','blend','clear','connect','journey'];
+  'patches','vocalkey','chops','harmonies','vocoder','song','signature','flow','acoustic','cuts','record','second','blend','clear','connect','journey','singers'];
 // What a new config starts with. The tools and tests set this to none and
 // name the parts they want.
 let stageDefault=stageNames;

@@ -262,30 +262,16 @@ function atLevel(config,target) {
     {...config,drive:gain+(Number(target)-style)/.85} : config;
 }
 // The singers' clips, unpacked and polished as the engine would do it
-// (makeSinger in vocals.js), or only those one song needs. The page gets them
-// ready a clip at a time while it has nothing else to do, so Play need not wait.
-const voices={}, voicePCM=recordingPCM(), voiceMarks=recordingMarks();
+// (makeSinger in vocals.js), or only those one song needs. loading.js has them
+// all ready before the page can be used.
+const loading=createLoading();
 function voiceBank(s) {
-  const result={};
-  if(s && s.vocal!=='Studio') return result;
-  for(const id of s?studioSet(s).family:Object.keys(voicePCM))
-    result[id]=voices[id]??={polished:polishVoice(unpackVoice(voicePCM[id]),voiceMarks[id]?.[1])};
-  return result;
+  if(!s) return loading.voices;
+  if(s.vocal!=='Studio') return {};
+  return Object.fromEntries(studioSet(s).family.map(id=>[id,loading.voices[id]]));
 }
-const whenIdle=window.requestIdleCallback||(task=>setTimeout(()=>task({timeRemaining:()=>1}),30));
-function prepareVoices(deadline) {
-  do {
-    const id=Object.keys(voicePCM).find(id=>!voices[id]);
-    if(!id) return;
-    voices[id]={polished:polishVoice(unpackVoice(voicePCM[id]),voiceMarks[id]?.[1])};
-  } while(deadline.timeRemaining()>15);
-  whenIdle(prepareVoices);
-}
-whenIdle(prepareVoices);
-let cached;
 async function audioSource(ctx,config,update,opening) {
-  if(cached?.rate!==ctx.sampleRate) cached={rate:ctx.sampleRate,bank:makeBank(ctx.sampleRate,voiceBank())};
-  const bank={...cached.bank,samples:await library.bank(ctx.sampleRate),take:await panel.vocals.bank(ctx.sampleRate)};
+  const bank={...await loading.bank(ctx.sampleRate),samples:await library.bank(ctx.sampleRate),take:await panel.vocals.bank(ctx.sampleRate)};
   if(ctx.audioWorklet) {
     const url=URL.createObjectURL(new Blob([processorSource()],{type:'text/javascript'}));
     try {
@@ -393,8 +379,22 @@ function resetDownload() {
   link.hidden=true;
   link.removeAttribute('href');
 }
+// The singers in this file who ask for a credit. A timed Auto DJ track goes
+// through several songs, and a long one through no other singer's.
+function drawCredit() {
+  const people=new Map(), seconds=$('seconds').valueAsNumber;
+  const songs=$('material').value==='timed' && exportSet && seconds>0?modes.songs(vocalKey(exportConfig),exportSet,Math.min(300,seconds)):[exportConfig];
+  for(const song of songs) if(song.vocal==='Studio') {
+    const who=studioSet(song).singer;
+    if(mustCredit(who)) people.set(who.work,who);
+  }
+  $('exportCredit').hidden=!people.size || $('format').value==='mid';
+  $('exportCredit').textContent='If you publish this, include: Vocals '+
+    [...people.values()].map(who=>'“'+who.work+'” by '+(who.by||who.name)+', '+who.licence+', '+who.url).join('; ')+'. Edited.';
+}
 function showExportOptions() {
   resetDownload();
+  drawCredit();
   const midi=$('format').value==='mid';
   $('timedOption').disabled=$('timedOption').hidden=midi;
   if(midi && $('material').value==='timed') $('material').value='set';
@@ -440,7 +440,7 @@ function endRender() {
 }
 $('export').onclose=()=>{endRender();resetDownload();};
 function renderWorker() {
-  const code=djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,studioChoices,wholeBank,studioPick,keySteps,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalJourney,hookTail,vocalCuts,vocalAccents,recordScript,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,songDice,songPush,songTraits,songTaste,trackBeat,playedBeat,songLines,songFit,writeSong,writeDrop,writeOver,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser,makeWave,renderFile,renderLoop]
+  const code=djSource()+[recordingMap,recordingSingers,recordingMarks,recordingPitch,studioSets,casting,castFit,studioChoices,wholeBank,studioPick,studioDraw,keySteps,freshSeed,studioSet,vocalKey,studioPlayer,voiceWords,hookBook,vocalRole,studioLine,vocalPlan,vocalData,vocalJourney,hookTail,vocalCuts,vocalAccents,recordScript,vocalScript,voiceControls,vocalTheme,vocalSong,polishVoice,voiceHarmony,voiceHarmonist,makeSinger,makeDrums,makeWaves,makeBank,drumPattern,songDice,songPush,songTraits,songTaste,trackBeat,playedBeat,songLines,songFit,writeSong,writeDrop,writeOver,makeScore,autoMode,aiMode,withModes,makeVoices,makeSpace,makeRoom,makePlate,makeThrow,makeChorus,makeMaster,makeVocoder,createEngine,createHouser,makeWave,renderFile,renderLoop]
     .map(fn=>fn.toString()).join('\n')+'\nself.onmessage=e=>postMessage((e.data.loop?renderLoop:renderFile)(e.data,n=>postMessage(n)))';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   try {return new Worker(url);}

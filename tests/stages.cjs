@@ -1244,7 +1244,7 @@ test('space stage: with the output chain on, chord peaks are clipped on their ow
   });
 
   test('vocoder stage: the chord speaks the answering lines',()=>{
-    const rate=44100, waves=makeBank(rate).waves, clip=studioBank()['gm-0'].left;
+    const rate=44100, waves=makeBank(rate).waves, clip=studioBank()['dm-0'].left;
     const vocoder=core.makeVocoder(rate,waves);
     vocoder.chord([57,60,64]);
     const out=new Float32Array(clip.length+rate/2);

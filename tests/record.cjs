@@ -115,7 +115,7 @@ test('no two styles are built alike',()=>{
 test('a style that loops keeps its loop, and the names move on',()=>{
   for(const name of names) {
     const same=[];
-    for(const seed of [1,3,9]) {
+    for(const seed of [1,3,9,21,71,447,33,58]) {
       const {sections,on}=play(full(seed,{},stageNames,name),64), from=runs(sections)[0], tune=b=>[4,5].flatMap(bus=>on(b,bus).map(e=>[e.at%16,bus,e.note].join()));
       for(let b=from+2;b<from+7;b++) { const now=tune(b), then=new Set(tune(b-2)); if(now.length) same.push(now.filter(x=>then.has(x)).length/now.length); }
     }
@@ -150,7 +150,8 @@ test('mixed in, every style comes up under the other track',()=>{
     for(;at<56*16;at++) score.playStep();
     const start=beats.findIndex(beat=>beat.stage?.mixin)/4, label=mode+' '+seed;
     assert(start>0,label);
-    const sum=(bus,bar,n)=>events.filter(e=>e.bus===bus && e.bar>=bar && e.bar<bar+n).reduce((a,e)=>a+e.level,0);
+    // The level of a note, whatever the number of notes in the bar.
+    const sum=(bus,bar,n)=>{ const own=events.filter(e=>e.bus===bus && e.bar>=bar && e.bar<bar+n); return own.reduce((a,e)=>a+e.level,0)/(own.length||1); };
     for(const bus of [4,5]) {
       const early=sum(bus,start+8,2), late=sum(bus,start+14,2);
       if(early && late) assert(early<late,label+' bus '+bus+' starts at '+early+' and grows to '+late);
@@ -168,7 +169,7 @@ test('an arrangement picked by hand brings the shared form back, and so does the
 });
 
 test('any length of track works in every style, and half a minute still has the hook in it',()=>{
-  for(const name of names) for(const seed of [1,3,9]) {
+  for(const name of names) for(const seed of [1,3,9,21,71,447,33,58]) {
     const config=full(seed,{},stageNames,name), hook=new Set(studioSet(config).call);
     for(const seconds of [30,60,90,120,150,180]) {
       const bars=setBars(config.bpm,seconds), {sections,lines}=play(config,bars,{trackBars:bars}), label=name+' '+seed+' '+seconds;

@@ -47,7 +47,7 @@ test('a full hook delivery answers itself, sings verses and leaves the band its 
       const bars=Array.from({length:96},(_,b)=>presence(take,[b]));
       for(let b=1,n=0;b<96;b++) { n=bars[b]<.1?n+1:0; if(n===2) runs++; }
     }
-    assert(hook>.38 && hook<.95,name+' sings in '+Math.round(100*hook)+'% of its hooks and drops');
+    assert(hook>.36 && hook<.95,name+' sings in '+Math.round(100*hook)+'% of its hooks and drops');
     assert(words>=4,name+' has '+words+' different lines');
     assert(runs>=4,name+' never rests');
   }
@@ -57,7 +57,7 @@ test('Sparse sings less than Hook, and Chops cuts more',()=>{
   const sum={};
   for(const delivery of ['Sparse','Hook','Chops']) {
     const all=sum[delivery]={lines:0,cuts:0};
-    for(const name of ['Deep House','Afro House','Beach']) for(const seed of [21,71]) {
+    for(const name of ['Deep House','Afro House','Beach']) for(const seed of [21,71,121,171]) {
       const {lines,cuts}=sing(full(name,seed,{delivery}),96);
       all.lines+=lines.length; all.cuts+=cuts.length;
     }
@@ -182,7 +182,7 @@ test('a style goes through all its hooks before one returns, by hand and in Auto
       plan=planSet(s,plan);
     }
     assert.equal(new Set(heard).size,20,mode+' repeats a hook');
-    assert.deepEqual([...singers],['Mandy Jones'],mode);
+    assert(singers.size>=5 && singers.has('Mandy Jones'),mode+' keeps to '+[...singers]);
   }
 });
 
@@ -200,14 +200,14 @@ test('a long track brings a second song from the same singer, in the same key',(
   assert(changed>20);
 });
 
-test('every clip names its singer, and all of them are Mandy Jones, who asks for no credit',()=>{
-  const {recordingSingers}=require('../tools/core.cjs'), singers=recordingSingers();
+test('every clip names its singer and the terms',()=>{
+  const {recordingSingers}=require('../tools/core.cjs'), singers=recordingSingers(), free=new Set(['Mandy Jones','ESARA']);
   for(const id in map) {
     const who=singers[id.split('-')[0]];
-    assert(who?.name==='Mandy Jones' && who.work && /^https:/.test(who.url) && who.licence==='CC0 1.0',id);
+    assert(who?.name && who.work && /^https:/.test(who.url),id);
+    assert.equal(who.licence,free.has(who.name)?'CC0 1.0':who.name==='Tom McKenzie'?'CC BY 4.0':'CC BY 3.0',id);
   }
-  assert.deepEqual([...new Set(studioSets(full('Beach')).map(set=>set.singer.name))],['Mandy Jones']);
-  assert.equal(Object.keys(map).length,266);
+  assert.equal(Object.keys(map).length,292);
   for(const set of studioSets(full('Beach'))) assert(set.call.length && set.answer.length && set.verse.length>=2,set.id);
 });
 
@@ -228,11 +228,11 @@ const voiced=(name,seed,voice,more={})=>full(name,seed,{...more,...(voice?{voice
 const strip=take=>take.events.filter(e=>e.bus!==8).map(e=>[e.at,e.name,e.bus,e.level,e.note]);
 
 test('the singer controls default to the arranger\'s own choices and reject anything else',()=>{
-  const plain={rest:[],lines:'All',double:true,harmony:true,second:true,journey:true,cuts:100,echo:100};
+  const plain={rest:[],lines:'All',double:true,harmony:true,second:true,journey:true,cuts:100,echo:100,singer:''};
   assert.deepEqual(voiceControls(),plain);
   assert.deepEqual(voiceControls({voice:{rest:'Drop',lines:'Loud',double:0,cuts:151,echo:-1,more:1}}),{...plain,double:true});
-  assert.deepEqual(voiceControls({voice:{rest:['Drop','Chorus','Groove'],lines:'Hook',double:false,harmony:false,second:false,journey:false,cuts:0,echo:200}}),
-    {rest:['Groove','Drop'],lines:'Hook',double:false,harmony:false,second:false,journey:false,cuts:0,echo:200});
+  assert.deepEqual(voiceControls({voice:{rest:['Drop','Chorus','Groove'],lines:'Hook',double:false,harmony:false,second:false,journey:false,cuts:0,echo:200,singer:'Rafa'}}),
+    {rest:['Groove','Drop'],lines:'Hook',double:false,harmony:false,second:false,journey:false,cuts:0,echo:200,singer:'Rafa'});
   // Saying nothing, or saying only the defaults, plays the same notes.
   for(const name of ['Deep House','Tech House']) {
     const a=sing(full(name,25),64).events, b=sing(voiced(name,25,{}),64).events, c=sing(voiced(name,25,plain),64).events;

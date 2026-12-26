@@ -2,17 +2,23 @@
 
 Run python3 tools/recordings.py /path/to/cache, then node tools/annotate.cjs
 --write. No build or download is needed to run Houser. Number IDs in TAKES are
-positions in this *pinned* mirror of Producer Space. Every take is sung by
-Mandy Jones. The cache holds the originals. Checksums are in docs/recordings.md.
+positions in this *pinned* mirror of Producer Space, all sung by Mandy Jones.
+GUESTS are lines cut from other singers' songs, and go to singers.js. The cache
+holds the originals. Checksums are in docs/recordings.md.
 """
 import array
 import base64
 import hashlib
+import io
 import json
 import math
 import pathlib
+import re
 import subprocess
 import sys
+import zipfile
+from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from urllib.parse import quote
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -91,10 +97,6 @@ TAKES = {
     'dm': {
         0: ('We drive into the night', 2), 1: ('So fast, so far from home', 7),
         2: ("Don't look behind", 7), 5: ('Faster', None)},
-    'am': {
-        0: ('Tonight', 0), 1: ("Tonight I'm yours", 9), 2: ('The pulse', 4),
-        3: ('Of the city', 9), 4: ('Beating in our hearts', 2),
-        5: ('When you find', SUNG), 6: ('What makes you feel alive', SUNG), 7: ("You'll know", SUNG)},
     'e_128': {
         47: ('You and I', 4), 49: ('Your love', 3), 39: ("When I'm with you", 8),
         40: ('With you', 4), 28: ('On the beach', 4), 29: ('Right here with you', None),
@@ -112,44 +114,199 @@ TAKES = {
         0: ('And here we are together', SUNG), 41: ('With you', SUNG), 42: ('With you', SUNG), 1: ('Baby', SUNG),
         46: ('You and I', None), 48: ('You and I', SUNG), 20: ('Lose yourself, lose yourself', SUNG),
         30: ('Take me higher', SUNG), 27: ('Oh-oh', SUNG), 10: ('I feel', SUNG)},
-    'gm': {
-        0: ('Is it just a dream', 10), 2: ('Is it real', 9),
-        4: ("Don't wake me", 7), 7: ('Imagination', None), 8: ('Dream', None),
-        3: ("I don't know what's real anymore", SUNG), 5: ("Don't wake me", SUNG), 1: ('Imagination', SUNG)},
-    'ebj': {
-        0: ('Lay me down', SUNG), 4: ('Lay me down', SUNG), 1: ('On the shore', SUNG), 2: ('The waves', SUNG),
-        5: ('Crashing', SUNG), 6: ('Crashing', SUNG),
-        3: ('Crashing over me', SUNG)},
-    'ebm': {
-        3: ('Am I in your mind', SUNG), 4: ('In your mind', SUNG), 0: ('When you see me', SUNG),
-        1: ('Somewhere', SUNG), 2: ('In your memory', SUNG), 5: ('Memory', SUNG), 7: ('Remember', SUNG),
-        6: ('Do you see', SUNG)},
-    'em': {
-        0: ("I'm free", SUNG), 3: ("I'm free", SUNG), 6: ("I'm free", SUNG), 7: ("I'm free", SUNG),
-        1: ('Free from the old', SUNG), 2: ('Distractions', SUNG), 4: ('I was a prisoner', SUNG), 5: ('Of my own', SUNG)},
-    'cm': {
-        0: ('Catch a falling star', 5), 1: ('If you can', None),
-        2: ('Once in a lifetime', 3), 3: ("It's your chance", 7),
-        4: ('Stars are falling', 0), 5: ('Across the sky', 7), 6: ('Across the sky', None),
-        7: ('Stars are falling', 3), 8: ('Once in a lifetime', None)},
 }
 
 
+# Other singers. Each group is one song: where the vocal comes from, its tempo,
+# and the lines cut from it as (words, first second, last second). The songs
+# were made to a click from their first sample, so a beat falls at every whole
+# number of beats. Fredy V's band plays freely: his lines give the tempo and the
+# beat before them instead.
+IA = 'https://archive.org/download/'
+# A file inside a zip: the address of the zip, then the path in it.
+ALBUM = 'https://zenodo.org/api/records/19683001/files/stems_mixed_dry.zip/content#stems_mixed_dry/'
+GUESTS = {
+    'corey': dict(url=IA+'MONSIEUR_CORTEZ_feat._COREY_ANDREW_Holiday_accapella/MONSIEUR_CORTEZ_feat._COREY_ANDREW__HOLIDAY_Accapella.wav', bpm=129, cuts=[
+        ('We need a holiday', 27.05, 29.56), ('Baby we can leave today', 269.64, 272.9),
+        ('Baby we can leave today', 276.62, 280), ("Don't you wanna get away", 321.85, 323.87),
+        ('To find a special place', 323.93, 325.5), ('We deserve a holiday', 328.62, 332.3),
+        ('Here comes the sun', 171.21, 173.1), ('Pack your bags and follow me', 332.75, 334.88),
+        ('Hurry up', 26.25, 27.05), ('Hurry up', 344.16, 345.25),
+        ('I just want to hear my music', 67.12, 68.72), ('Taking me away', 72.33, 73.9),
+        ('The world we know', 246.08, 249.6), ('Is a place we all can go', 249.76, 253.3),
+        ('You can see from my eyes', 242.41, 245.9), ("I just can't wait to shake it up tonight", 30.45, 33.41),
+        ('We deserve a holiday', 340.32, 342.1)]),
+    'rafa': dict(url=IA+'RAFA_Nature_to_me_accapella/RAFA_Nature_to_meaccapella.wav', bpm=127, cuts=[
+        ('Run free, run free', 2.69, 6.3), ('You are like nature to me', 13.3, 16.6),
+        ('You are like nature to me', 28.34, 31.6), ('Run free, run free', 10.66, 13.2),
+        ('With you I can be me', 150.46, 154), ('With you I can feel free', 154.32, 157.9),
+        ("It's beautiful", 105.02, 107.1), ("It's natural", 107.19, 109.2),
+        ('You are like nature to me', 102.13, 105), ('You and me all night', 91.86, 94.45),
+        ('You are like nature, baby', 232.65, 235.3), ('With you I can be me', 139.04, 142.7),
+        ('With you I can feel free', 271.56, 274.75), ('Natural', 160.95, 163),
+        ('Run free, run free', 18.23, 21.5)]),
+    'vasas': dict(url=IA+'living-room-floor-mike-vasas-full-song-multitrack/vasas-lrf-vocals-all-full.wav', bpm=124, cuts=[
+        ("Dancing, I'm sweet on you", 84.97, 86.86), ("Dancing, I'm sweet on you", 98.37, 100.36),
+        ('Dancing on the living room floor', 88.83, 90.81), ('Dancing on the living room floor', 104.31, 106.29),
+        ("Dancing, I'm in love with you", 102.31, 104.26), ("Dancing, I'm dancing with you", 110.12, 111.95),
+        ("I'm sweet on you", 83.87, 84.92), ('On the living room floor', 209.46, 211.6),
+        ('Dance', 179.75, 180.25), ("I'm patiently waiting to get home to you", 72.42, 74.22),
+        ('Wanna dance some more', 217.3, 218.6), ('Forever more', 221.34, 222.4)]),
+    'fredy': dict(url=IA+'FredyV_NotAlone_stems/C_vocal.wav', cuts=[
+        ('Your love always saves me', 78.53, 81.9, 134, 78.338), ('Your love always saves me', 81.95, 85.3, 134.1, 81.922),
+        ('Your love always saves me', 92.94, 95.95, 134.2, 92.652), ('Your love always saves me', 96.27, 99.6, 134.5, 96.231),
+        ('Wherever I go, wherever I lay', 85.52, 89.26, 134.25, 85.504), ("I won't lose my way", 90.8, 92.9, 134.05, 90.417),
+        ('But now you should know', 89.28, 90.78, 134.05, 89.077),
+        ("You should know it's hard to be so far without you", 133.34, 137.4, 135, 133.291),
+        ("I'mma lean on you, you lean on me so good", 154.59, 156.93, 134.3, 154.396),
+        ('So please hold on tight', 65.71, 68.2, 133.25, 65.321),
+        ('Wherever I go', 85.52, 87.47, 134.25, 85.504), ('Wherever I lay', 87.53, 89.26, 134.25, 87.292)]),
+    'esara': dict(url=IA+'tenletters-intothelightstems-reality/Ten Letters - Into The Light feat. ESARA - Female Vocal Stem.wav', bpm=144.4, cuts=[
+        ('You give me butterflies', 13.48, 17.35), ('There is no disguise, no hiding', 17.43, 21.3),
+        ("Take my hand, let's get away", 43.65, 47.25), ('There is nothing that can break this moment', 47.37, 52.7),
+        ('Forever with you I will be', 53.48, 56.98), ('Limitless, just you and me', 59.77, 65.3),
+        ('Stretching to infinity', 56.99, 59.75), ("Take my hand, let's get away", 70.39, 73.3),
+        ('Forever with you I will be', 79.85, 83.51), ('Limitless, just you and me', 86.42, 90.6),
+        ('Stretching to infinity', 83.53, 86.4), ('Forever burning', 31.48, 34.1),
+        ('There is nothing that can break this moment', 73.42, 79),
+        ('Get away', 45.7, 47.25)]),
+    # Tom McKenzie: four songs of one album. The dry vocal of each is a file in a
+    # zip. fade: seconds, for long notes that are cut short.
+    'light': dict(url=ALBUM+'06 Let The Light In/vox_lead.wav', bpm=130, cuts=[
+        ('My eyes open wide, let the light in', 81.01, 85.29), ("Fire in the sky, it's inviting", 85.11, 88.99),
+        ("I'm so alive and excited", 88.99, 92.3), ("My little heart skips a beat when you're smiling", 92.3, 96.53),
+        ('My eyes open wide, let the light in', 44.05, 48.45), ("My little heart skips a beat when you're smiling", 99.3, 102.95),
+        ("Right here, right now, it's only us", 77.06, 81.01), ("I'm not going anywhere, I'm here to stay", 66.2, 69.41),
+        ("With you by my side, it's a perfect day", 69.41, 73.31), ("So let the world turn, 'cause we're in no rush", 73.45, 77.04),
+        ('My little heart skips a beat', 92.3, 94.81), ("When you're smiling", 94.82, 96.53)]),
+    'mag': dict(url=ALBUM+'04 Magistrates/vox_lead.wav', bpm=120, fade=.25, cuts=[
+        ('We just wanna get by', 157.3, 161.5), ('We just wanna survive', 164.1, 168.1),
+        ('We just wanna get by', 170.03, 174.1), ('We just wanna survive', 176.04, 180),
+        ('Na na na na', 146.51, 151.01), ('Na na na na', 151.01, 155.25),
+        ('So show no mercy', 42.01, 43.75), ("Don't be shy", 43.77, 45), ('Start a new chapter', 12.93, 15.8)]),
+    'eve': dict(url=ALBUM+'08 An Evening To Myself/vox_lead.wav', bpm=115, cuts=[
+        ("Don't wanna sleep with someone else", 49.8, 54.02), ('Just want an evening to myself', 54.02, 57.8),
+        ("Don't wanna sleep with someone else", 83.3, 87.32), ('Just want an evening to myself', 87.58, 91.42),
+        ("Don't wanna sleep with someone else", 91.6, 96.03), ('Just want an evening to myself', 95.83, 99.64),
+        ("No need to worry, it's not that bad", 27, 31.38), ("It's not that unusual", 36.98, 39.6),
+        ("Don't wanna sleep with someone else", 41.5, 45.42)]),
+    'seas': dict(url=ALBUM+'07 Take On The Seas/vox_lead.wav', bpm=140, cuts=[
+        ('When I was in need, you came to me', 33.58, 37.36), ('When I was in need, you came to me', 81.81, 85.36),
+        ('I owe you my world, so I hope you see', 40.61, 44), ('When I look in your eyes, I know you belong with me', 92.17, 98.27),
+        ('I know you belong with me', 162.3, 166.7), ('I know you belong with me', 169.45, 173.4),
+        ('When I was in trouble, you set me free', 37.36, 41.05), ('When I was in trouble, you set me free', 85.36, 89.22),
+        ('When I was in need', 33.58, 35.82), ('You came to me', 35.82, 37.36),
+        ('When I was in need', 81.81, 83.81), ('You came to me', 83.81, 85.36)]),
+    # Two songs of one band, played without a click, so each line has its own tempo.
+    'lead': dict(url=IA+'LeadMe_201402/Raw Tracks/LeadVoc.wav', cuts=[
+        ('Would you lead me out into the water', 8.95, 13.7, 108.8, 8.61), ('Lay me down in the arms of the sea', 13.7, 18.42, 108, 13.614),
+        ('Would you lead me out into the water', 26.5, 31.27, 109.5, 26.2), ('Lay me down in the arms of the sea', 31.7, 36.79, 108.5, 31.17),
+        ("I'm set in stone", 21.39, 24.41, 110.65, 21.32), ("I'm set in stone", 38.94, 41.84, 110.65, 38.845),
+        ("I've been waiting", 45.75, 48.25, 108.4, 45.377), ('Set in stone', 51.4, 54.16, 107, 50.978),
+        ("I've been waiting", 55.11, 57.5, 107, 54.998), ('Would you lead me', 197.8, 200.84, 112.95, 197.438),
+        ('As long as it points to you', 170.5, 174.19, 108.85, 170.173)]),
+    'stoll': dict(url=IA+'UnderACoveredSky/LDVoc.03_30.wav', cuts=[
+        ('Send off the birds in flight', 62.8, 65.62, 87.55, 62.338), ('Under a covered sky', 114.8, 117.98, 87.1, 114.742),
+        ('Send off the birds in flight', 117.98, 120.35, 87.9, 117.488), ('Waiting for your command', 74.08, 76.34, 87, 73.988),
+        ('Under covered skies', 76.35, 78.12, 86, 76.028), ('Waiting for your command', 129.35, 131.72, 86.25, 129.129),
+        ("I'll cover you", 78.11, 82, 86, 78.102), ('Fall down, fall down, fall down', 170.83, 174.97, 89.25, 170.824),
+        ('Roll down, roll down, roll down', 176.17, 180.29, 89.5, 175.553)]),
+    # A sung chorus in a South African language. The words are not written out,
+    # because nobody has checked them.
+    'wena': dict(url=IA+'jamendo-157182/02-1328310-GLM Nation-Wena Wedwa _Acapella_ feat. Charles Murdoch.mp3', bpm=126, cuts=[
+        ('Chorus, line 1', 83.8, 86.52), ('Chorus, line 2', 87.06, 90.5), ('Chorus, line 2, middle', 89.01, 89.82),
+        ('Chorus, line 3', 90.89, 96.5), ('Chorus, line 4', 99.03, 101.78), ('Chorus, line 5', 101.83, 105.46),
+        ('Chorus, line 2, start', 87.06, 88.81), ('Chorus, line 5, start', 101.83, 103.58)]),
+}
+
+# Where the last word of a line starts, in sixteenths from the start of the
+# clip, for lines sung so smoothly that tools/annotate.cjs cannot tell from the
+# level. Timed with a speech model.
+LANDS = {
+    'corey-0': 6.8, 'corey-2': 14.4, 'corey-5': 13.4, 'corey-8': 2.2, 'corey-9': 4.5, 'corey-10': 10.6,
+    'corey-11': 7.6, 'corey-14': 13, 'corey-16': 8.4, 'rafa-6': 6.8, 'rafa-7': 4.2, 'rafa-8': 13.3,
+    'rafa-10': 12.4, 'rafa-13': .5, 'vasas-1': 13.1, 'vasas-6': 5.2, 'vasas-9': 12.3, 'fredy-1': 16.4,
+    'fredy-4': 27, 'esara-0': 9.6, 'esara-1': 23.7, 'esara-2': 22, 'esara-3': 29.7, 'esara-5': 29.5,
+    'esara-6': 15.5, 'esara-7': 20.5, 'esara-9': 29, 'esara-10': 15.5, 'esara-11': 10.8, 'esara-12': 34.9,
+    'light-0': 32.1, 'light-3': 26.5, 'light-4': 32.2, 'light-5': 29.1, 'light-7': 26.5, 'light-9': 26.8,
+    'mag-4': 27.1, 'mag-6': 8.3, 'mag-8': 6.7, 'eve-0': 18.2, 'eve-4': 17.6, 'eve-7': 8.7,
+    'seas-0': 31.6, 'seas-1': 29.5, 'seas-2': 29.5, 'seas-3': 36.5, 'seas-5': 19.1, 'lead-3': 24.4,
+    'lead-6': 6.1, 'lead-7': 6.1, 'lead-8': 5.7, 'lead-10': 16.5, 'stoll-1': 10.5, 'stoll-4': 6.7, 'stoll-6': 10.3,
+    'light-11': 3.2, 'fredy-11': 8.1, 'seas-8': 16.2, 'seas-9': 11.2, 'seas-10': 13.9, 'seas-11': 11.2, 'esara-13': 2.5,
+}
+
+
+BY = 'https://creativecommons.org/licenses/by/3.0/'
+BY4 = 'https://creativecommons.org/licenses/by/4.0/'
 ZERO = 'https://creativecommons.org/publicdomain/zero/1.0/'
 CREDITS = [
     dict(name='Mandy Jones', work='Soulful House Vocals, Euphoric Trance Vocals', licence='CC0 1.0', terms=ZERO,
-         site='Producer Space', url='https://producerspace.com/', ids='all',
+         site='Producer Space', url='https://producerspace.com/', ids='all others',
          groups=[*TAKES]),
+    dict(name='Corey Andrew', by='Monsieur Cortez feat. Corey Andrew', work='Holiday', licence='CC BY 3.0', terms=BY, site='Internet Archive',
+         url='https://archive.org/details/MONSIEUR_CORTEZ_feat._COREY_ANDREW_Holiday_accapella', ids='corey', groups=['corey']),
+    dict(name='Rafa', by='Monsieur Cortez feat. Rafa', work='Nature to Me', licence='CC BY 3.0', terms=BY, site='Internet Archive',
+         url='https://archive.org/details/RAFA_Nature_to_me_accapella', ids='rafa', groups=['rafa']),
+    dict(name='Mike Vasas', work='Living Room Floor', licence='CC BY 3.0', terms=BY, site='Internet Archive',
+         url='https://archive.org/details/living-room-floor-mike-vasas-full-song-multitrack', ids='vasas', groups=['vasas']),
+    dict(name='Fredy V', work='Not Alone', licence='CC BY 3.0', terms=BY, site='Open Multitrack Testbed',
+         url='https://archive.org/details/FredyV_NotAlone_stems', ids='fredy', groups=['fredy']),
+    dict(name='ESARA', by='Ten Letters feat. ESARA', work='Into The Light', licence='CC0 1.0', terms=ZERO, site='Internet Archive',
+         url='https://archive.org/details/tenletters-intothelightstems-reality', ids='esara', groups=['esara']),
+    *(dict(name='Tom McKenzie', work=work, licence='CC BY 4.0', terms=BY4, site='Zenodo',
+           url='https://zenodo.org/records/19683001', ids=group, groups=[group])
+      for group, work in [('light', 'Let The Light In'), ('mag', 'Magistrates'), ('eve', 'An Evening To Myself'), ('seas', 'Take On The Seas')]),
+    # The band's uploads do not say which of its men sings this one.
+    dict(name='The DoneFors', work='Lead Me', licence='CC BY 3.0', terms=BY, site='Internet Archive',
+         url='https://archive.org/details/LeadMe_201402', ids='lead', groups=['lead']),
+    dict(name='Janine Stoll', by='The DoneFors (Janine Stoll)', work='Under A Covered Sky', licence='CC BY 3.0', terms=BY, site='Internet Archive',
+         url='https://archive.org/details/UnderACoveredSky', ids='stoll', groups=['stoll']),
+    dict(name='GLM Nation', by='GLM Nation feat. Charles Murdoch', work='Wena Wedwa', licence='CC BY 3.0', terms=BY, site='Internet Archive',
+         url='https://archive.org/details/jamendo-157182', ids='wena', groups=['wena']),
 ]
 # What the page shows: the group a clip ID starts with, and who sings it.
-SINGERS = {group: {k: who[k] for k in ('name', 'work', 'licence', 'url')} for who in CREDITS for group in who['groups']}
+SINGERS = {group: {k: who[k] for k in ('name', 'by', 'work', 'licence', 'url') if k in who} for who in CREDITS for group in who['groups']}
 
 
 # Filled in by tools/annotate.cjs, which has to load this file first.
 MARKS = '// Generated by tools/annotate.cjs\nfunction recordingMarks() { return {}; }\nfunction recordingPitch() { return {}; }\n'
 
 
+class Remote(io.RawIOBase):
+    """A file on a server, read in blocks of 4 MB as they are needed."""
+    BLOCK = 1 << 22
+
+    def __init__(self, url):
+        self.url, self.at, self.held = url, 0, (-1, b'')
+        head = subprocess.run(['curl', '-fsSLI', url], check=True, capture_output=True, text=True).stdout.lower()
+        self.size = int(head.rsplit('content-length:', 1)[1].split()[0])
+
+    def readable(self): return True
+    def seekable(self): return True
+    def tell(self): return self.at
+
+    def seek(self, to, whence=0):
+        self.at = to + (0, self.at, self.size)[whence]
+        return self.at
+
+    def readinto(self, into):
+        block, skip = divmod(self.at, self.BLOCK)
+        if self.held[0] != block:
+            last = min(self.size, (block+1)*self.BLOCK)-1
+            self.held = (block, subprocess.run(['curl', '-fsSL', '--retry', '3', '-r', f'{block*self.BLOCK}-{last}', self.url],
+                                               check=True, capture_output=True).stdout)
+        data = self.held[1][skip:skip+len(into)]
+        into[:len(data)] = data
+        self.at += len(data)
+        return len(data)
+
+
 def fetch(path, dest):
+    if '#' in path and not dest.exists():
+        # One file of a large zip, without downloading the rest.
+        url, name = path.split('#')
+        with zipfile.ZipFile(io.BufferedReader(Remote(url), 1 << 20)) as album:
+            dest.write_bytes(album.read(name))
     if not dest.exists():
         subprocess.run(['curl', '-fsSL', '--retry', '3', path if '://' in path else BASE + quote(path),
                         '-o', str(dest) + '.part'], check=True)
@@ -157,15 +314,30 @@ def fetch(path, dest):
     return dest.read_bytes()
 
 
-def prepare(file):
-    # Keep the mid signal. Filter low mic rumble before matching body levels,
-    # retain natural breaths and leave headroom on emphatic syllables.
+# A song is decoded once for all the lines a process cuts from it.
+@lru_cache(maxsize=2)
+def decode(file):
     raw = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(file), '-ac', '1',
                                    '-ar', str(RATE), '-af', 'highpass=f=85',
                                    '-f', 'f32le', '-'])
     x = array.array('f', raw)
     if sys.byteorder == 'big':
         x.byteswap()
+    return x
+
+
+def prepare(file, cut=None, fade=.05):
+    # Keep the mid signal. Filter low mic rumble before matching body levels,
+    # retain natural breaths and leave headroom on emphatic syllables.
+    x = decode(file)
+    if cut:
+        # One line of a song, with the cuts faded so that they do not click.
+        x = x[round(cut[0]*RATE):round(cut[1]*RATE)]
+        for i in range(220):
+            x[i] *= i/220
+        tail = round(fade*RATE)
+        for i in range(tail):
+            x[-1-i] *= i/tail
     size = RATE // 100
     power = [sum(v*v for v in x[i:i+size])/size for i in range(0, len(x), size)]
     voiced = [i for i, p in enumerate(power) if p > max(power)*0.00003]
@@ -180,6 +352,29 @@ def prepare(file):
     if sys.byteorder == 'big':
         pcm.byteswap()
     return start, pcm
+
+
+# Short enough, but no set sings them.
+UNUSED = ['corey-5', 'corey-13', 'corey-14', 'light-5']
+
+
+def syllables(words):
+    count = 0
+    for word in re.sub(r"[^a-z' ]", ' ', words.lower()).split():
+        word = re.sub(r'([^aeiouyl]|[aeiouy]l?[^aeiouyl])e$', r'\1', word)
+        count += len(re.findall('[aeiouy]+', word)) or 1
+    return count
+
+
+def drawn_out(words, steps, bpm):
+    # A line that would hold up the song: over two bars, or over one bar and
+    # slow. The longer it is, the faster its words have to come: 0.8 syllables a
+    # second at one bar, 1.7 at two. Where the words are not known, a bar and a
+    # half is the limit.
+    if words.startswith('Chorus, line'):
+        return steps > 24
+    pace = syllables(words)/(steps*15/bpm)
+    return steps > 32 or steps > 16 and pace < .8+(steps-16)*.056
 
 
 def pack(pcm):
@@ -206,21 +401,22 @@ def pack(pcm):
     return base64.b64encode(int('1'+text, 2).to_bytes(len(text)//8+1, 'big')[1:]).decode('ascii')
 
 
+def clip(job):
+    name, words, bpm, pitch, file, cut, beat, fade = job
+    start, data = prepare(file, cut, fade)
+    unit = bpm / (RATE*15)
+    if cut:
+        start += round((cut[0]-beat)*RATE)
+    print(name, round(len(data)*unit, 2), words, flush=True)
+    return name, dict(words=words, bpm=bpm, pitch=pitch, offset=round(start*unit, 5),
+                      steps=round(len(data)*unit, 5),
+                      **({'land': LANDS[name]} if name in LANDS else {})), pack(data), start, len(data)
+
+
 def build(cache):
     cache.mkdir(exist_ok=True, parents=True)
     index = json.loads(fetch('strudel.json', cache / 'strudel.json'))
-    catalog, sounds = {}, {}
-    rows = []
-
-    def store(name, words, bpm, pitch, dest):
-        start, data = prepare(dest)
-        unit = bpm / (RATE*15)
-        catalog[name] = dict(words=words, bpm=bpm, pitch=pitch,
-                             offset=round(start*unit, 5), steps=round(len(data)*unit, 5))
-        sounds[name] = pack(data)
-        print(name, round(len(data)*unit, 2), words, flush=True)
-        return start, data
-
+    jobs, source = [], {}
     for group, items in TAKES.items():
         house = '_' in group
         key = 'shv_'+group if house else 'etv_'+group+'_136_phrase'
@@ -228,10 +424,36 @@ def build(cache):
         for i, (words, pitch) in items.items():
             path = index[key][i]
             name = f'{group}-{i}'
-            dest = cache / (name+'.wav')
-            digest = hashlib.sha256(fetch(path, dest)).hexdigest()
-            start, data = store(name, words, bpm, pitch, dest)
-            rows.append(f'| {name} | [{path.split("/")[-1]}]({BASE+quote(path)}) | {start} | {len(data)} | `{digest}` |')
+            source[name] = (path, hashlib.sha256(fetch(path, cache / (name+'.wav'))).hexdigest())
+            jobs.append((name, words, bpm, pitch, cache / (name+'.wav'), None, 0, 0))
+    songs = []
+    for group, song in GUESTS.items():
+        file = cache / (group+'.wav')
+        if '#' in song['url']:
+            url, name = song['url'].split('#')
+            digest = hashlib.sha256(fetch(song['url'], file)).hexdigest()
+        else:
+            at = song['url'].index('/', len(IA))+1
+            url, name = song['url'][:at]+quote(song['url'][at:]), song['url'][at:]
+            digest = hashlib.sha256(fetch(url, file)).hexdigest()
+        songs.append(f"| {group} | [{name}]({url}) | `{digest}` |")
+        for i, (words, first, last, *free) in enumerate(song['cuts']):
+            bpm, beat = free or (song['bpm'], int(first*song['bpm']/60)*60/song['bpm'])
+            jobs.append((f'{group}-{i}', words, bpm, SUNG, file, (first, last), beat, song.get('fade', .05)))
+    with ProcessPoolExecutor(6) as pool:
+        made = list(pool.map(clip, jobs, chunksize=12))
+    # Lines that are too long stay in the lists above, but are not packed.
+    long = [name for name, entry, *_ in made if name in UNUSED or drawn_out(entry['words'], entry['steps'], entry['bpm'])]
+    print(len(long), 'lines left out:', ' '.join(long))
+    made = [item for item in made if item[0] not in long]
+    jobs = [job for job in jobs if job[0] not in long]
+    catalog = {name: entry for name, entry, *_ in made}
+    guest = {name for name in catalog if name.split('-')[0] in GUESTS}
+    sounds = {name: text for name, _, text, *_ in made if name not in guest}
+    guests = {name: text for name, _, text, *_ in made if name in guest}
+    rows = [f'| {name} | [{source[name][0].split("/")[-1]}]({BASE+quote(source[name][0])}) | {start} | {size} | `{source[name][1]}` |'
+            for name, _, _, start, size in made if name not in guest]
+    lines = [f'| {name} | {job[1]} | {job[5][0]} | {job[5][1]} |' for job in jobs if (name := job[0]) in guest]
 
     def function(label, obj):
         items = [json.dumps(k)+': '+json.dumps(v, ensure_ascii=False) for k, v in obj.items()]
@@ -244,7 +466,11 @@ def build(cache):
 """
     (ROOT/'recordings.js').write_text(header+function('recordingSingers', SINGERS)+function('recordingMap', catalog)+MARKS+
                                        function('recordingPCM', sounds), encoding='utf8')
-    people = '\n'.join(f"| {who['name']} | {who['work']} | [{who['licence']}]({who['terms']}) | [{who['site']}]({who['url']}) | {who['ids']} |"
+    (ROOT/'singers.js').write_text("""'use strict';
+// Generated by tools/recordings.py: the lines of every singer but Mandy Jones,
+// packed like those in recordings.js, which also holds their timing map.
+"""+function('guestPCM', guests), encoding='utf8')
+    people = '\n'.join(f"| {who.get('by', who['name'])} | {who['work']} | [{who['licence']}]({who['terms']}) | [{who['site']}]({who['url']}) | {who['ids']} |"
                        for who in CREDITS)
     intro = f"""# Recorded voice credits and source manifest
 
@@ -252,15 +478,31 @@ def build(cache):
 | --- | --- | --- | --- | --- |
 {people}
 
-Every recording is sung by Mandy Jones. The [publisher of the Producer Space packs](https://producerspace.com/license)
-places them under CC0, so a track made with them needs no credit.
+The [publisher of the Producer Space packs](https://producerspace.com/license) and Ten Letters place their recordings
+under CC0, so a track made with them needs no credit. **A track with any other singer needs one** when it is published:
+their licence, CC BY 3.0 or 4.0, asks for the name, the song, the source and the licence. Edit vocals and Export show the
+line to copy. The lines are cut out of their songs, stretched to the tempo and mixed with new music.
 
-The {len(rows)} clips are whole takes from a pinned [mirror](https://github.com/neshanjo/strudel-producer-space-samples/tree/{REV})
-of her two packs. The hashes refer to the original files.
-[The packer](../tools/recordings.py) removes rumble and silence around the performance, balances levels and stores mono
-16-bit PCM, packed without loss, in [recordings.js](../recordings.js). Everyday playback and export are offline. To
-rebuild, run `python3 tools/recordings.py /tmp/houser-wavs`, then `node tools/annotate.cjs --write`, with curl and ffmpeg
-installed.
+Lines longer than two bars, and long lines sung slowly, are not packed (`drawn_out` in the packer).
+
+{len(rows)} clips are whole takes from a pinned [mirror](https://github.com/neshanjo/strudel-producer-space-samples/tree/{REV})
+of Mandy Jones's two packs. The other {len(lines)} are single lines cut from the vocal tracks of {len(GUESTS)} songs. The hashes
+refer to the original files. [The packer](../tools/recordings.py) removes rumble and silence around the performance,
+balances levels and stores mono 16-bit PCM, packed without loss, in [recordings.js](../recordings.js) and
+[singers.js](../singers.js). Everyday playback and export are offline. To rebuild, run
+`python3 tools/recordings.py /tmp/houser-wavs`, then `node tools/annotate.cjs --write`, with curl and ffmpeg installed.
+
+## The other singers
+
+| Song | Original recording | SHA-256 |
+| --- | --- | --- |
+{chr(10).join(songs)}
+
+Where each line was cut, in seconds:
+
+| ID | Words | From | To |
+| --- | --- | ---: | ---: |
+{chr(10).join(lines)}
 
 ## Mandy Jones
 

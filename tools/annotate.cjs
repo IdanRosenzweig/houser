@@ -62,7 +62,8 @@ for(const id of Object.keys(map)) {
   const sounding=starts.filter(i=>(n-i)*frame/rate>=.2);
   let last=sounding.length?sounding[Math.max(0,sounding.length-tail)]:0;
   while(last>0 && smooth[last-1]<smooth[last] && dB(smooth[last-1])>dB(peak)-30) last--;
-  const seconds=last*frame/rate, steps=seconds*clip.bpm/15;
+  // The packer gives the place where a line runs on without a new start.
+  const steps=clip.land??last*frame/rate*clip.bpm/15;
   // Pitch every 10 ms: normalised autocorrelation of the clip at a quarter
   // of its rate, over 33 ms, for 75 to 610 Hz. The shortest lag within a
   // tenth of the best one is the period.

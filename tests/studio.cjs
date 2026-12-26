@@ -41,7 +41,7 @@ test('the built-in bank contains distinct, finite recordings and the session pic
     hashes.add(createHash('sha256').update(left).digest('hex'));
   }
   assert.equal(hashes.size,Object.keys(recordingMap()).length,'Duplicate or missing recording');
-  assert.equal(hashes.size,266,'Incomplete recording bank');
+  assert.equal(hashes.size,292,'Incomplete recording bank');
   const sessions=studioSets(config);
   assert(sessions.length>=29);
   for(const set of sessions) {
@@ -68,9 +68,19 @@ test('manual vocal choices follow the player independently of the custom instrum
   assert.deepEqual(withVocals(other,config),other);
 });
 
+test('no line is drawn out: two bars at most, and the longer it is the faster its words come',()=>{
+  const syllables=words=>words.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean)
+    .reduce((n,word)=>n+((word.replace(/([^aeiouyl]|[aeiouy]l?[^aeiouyl])e$/,'$1').match(/[aeiouy]+/g)||[]).length||1),0);
+  for(const [id,{words,steps,bpm}] of Object.entries(recordingMap())) {
+    assert(steps<=32,id+' lasts '+(steps/16).toFixed(1)+' bars');
+    if(words.startsWith('Chorus, line')) assert(steps<=24,id);
+    else if(steps>16) assert(syllables(words)/(steps*15/bpm)>=.8+(steps-16)*.056-1e-6,id+' is slow');
+  }
+});
+
 test('automatic singing can reach every hook from the factory styles',()=>{
   const all=studioSets(config);
-  assert.equal(all.length,58);
+  assert.equal(all.length,78);
   for(const [on,expected] of [[[],all.filter(set=>!set.later)],[stageNames,all]]) {
     const reachable=new Set();
     for(const name of Object.keys(presets)) {
@@ -178,8 +188,8 @@ test('all studio sets have complete answers, keep pickups and fit short loops',(
       const first=lines.filter(l=>l.step<loopBars*16);
       checkGaps(lines);
       assert(first.length && first.every(l=>l.end<=loopBars*16));
-      // A few songs have no line that fits one bar. Their hook's last word does.
-      if(loopBars===1 && set.ids.every(id=>map[id].offset+map[id].steps>16)) {
+      // A few songs have no line that fits so short a loop. Their hook's last word does.
+      if(loopBars<=2 && set.ids.every(id=>map[id].offset+map[id].steps>16*loopBars)) {
         assert(set.lines.some(line=>line.endsWith(first[0].label)),set.id);
         continue;
       }

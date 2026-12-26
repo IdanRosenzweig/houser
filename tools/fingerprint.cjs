@@ -50,7 +50,18 @@ Object.assign(cases,{
 });
 
 const write=process.argv.includes('--write');
-const got=Object.fromEntries(Object.entries(cases).map(([label,options])=>[label,run(options)]));
+// Four processes share the cases, because one takes over a minute and a half.
+const hands=4, labels=Object.keys(cases), hand=process.argv.indexOf('--hand');
+if(hand>0) {
+  const mine=labels.filter((label,i)=>i%hands===Number(process.argv[hand+1]));
+  process.stdout.write(JSON.stringify(Object.fromEntries(mine.map(label=>[label,run(cases[label])]))));
+  return;
+}
+(async()=>{
+const parts=await Promise.all(Array.from({length:hands},(_,i)=>new Promise((resolve,reject)=>
+  require('node:child_process').execFile(process.execPath,[__filename,'--hand',String(i)],{maxBuffer:1e7},
+    (error,out)=>error?reject(error):resolve(JSON.parse(out))))));
+const all=Object.assign({},...parts), got=Object.fromEntries(labels.map(label=>[label,all[label]]));
 if(write) {
   fs.writeFileSync(file,JSON.stringify({node:process.version,cases:got},null,1)+'\n');
   console.log('Recorded '+Object.keys(got).length+' cases with Node '+process.version);
@@ -63,3 +74,4 @@ if(write) {
     'All '+Object.keys(got).length+' cases identical');
   process.exitCode=changed.length?1:0;
 }
+})();

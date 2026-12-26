@@ -2,17 +2,147 @@
 
 | Singer | Recording | Licence | Source | Clip IDs |
 | --- | --- | --- | --- | --- |
-| Mandy Jones | Soulful House Vocals, Euphoric Trance Vocals | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Producer Space](https://producerspace.com/) | all |
+| Mandy Jones | Soulful House Vocals, Euphoric Trance Vocals | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Producer Space](https://producerspace.com/) | all others |
+| Monsieur Cortez feat. Corey Andrew | Holiday | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Internet Archive](https://archive.org/details/MONSIEUR_CORTEZ_feat._COREY_ANDREW_Holiday_accapella) | corey |
+| Monsieur Cortez feat. Rafa | Nature to Me | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Internet Archive](https://archive.org/details/RAFA_Nature_to_me_accapella) | rafa |
+| Mike Vasas | Living Room Floor | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Internet Archive](https://archive.org/details/living-room-floor-mike-vasas-full-song-multitrack) | vasas |
+| Fredy V | Not Alone | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Open Multitrack Testbed](https://archive.org/details/FredyV_NotAlone_stems) | fredy |
+| Ten Letters feat. ESARA | Into The Light | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Internet Archive](https://archive.org/details/tenletters-intothelightstems-reality) | esara |
+| Tom McKenzie | Let The Light In | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Zenodo](https://zenodo.org/records/19683001) | light |
+| Tom McKenzie | Magistrates | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Zenodo](https://zenodo.org/records/19683001) | mag |
+| Tom McKenzie | An Evening To Myself | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Zenodo](https://zenodo.org/records/19683001) | eve |
+| Tom McKenzie | Take On The Seas | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Zenodo](https://zenodo.org/records/19683001) | seas |
+| The DoneFors | Lead Me | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Internet Archive](https://archive.org/details/LeadMe_201402) | lead |
+| The DoneFors (Janine Stoll) | Under A Covered Sky | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Internet Archive](https://archive.org/details/UnderACoveredSky) | stoll |
+| GLM Nation feat. Charles Murdoch | Wena Wedwa | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Internet Archive](https://archive.org/details/jamendo-157182) | wena |
 
-Every recording is sung by Mandy Jones. The [publisher of the Producer Space packs](https://producerspace.com/license)
-places them under CC0, so a track made with them needs no credit.
+The [publisher of the Producer Space packs](https://producerspace.com/license) and Ten Letters place their recordings
+under CC0, so a track made with them needs no credit. **A track with any other singer needs one** when it is published:
+their licence, CC BY 3.0 or 4.0, asks for the name, the song, the source and the licence. Edit vocals and Export show the
+line to copy. The lines are cut out of their songs, stretched to the tempo and mixed with new music.
 
-The 266 clips are whole takes from a pinned [mirror](https://github.com/neshanjo/strudel-producer-space-samples/tree/a117eab0fb5d52872a158ae28dbc23544d664f0f)
-of her two packs. The hashes refer to the original files.
-[The packer](../tools/recordings.py) removes rumble and silence around the performance, balances levels and stores mono
-16-bit PCM, packed without loss, in [recordings.js](../recordings.js). Everyday playback and export are offline. To
-rebuild, run `python3 tools/recordings.py /tmp/houser-wavs`, then `node tools/annotate.cjs --write`, with curl and ffmpeg
-installed.
+Lines longer than two bars, and long lines sung slowly, are not packed (`drawn_out` in the packer).
+
+200 clips are whole takes from a pinned [mirror](https://github.com/neshanjo/strudel-producer-space-samples/tree/a117eab0fb5d52872a158ae28dbc23544d664f0f)
+of Mandy Jones's two packs. The other 92 are single lines cut from the vocal tracks of 12 songs. The hashes
+refer to the original files. [The packer](../tools/recordings.py) removes rumble and silence around the performance,
+balances levels and stores mono 16-bit PCM, packed without loss, in [recordings.js](../recordings.js) and
+[singers.js](../singers.js). Everyday playback and export are offline. To rebuild, run
+`python3 tools/recordings.py /tmp/houser-wavs`, then `node tools/annotate.cjs --write`, with curl and ffmpeg installed.
+
+## The other singers
+
+| Song | Original recording | SHA-256 |
+| --- | --- | --- |
+| corey | [MONSIEUR_CORTEZ_feat._COREY_ANDREW__HOLIDAY_Accapella.wav](https://archive.org/download/MONSIEUR_CORTEZ_feat._COREY_ANDREW_Holiday_accapella/MONSIEUR_CORTEZ_feat._COREY_ANDREW__HOLIDAY_Accapella.wav) | `3e08a3f866f8089d527179b703c04153dc255bb83cae27cb0e80e8bea84842ed` |
+| rafa | [RAFA_Nature_to_meaccapella.wav](https://archive.org/download/RAFA_Nature_to_me_accapella/RAFA_Nature_to_meaccapella.wav) | `6e490da12efe0161cffc2f6ea3eb8f59d40c1cf20f655571820cc414d1ad4842` |
+| vasas | [vasas-lrf-vocals-all-full.wav](https://archive.org/download/living-room-floor-mike-vasas-full-song-multitrack/vasas-lrf-vocals-all-full.wav) | `8169309bb0c7a2e2a4eed9f1af9c82fe6d9ef8c5f45dfa51b307076570d1251c` |
+| fredy | [C_vocal.wav](https://archive.org/download/FredyV_NotAlone_stems/C_vocal.wav) | `e42e51e20a179da88544ca7eedeace16302dc4e233492d840028ec1a376993d8` |
+| esara | [Ten Letters - Into The Light feat. ESARA - Female Vocal Stem.wav](https://archive.org/download/tenletters-intothelightstems-reality/Ten%20Letters%20-%20Into%20The%20Light%20feat.%20ESARA%20-%20Female%20Vocal%20Stem.wav) | `397926c11a445171a227a8d445139023b078b19d97c084b046b625a7ebd98490` |
+| light | [stems_mixed_dry/06 Let The Light In/vox_lead.wav](https://zenodo.org/api/records/19683001/files/stems_mixed_dry.zip/content) | `a78310c70dd9216d5995ac9d7a3cca9c72842ff450be9138b23896d687e8fb4e` |
+| mag | [stems_mixed_dry/04 Magistrates/vox_lead.wav](https://zenodo.org/api/records/19683001/files/stems_mixed_dry.zip/content) | `6e626854a04d7cc09f9241aacbbea815867dfed6fb313c1271b61b9a6898e2dd` |
+| eve | [stems_mixed_dry/08 An Evening To Myself/vox_lead.wav](https://zenodo.org/api/records/19683001/files/stems_mixed_dry.zip/content) | `fef250b4ecdef8ae47f7e5c346f8021e9ac44ea862a94849c557497745264023` |
+| seas | [stems_mixed_dry/07 Take On The Seas/vox_lead.wav](https://zenodo.org/api/records/19683001/files/stems_mixed_dry.zip/content) | `1442a4134f551d9b22a43d64bad0b477fb8340417b93b98bb05d2dc72b9b9b4d` |
+| lead | [Raw Tracks/LeadVoc.wav](https://archive.org/download/LeadMe_201402/Raw%20Tracks/LeadVoc.wav) | `71608831bd67e97ac1b00dfdc141e39aa04b8eb40d291e8f85a65305c014f84f` |
+| stoll | [LDVoc.03_30.wav](https://archive.org/download/UnderACoveredSky/LDVoc.03_30.wav) | `687612a40e005da39a51beabd6759bbc6e60cf17a6715bc6d31fdaf922464407` |
+| wena | [02-1328310-GLM Nation-Wena Wedwa _Acapella_ feat. Charles Murdoch.mp3](https://archive.org/download/jamendo-157182/02-1328310-GLM%20Nation-Wena%20Wedwa%20_Acapella_%20feat.%20Charles%20Murdoch.mp3) | `a2402ea9747b96419c9ee8436f1d22a8ec747b55c35f297bfdea48c969577981` |
+
+Where each line was cut, in seconds:
+
+| ID | Words | From | To |
+| --- | --- | ---: | ---: |
+| corey-0 | We need a holiday | 27.05 | 29.56 |
+| corey-1 | Baby we can leave today | 269.64 | 272.9 |
+| corey-2 | Baby we can leave today | 276.62 | 280 |
+| corey-3 | Don't you wanna get away | 321.85 | 323.87 |
+| corey-4 | To find a special place | 323.93 | 325.5 |
+| corey-6 | Here comes the sun | 171.21 | 173.1 |
+| corey-7 | Pack your bags and follow me | 332.75 | 334.88 |
+| corey-8 | Hurry up | 26.25 | 27.05 |
+| corey-9 | Hurry up | 344.16 | 345.25 |
+| corey-10 | I just want to hear my music | 67.12 | 68.72 |
+| corey-11 | Taking me away | 72.33 | 73.9 |
+| corey-15 | I just can't wait to shake it up tonight | 30.45 | 33.41 |
+| corey-16 | We deserve a holiday | 340.32 | 342.1 |
+| rafa-1 | You are like nature to me | 13.3 | 16.6 |
+| rafa-2 | You are like nature to me | 28.34 | 31.6 |
+| rafa-3 | Run free, run free | 10.66 | 13.2 |
+| rafa-4 | With you I can be me | 150.46 | 154 |
+| rafa-5 | With you I can feel free | 154.32 | 157.9 |
+| rafa-6 | It's beautiful | 105.02 | 107.1 |
+| rafa-7 | It's natural | 107.19 | 109.2 |
+| rafa-8 | You are like nature to me | 102.13 | 105 |
+| rafa-9 | You and me all night | 91.86 | 94.45 |
+| rafa-10 | You are like nature, baby | 232.65 | 235.3 |
+| rafa-11 | With you I can be me | 139.04 | 142.7 |
+| rafa-12 | With you I can feel free | 271.56 | 274.75 |
+| rafa-13 | Natural | 160.95 | 163 |
+| vasas-0 | Dancing, I'm sweet on you | 84.97 | 86.86 |
+| vasas-1 | Dancing, I'm sweet on you | 98.37 | 100.36 |
+| vasas-2 | Dancing on the living room floor | 88.83 | 90.81 |
+| vasas-3 | Dancing on the living room floor | 104.31 | 106.29 |
+| vasas-4 | Dancing, I'm in love with you | 102.31 | 104.26 |
+| vasas-5 | Dancing, I'm dancing with you | 110.12 | 111.95 |
+| vasas-6 | I'm sweet on you | 83.87 | 84.92 |
+| vasas-7 | On the living room floor | 209.46 | 211.6 |
+| vasas-8 | Dance | 179.75 | 180.25 |
+| vasas-9 | I'm patiently waiting to get home to you | 72.42 | 74.22 |
+| vasas-10 | Wanna dance some more | 217.3 | 218.6 |
+| vasas-11 | Forever more | 221.34 | 222.4 |
+| fredy-0 | Your love always saves me | 78.53 | 81.9 |
+| fredy-1 | Your love always saves me | 81.95 | 85.3 |
+| fredy-2 | Your love always saves me | 92.94 | 95.95 |
+| fredy-3 | Your love always saves me | 96.27 | 99.6 |
+| fredy-5 | I won't lose my way | 90.8 | 92.9 |
+| fredy-6 | But now you should know | 89.28 | 90.78 |
+| fredy-8 | I'mma lean on you, you lean on me so good | 154.59 | 156.93 |
+| fredy-9 | So please hold on tight | 65.71 | 68.2 |
+| fredy-10 | Wherever I go | 85.52 | 87.47 |
+| fredy-11 | Wherever I lay | 87.53 | 89.26 |
+| esara-6 | Stretching to infinity | 56.99 | 59.75 |
+| esara-7 | Take my hand, let's get away | 70.39 | 73.3 |
+| esara-10 | Stretching to infinity | 83.53 | 86.4 |
+| esara-11 | Forever burning | 31.48 | 34.1 |
+| esara-13 | Get away | 45.7 | 47.25 |
+| light-2 | I'm so alive and excited | 88.99 | 92.3 |
+| light-7 | I'm not going anywhere, I'm here to stay | 66.2 | 69.41 |
+| light-9 | So let the world turn, 'cause we're in no rush | 73.45 | 77.04 |
+| light-10 | My little heart skips a beat | 92.3 | 94.81 |
+| light-11 | When you're smiling | 94.82 | 96.53 |
+| mag-6 | So show no mercy | 42.01 | 43.75 |
+| mag-7 | Don't be shy | 43.77 | 45 |
+| mag-8 | Start a new chapter | 12.93 | 15.8 |
+| eve-1 | Just want an evening to myself | 54.02 | 57.8 |
+| eve-2 | Don't wanna sleep with someone else | 83.3 | 87.32 |
+| eve-3 | Just want an evening to myself | 87.58 | 91.42 |
+| eve-5 | Just want an evening to myself | 95.83 | 99.64 |
+| eve-7 | It's not that unusual | 36.98 | 39.6 |
+| eve-8 | Don't wanna sleep with someone else | 41.5 | 45.42 |
+| seas-2 | I owe you my world, so I hope you see | 40.61 | 44 |
+| seas-8 | When I was in need | 33.58 | 35.82 |
+| seas-9 | You came to me | 35.82 | 37.36 |
+| seas-10 | When I was in need | 81.81 | 83.81 |
+| seas-11 | You came to me | 83.81 | 85.36 |
+| lead-4 | I'm set in stone | 21.39 | 24.41 |
+| lead-5 | I'm set in stone | 38.94 | 41.84 |
+| lead-6 | I've been waiting | 45.75 | 48.25 |
+| lead-7 | Set in stone | 51.4 | 54.16 |
+| lead-8 | I've been waiting | 55.11 | 57.5 |
+| lead-9 | Would you lead me | 197.8 | 200.84 |
+| lead-10 | As long as it points to you | 170.5 | 174.19 |
+| stoll-0 | Send off the birds in flight | 62.8 | 65.62 |
+| stoll-1 | Under a covered sky | 114.8 | 117.98 |
+| stoll-2 | Send off the birds in flight | 117.98 | 120.35 |
+| stoll-3 | Waiting for your command | 74.08 | 76.34 |
+| stoll-4 | Under covered skies | 76.35 | 78.12 |
+| stoll-5 | Waiting for your command | 129.35 | 131.72 |
+| stoll-7 | Fall down, fall down, fall down | 170.83 | 174.97 |
+| stoll-8 | Roll down, roll down, roll down | 176.17 | 180.29 |
+| wena-0 | Chorus, line 1 | 83.8 | 86.52 |
+| wena-2 | Chorus, line 2, middle | 89.01 | 89.82 |
+| wena-4 | Chorus, line 4 | 99.03 | 101.78 |
+| wena-6 | Chorus, line 2, start | 87.06 | 88.81 |
+| wena-7 | Chorus, line 5, start | 101.83 | 103.58 |
 
 ## Mandy Jones
 
@@ -52,7 +182,6 @@ The first frame and length are at 44.1 kHz.
 | fs_122-24 | [SHV - Fsharp minor - 122 BPM - Hold On.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_fs_122/SHV%20-%20Fsharp%20minor%20-%20122%20BPM%20-%20Hold%20On.wav) | 18081 | 53361 | `0546f501803bfddcb5e2c5a718f5759505c915d4c9f4a6a5f64c3ae10dbc9b34` |
 | fs_122-56 | [SHV - Fsharp minor - 122 BPM - To My Love 1.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_fs_122/SHV%20-%20Fsharp%20minor%20-%20122%20BPM%20-%20To%20My%20Love%201.wav) | 13671 | 63063 | `e982f2f3823dfc78481d35eaed3a216f74a50b940c90b1851e26c8b53b72f76f` |
 | fs_122-57 | [SHV - Fsharp minor - 122 BPM - To My Love 2.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_fs_122/SHV%20-%20Fsharp%20minor%20-%20122%20BPM%20-%20To%20My%20Love%202.wav) | 19845 | 59535 | `52d8ae99431958a71f9186f750c3010847fd5fb34a3be41c10642467711fa9fe` |
-| fs_122-50 | [SHV - Fsharp minor - 122 BPM - My Love.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_fs_122/SHV%20-%20Fsharp%20minor%20-%20122%20BPM%20-%20My%20Love.wav) | 24255 | 108486 | `c7e891c01d8821054732887ee3012f3bc913f51a8e63606c6adbc2637c527509` |
 | fs_122-6 | [SHV - Fsharp minor - 122 BPM - Do You Feel It.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_fs_122/SHV%20-%20Fsharp%20minor%20-%20122%20BPM%20-%20Do%20You%20Feel%20It.wav) | 18963 | 55566 | `eb3f06037faf503464b8a0368647994ba1058b8ff9c3992034632be41de660ce` |
 | fs_122-7 | [SHV - Fsharp minor - 122 BPM - Dont You Feel It.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_fs_122/SHV%20-%20Fsharp%20minor%20-%20122%20BPM%20-%20Dont%20You%20Feel%20It.wav) | 12789 | 52038 | `624fed8ad0508a25b1dcc72016cbfa7a7dd8fa5cac0352090d533c4ca7f033ab` |
 | fs_122-31 | [SHV - Fsharp minor - 122 BPM - I Can Feel It 2.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_fs_122/SHV%20-%20Fsharp%20minor%20-%20122%20BPM%20-%20I%20Can%20Feel%20It%202.wav) | 18522 | 60858 | `bf600f471301ef2f3b75978871321655732912dd7aa89d63f0c36bae3bda6a51` |
@@ -147,7 +276,6 @@ The first frame and length are at 44.1 kHz.
 | ab_124-8 | [SHV - Ab minor - 124 BPM - Come On.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_ab_124/SHV%20-%20Ab%20minor%20-%20124%20BPM%20-%20Come%20On.wav) | 8379 | 33075 | `1067fd0365085bb06aca866c3dad7601efe8a1acb5011d950febbbd845de3f16` |
 | ab_124-42 | [SHV - Ab minor - 124 BPM - Oh Yeah.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_ab_124/SHV%20-%20Ab%20minor%20-%20124%20BPM%20-%20Oh%20Yeah.wav) | 30870 | 35280 | `bef2baedfe9f7685432bfe08872c7ff5ff54cd124e1bacf2ea2fa622c1e1b019` |
 | ab_124-34 | [SHV - Ab minor - 124 BPM - My Body 1.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_ab_124/SHV%20-%20Ab%20minor%20-%20124%20BPM%20-%20My%20Body%201.wav) | 6615 | 59976 | `a21efaec8ebe794bd852e776e38f687d5c439c4d56843badab3a15975e7d1666` |
-| ab_124-44 | [SHV - Ab minor - 124 BPM - Ooh 2.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_ab_124/SHV%20-%20Ab%20minor%20-%20124%20BPM%20-%20Ooh%202.wav) | 4851 | 100548 | `8c9bab5f584feb42099a71dbc65a5b0d8721a0e4927647cd5ef1f9ce8d1b763c` |
 | e_125-4 | [SHV - E minor - 125 BPM - Come On and Set Me Free.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_125/SHV%20-%20E%20minor%20-%20125%20BPM%20-%20Come%20On%20and%20Set%20Me%20Free.wav) | 1323 | 66150 | `9480a8930b64f1187d7c98065e86786ff49d0393ccd1dd16ca676e3aff41be67` |
 | e_125-0 | [SHV - E minor - 125 BPM - All Night Long 1.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_125/SHV%20-%20E%20minor%20-%20125%20BPM%20-%20All%20Night%20Long%201.wav) | 0 | 71883 | `452fbabbe0861adfe03d8203506504fc97ac7d043b6e52f1be7aaffeff1f75e3` |
 | e_125-1 | [SHV - E minor - 125 BPM - All Night Long 2.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_125/SHV%20-%20E%20minor%20-%20125%20BPM%20-%20All%20Night%20Long%202.wav) | 0 | 81144 | `cac34abbb8596e882d206a27860a6e7b87152f0937db0563a9888bc7feb8ed5f` |
@@ -185,19 +313,8 @@ The first frame and length are at 44.1 kHz.
 | c_126-27 | [SHV - C minor - 126 BPM - Uno Dos Tres Cuatro.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_c_126/SHV%20-%20C%20minor%20-%20126%20BPM%20-%20Uno%20Dos%20Tres%20Cuatro.wav) | 0 | 84000 | `6cc93193b3bc264093f071e9fd842814979be9afc1fc8e2fbcb99b47ddca9af6` |
 | c_126-0 | [SHV - C minor - 126 BPM - 1-2-3-4.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_c_126/SHV%20-%20C%20minor%20-%20126%20BPM%20-%201-2-3-4.wav) | 0 | 84000 | `14f06bb15a7357dbb991062a95d018010cbe9bb4fc3b2a6b60ecbb4a7b015568` |
 | dm-0 | [ETV Phrase - 025 - We Drive Into The Night - 136 BPM - D minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_dm_136_phrase/ETV%20Phrase%20-%20025%20-%20We%20Drive%20Into%20The%20Night%20-%20136%20BPM%20-%20D%20minor.wav) | 0 | 130536 | `09acaf6ce68a2acd68a707ecf4d9b47660eeb88aae86670e1e02f8e06e546277` |
-| dm-1 | [ETV Phrase - 026 - So Fast So Far From Home - 136 BPM - D minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_dm_136_phrase/ETV%20Phrase%20-%20026%20-%20So%20Fast%20So%20Far%20From%20Home%20-%20136%20BPM%20-%20D%20minor.wav) | 0 | 238427 | `a365fd0afeb8d3ac0e09ae9a869c76cf24c5653a0937e1232d1654cc56d21b26` |
 | dm-2 | [ETV Phrase - 027 - Don't Look Behind - 136 BPM - D minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_dm_136_phrase/ETV%20Phrase%20-%20027%20-%20Don%27t%20Look%20Behind%20-%20136%20BPM%20-%20D%20minor.wav) | 0 | 115542 | `72a3dc48b6d487010726db9dae13a6df5d3a53d4aa18502313d60f9cc15c5c98` |
 | dm-5 | [ETV Phrase - 030 - Faster - 136 BPM - D minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_dm_136_phrase/ETV%20Phrase%20-%20030%20-%20Faster%20-%20136%20BPM%20-%20D%20minor.wav) | 0 | 54529 | `acf7620be5fa019be8e0918373b73c797e8fd634bf66e4a61a94d2a913805e80` |
-| am-0 | [ETV Phrase - 031 - Tonight - 136 BPM - A minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_am_136_phrase/ETV%20Phrase%20-%20031%20-%20Tonight%20-%20136%20BPM%20-%20A%20minor.wav) | 0 | 46305 | `cbd2a13ccd484e9fbadb00ba072bff5a5c52da87af94244761a0c236d39940e5` |
-| am-1 | [ETV Phrase - 032 - Tonight Im Yours - 136 BPM - A minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_am_136_phrase/ETV%20Phrase%20-%20032%20-%20Tonight%20Im%20Yours%20-%20136%20BPM%20-%20A%20minor.wav) | 0 | 192864 | `2076602e54e62426d3fc621167333058e821029ab36f64143b0ab48a5f2fc1cc` |
-| am-2 | [ETV Phrase - 033 - The Pulse - 136 BPM - A minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_am_136_phrase/ETV%20Phrase%20-%20033%20-%20The%20Pulse%20-%20136%20BPM%20-%20A%20minor.wav) | 0 | 64715 | `3d53484178962e8d0d7ff04de44c0c7b0ac07b0d0daf60a5fba525b0f73bd013` |
-| am-3 | [ETV Phrase - 034 - Of The City - 136 BPM - A minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_am_136_phrase/ETV%20Phrase%20-%20034%20-%20Of%20The%20City%20-%20136%20BPM%20-%20A%20minor.wav) | 0 | 73899 | `38c88ec961e7a711606e72a9edd7b5863a642b39fbac2ebe26c1bfcfc59c683a` |
-| am-4 | [ETV Phrase - 035 - Beating In Our Hearts - 136 BPM - A minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_am_136_phrase/ETV%20Phrase%20-%20035%20-%20Beating%20In%20Our%20Hearts%20-%20136%20BPM%20-%20A%20minor.wav) | 0 | 182714 | `33130c3a3f928db74e42cf7d943b2527095855a7a1d841717bbc503e06747db7` |
-| am-5 | [ETV Phrase - 036 - When You Find - 136 BPM - A minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_am_136_phrase/ETV%20Phrase%20-%20036%20-%20When%20You%20Find%20-%20136%20BPM%20-%20A%20minor.wav) | 0 | 150560 | `e8d0da9e6652dde890ce7702f9ff47b854524275f78253a86e72b83edf10754f` |
-| am-6 | [ETV Phrase - 037 - What Makes You Feel Alive - 136 BPM - A minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_am_136_phrase/ETV%20Phrase%20-%20037%20-%20What%20Makes%20You%20Feel%20Alive%20-%20136%20BPM%20-%20A%20minor.wav) | 0 | 236882 | `4b6d61cbe1390df4e30c5c5167214b9f0a7eafb3864ddce626c56a6e737ee36f` |
-| am-7 | [ETV Phrase - 038 - Youll Know - 136 BPM - A minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_am_136_phrase/ETV%20Phrase%20-%20038%20-%20Youll%20Know%20-%20136%20BPM%20-%20A%20minor.wav) | 0 | 97544 | `ffba24f8da74d928a4e73ac64fd22a163f3bc2e0416493b845a8898471c938c2` |
-| e_128-47 | [SHV - E Major - 128 BPM - You and I 2.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20You%20and%20I%202.wav) | 28224 | 127008 | `6781d3bdcf7e9a4dac3ded5b0c00258199fea9dfdf221874f6fdff52dae55f52` |
-| e_128-49 | [SHV - E Major - 128 BPM - Your Love.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Your%20Love.wav) | 44982 | 107604 | `d08ecd554db0490f06b304174a1a795e9f8939a3a8165b7fb9ff901c423566fb` |
 | e_128-39 | [SHV - E Major - 128 BPM - When Im With You.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20When%20Im%20With%20You.wav) | 49392 | 96579 | `80d3e23703fd00dcc439ce9450826892a8156de14fd271a3b6ec6044600c8b53` |
 | e_128-40 | [SHV - E Major - 128 BPM - With You 1.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20With%20You%201.wav) | 5733 | 63504 | `a364a150c96980eacd1dca46e994565fadb93a4b309c70815079d780d0d95068` |
 | e_128-28 | [SHV - E Major - 128 BPM - On the Beach.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20On%20the%20Beach.wav) | 8379 | 69678 | `7f3681c24217e9203001ff7c08aed50cba0917d9b789868d6472b46fdced61f2` |
@@ -206,14 +323,11 @@ The first frame and length are at 44.1 kHz.
 | e_128-32 | [SHV - E Major - 128 BPM - The Sun Sets.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20The%20Sun%20Sets.wav) | 26019 | 106722 | `87e0122a636a3d44de57795a977332586b42ba26cc57cd93a76e889bfd74b066` |
 | e_128-33 | [SHV - E Major - 128 BPM - The Sun is Going Down.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20The%20Sun%20is%20Going%20Down.wav) | 69237 | 130095 | `e4f4cf771373567df88c7f1d3fc9b45a0d11312165fe5813094c3bfe2f82db56` |
 | e_128-15 | [SHV - E Major - 128 BPM - Its Magic the Way I Feel.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Its%20Magic%20the%20Way%20I%20Feel.wav) | 17199 | 159642 | `13c13ee8219185c98494af0d081ebc0d342ae3c501befede5ea6b55a523b4bcf` |
-| e_128-16 | [SHV - E Major - 128 BPM - Its Real.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Its%20Real.wav) | 42777 | 128772 | `a9c903351c917b4c83b41e9d9dfd9c2ed7ebc2a179a2232a496f82c2192dc642` |
-| e_128-9 | [SHV - E Major - 128 BPM - I Feel Something.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20I%20Feel%20Something.wav) | 48510 | 155232 | `2f65a8b383f2da622768e341e44eafc03b6b9ebb34da0cebc936e90ab599b3d0` |
 | e_128-4 | [SHV - E Major - 128 BPM - Dont Walk Away From Me.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Dont%20Walk%20Away%20From%20Me.wav) | 14994 | 123039 | `3628719297b3a1844efa6a4d7ba4e5a8bc51c31ce30ac0f746ca0645887c6c0e` |
 | e_128-5 | [SHV - E Major - 128 BPM - Dont Walk Away.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Dont%20Walk%20Away.wav) | 26460 | 97461 | `9c389dff1d1b84e2bd493c04fd7c9ba1504b1b3ac6bc4f343f39a64cc9704fd8` |
 | e_128-3 | [SHV - E Major - 128 BPM - Dont Leave Me This Way.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Dont%20Leave%20Me%20This%20Way.wav) | 14994 | 97461 | `96a328371c35052dff82eb3193f165454b4176a4730668b3808edbe3d3048ef3` |
 | e_128-36 | [SHV - E Major - 128 BPM - We Cant Go On.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20We%20Cant%20Go%20On.wav) | 18963 | 131418 | `95a34dab447361afeb20d42ea2749ed2dbb89fa13059b3ff5ccca1014c455f84` |
 | e_128-38 | [SHV - E Major - 128 BPM - Weve Got to Slow it Down.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Weve%20Got%20to%20Slow%20it%20Down.wav) | 38367 | 123039 | `e3bb091ea6639e112e21de7bf26908df058593f090b5bffc01f9ba85cc6417c2` |
-| e_128-24 | [SHV - E Major - 128 BPM - No No.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20No%20No.wav) | 38367 | 166698 | `2084a85b9f4fbd048dc2ea86c227b8ce27340724911d7c124c00e1f3dcfc936f` |
 | e_128-26 | [SHV - E Major - 128 BPM - Oh Baby.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Oh%20Baby.wav) | 19845 | 55566 | `74eec8506204c3c6e4328e52c1fd8f2b565b480302462b8cbc1a57887816b48c` |
 | e_128-43 | [SHV - E Major - 128 BPM - You Cant Catch Me Now 1.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20You%20Cant%20Catch%20Me%20Now%201.wav) | 27783 | 75411 | `b92b3fc8911515a236de713673ebae774c6e4fdcb7fbbc58e9430cb03be041e1` |
 | e_128-44 | [SHV - E Major - 128 BPM - You Cant Catch Me Now 2.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20You%20Cant%20Catch%20Me%20Now%202.wav) | 27342 | 80703 | `07b5feec7de0b888511c55fe54f35067a607e2a57ff855b81db6fa1ff556d928` |
@@ -224,65 +338,15 @@ The first frame and length are at 44.1 kHz.
 | e_128-11 | [SHV - E Major - 128 BPM - Im Losing My Mind 1.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Im%20Losing%20My%20Mind%201.wav) | 26019 | 89964 | `de694bb7ad101f7d7755a319c0d1924f8939a6835abdb25cc0dbc91ea7c356c8` |
 | e_128-12 | [SHV - E Major - 128 BPM - Im Losing My Mind 2.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Im%20Losing%20My%20Mind%202.wav) | 66150 | 94815 | `eb77b36672d6e1b49dfbdf5786bc430bb662127a247d05b24ca024aacf813c90` |
 | e_128-18 | [SHV - E Major - 128 BPM - Lose My Mind.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Lose%20My%20Mind.wav) | 0 | 110250 | `a6a73edf1adc6b58e02441dcc6e427b5c79d1fa98701ebf17023519fb7ca50c1` |
-| e_128-21 | [SHV - E Major - 128 BPM - Lost My Mind With You.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Lost%20My%20Mind%20With%20You.wav) | 25578 | 173313 | `3cf2a59906bbc28933371bc17d7cadb196625d3bbeae1c0783a23508a38c40a2` |
 | e_128-37 | [SHV - E Major - 128 BPM - Were on the Top of the World.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Were%20on%20the%20Top%20of%20the%20World.wav) | 7497 | 116424 | `367e01f4ff481363b109d2215a9bbc31fe2f94542d1f310a1ce2bf327e574a28` |
 | e_128-34 | [SHV - E Major - 128 BPM - The Top of the World.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20The%20Top%20of%20the%20World.wav) | 28224 | 91287 | `d73bad1f94174c8046c88400e0104971a5e30fb03e8a5fad16e09b1e52797243` |
-| e_128-8 | [SHV - E Major - 128 BPM - I Can See.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20I%20Can%20See.wav) | 35721 | 241668 | `27de539aeb7c2322581ac3f55334036505058da732649d3481394ddd463627f6` |
 | e_128-7 | [SHV - E Major - 128 BPM - I Can See Everything.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20I%20Can%20See%20Everything.wav) | 37926 | 150381 | `819e90758cb1f05e46b7b1dca401d1c132dcdda44f781eea89a576c740d35c9d` |
 | e_128-2 | [SHV - E Major - 128 BPM - Constellations.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Constellations.wav) | 0 | 70119 | `5988c8e9f4eeaf0658eb40f002b934ecb153c350314d79dbaf4a84a9cb5c7ce9` |
-| e_128-50 | [SHV - E Major - 128 BPM - Youve Got to Make Up Your Mind.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Youve%20Got%20to%20Make%20Up%20Your%20Mind.wav) | 36603 | 187425 | `5d0f1d203e2e158e698b552bb71b047c596124affdabb127c5ae197c4ae42e7b` |
 | e_128-22 | [SHV - E Major - 128 BPM - Make Up Your Mind 1.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Make%20Up%20Your%20Mind%201.wav) | 15435 | 106281 | `7b7c95890dc1e274a09b1d44957a7f88542d945aa0879297c4e5bd526d7d2c0e` |
-| e_128-23 | [SHV - E Major - 128 BPM - Make Up Your Mind 2.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Make%20Up%20Your%20Mind%202.wav) | 13230 | 134064 | `4798f48695d253afa09ece55534d95d5825c1df5d048f6f8a519674bcc4b90fe` |
 | e_128-17 | [SHV - E Major - 128 BPM - Just Try.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Just%20Try.wav) | 47187 | 91728 | `5a6350721d14ee16338bbd24a073ff25b19ce2fbe09f20d5980bc32f7c93939a` |
 | e_128-25 | [SHV - E Major - 128 BPM - Nobody Like You.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Nobody%20Like%20You.wav) | 26460 | 100989 | `f2ad6be1fee14225c6d4c40e01aebc74d7c589c47fa7daaf40a9baee1e0f73e5` |
-| e_128-6 | [SHV - E Major - 128 BPM - Forever.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Forever.wav) | 54243 | 144648 | `6211ae2e6c3a49d90ed61883bc8939c05b5712f584fd8ae1232d0e85bc8e848f` |
-| e_128-0 | [SHV - E Major - 128 BPM - And Here We Are Together.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20And%20Here%20We%20Are%20Together.wav) | 18081 | 268128 | `3b007b4d5131cdf40ce5f7635fb4ba0dbc685acc7cdd90d2470778fca6680e47` |
-| e_128-41 | [SHV - E Major - 128 BPM - With You 2.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20With%20You%202.wav) | 16758 | 117747 | `22e8253fca01de86913b8ddb3e49fbbc9a7dbb8a03663c77149373ea025cf519` |
 | e_128-42 | [SHV - E Major - 128 BPM - With You 3.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20With%20You%203.wav) | 17199 | 56448 | `58d1772206b76ef852c6be78dfc54753af404b61ca4cfb355012a9dea81914b0` |
 | e_128-1 | [SHV - E Major - 128 BPM - Baby.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Baby.wav) | 27783 | 46305 | `f3de01736db1f82ba1fd206343fb1587d72dc205a64066650a83cf9e4bad4f05` |
 | e_128-46 | [SHV - E Major - 128 BPM - You and I 1.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20You%20and%20I%201.wav) | 27783 | 89523 | `6661b6505ba7cc91287db6fa53b269a04c8bbf39c8f49a9bab58ceb5d3edb2c5` |
-| e_128-48 | [SHV - E Major - 128 BPM - You and I 3.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20You%20and%20I%203.wav) | 28665 | 119511 | `e8dc0081f2a8c8e059e6a35e24f6580adc81f5cd496e3498348c24a784c4fc49` |
-| e_128-20 | [SHV - E Major - 128 BPM - Lose Yourself 2.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Lose%20Yourself%202.wav) | 27783 | 213003 | `6b4d2393041b6c6e6a3b676f7575265a4c8f13877b83f6c95da49f02ab58a13b` |
 | e_128-30 | [SHV - E Major - 128 BPM - Take Me Higher.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Take%20Me%20Higher.wav) | 37926 | 104958 | `cdc20f31dbc6ed5a0bd750efaa84b56dcd80ba569234b6856f81741bfb84774f` |
 | e_128-27 | [SHV - E Major - 128 BPM - Oh-Hoh.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20Oh-Hoh.wav) | 0 | 76293 | `d4a0af51dd99ae5e01a939f1a5d6f74737eb612bc1c09cb8a6b923a3b0872333` |
-| e_128-10 | [SHV - E Major - 128 BPM - I Feel.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/shv_e_128/SHV%20-%20E%20Major%20-%20128%20BPM%20-%20I%20Feel.wav) | 47187 | 186102 | `ba49fd0a77524a7dd2f1886e23e6b2ac3cdec6e52bfa0774e5ac5be2ada03419` |
-| gm-0 | [ETV Phrase - 039 - Is It Just A Dream - 136 BPM - G minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_gm_136_phrase/ETV%20Phrase%20-%20039%20-%20Is%20It%20Just%20A%20Dream%20-%20136%20BPM%20-%20G%20minor.wav) | 0 | 205768 | `8b11de1bc6aa41bab708a50468751a4b3bd7d9ae635712a5a32c25a3c8d85842` |
-| gm-2 | [ETV Phrase - 041 - Is It Real - 136 BPM - G minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_gm_136_phrase/ETV%20Phrase%20-%20041%20-%20Is%20It%20Real%20-%20136%20BPM%20-%20G%20minor.wav) | 0 | 174636 | `61c6c6fa00b5c573be68ba622bb34faf29664d4b2c9e84e506a8cbda22cda2d8` |
-| gm-4 | [ETV Phrase - 043 - Dont Wake Me 1 - 136 BPM - G minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_gm_136_phrase/ETV%20Phrase%20-%20043%20-%20Dont%20Wake%20Me%201%20-%20136%20BPM%20-%20G%20minor.wav) | 0 | 254457 | `27ab456413da91a3c9c37985a81e9f9b309462bc61f41fd135ae05b94b1d1a2f` |
-| gm-7 | [ETV Phrase - 046 - Imagination - 136 BPM - G minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_gm_136_phrase/ETV%20Phrase%20-%20046%20-%20Imagination%20-%20136%20BPM%20-%20G%20minor.wav) | 2646 | 72765 | `7b3db591ab7a381ceefd3700e6501ee8a80a4d7649ecd76cd0ed5c27ef6d388e` |
-| gm-8 | [ETV Phrase - 047 - Dream - 136 BPM - G minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_gm_136_phrase/ETV%20Phrase%20-%20047%20-%20Dream%20-%20136%20BPM%20-%20G%20minor.wav) | 882 | 62167 | `4ad8711bf8fed5204e95b341804479c92544b9ef60264be21c704c25c8a0d996` |
-| gm-3 | [ETV Phrase - 042 - I Dont Know Whats Real Anymore - 136 BPM - G minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_gm_136_phrase/ETV%20Phrase%20-%20042%20-%20I%20Dont%20Know%20Whats%20Real%20Anymore%20-%20136%20BPM%20-%20G%20minor.wav) | 0 | 269649 | `a8f6d0dbcc1c191086566360ecccdb79ddbd482763d659da646f8d425231bdac` |
-| gm-5 | [ETV Phrase - 044 - Dont Wake Me 2 - 136 BPM - G minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_gm_136_phrase/ETV%20Phrase%20-%20044%20-%20Dont%20Wake%20Me%202%20-%20136%20BPM%20-%20G%20minor.wav) | 0 | 256221 | `2ed23e33fe8e72e165adb7ad1fd60a1eb33056f9e25f7b3f1d70573eab14e210` |
-| gm-1 | [ETV Phrase - 040 - Imagination - 136 BPM - G minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_gm_136_phrase/ETV%20Phrase%20-%20040%20-%20Imagination%20-%20136%20BPM%20-%20G%20minor.wav) | 0 | 209034 | `046747b9a33d712993b70dfde008a7105d9e387f1f3eedc74f5cc8ca389ef83b` |
-| ebj-0 | [ETV Phrase - 009 - Lay Me Down - 136 BPM - Eb Major.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebj_136_phrase/ETV%20Phrase%20-%20009%20-%20Lay%20Me%20Down%20-%20136%20BPM%20-%20Eb%20Major.wav) | 0 | 132548 | `6b0a61a3e6caf0c093e2c8665f7bc0074dcc3289e6c1cc12025d16cf669cb7dc` |
-| ebj-4 | [ETV Phrase - 013 - Lay Me Down - 136 BPM - Eb Major.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebj_136_phrase/ETV%20Phrase%20-%20013%20-%20Lay%20Me%20Down%20-%20136%20BPM%20-%20Eb%20Major.wav) | 0 | 169785 | `c9e7cb060264a24f50086272e9a9713668bf9f26fa91413665da5795bb6a0e53` |
-| ebj-1 | [ETV Phrase - 010 - On The Shore - 136 BPM - Eb Major.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebj_136_phrase/ETV%20Phrase%20-%20010%20-%20On%20The%20Shore%20-%20136%20BPM%20-%20Eb%20Major.wav) | 0 | 164493 | `006f84d9a5b8c53981290e611eef6802e5a0bf72cc90cbb08b1439c99afbae2a` |
-| ebj-2 | [ETV Phrase - 011 - The Waves - 136 BPM - Eb Major.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebj_136_phrase/ETV%20Phrase%20-%20011%20-%20The%20Waves%20-%20136%20BPM%20-%20Eb%20Major.wav) | 0 | 114135 | `44081602c3de1b22287b9f4b53bb50568cd0262768c6a4a9ebf6f43f0ebf41a3` |
-| ebj-5 | [ETV Phrase - 014 - Crashing 1 - 136 BPM - Eb Major.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebj_136_phrase/ETV%20Phrase%20-%20014%20-%20Crashing%201%20-%20136%20BPM%20-%20Eb%20Major.wav) | 0 | 120720 | `e1c6906fa351b96e4eae158dcabb1a575e6627dc7fcf909276d5e064563b2595` |
-| ebj-6 | [ETV Phrase - 015 - Crashing 2 - 136 BPM - Eb Major.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebj_136_phrase/ETV%20Phrase%20-%20015%20-%20Crashing%202%20-%20136%20BPM%20-%20Eb%20Major.wav) | 0 | 140575 | `a6f6c70e99e3ae0b5ce289d84cb711491e53709691a47164fbcba4383be6150e` |
-| ebj-3 | [ETV Phrase - 012 - Crashing Over Me - 136 BPM - Eb Major.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebj_136_phrase/ETV%20Phrase%20-%20012%20-%20Crashing%20Over%20Me%20-%20136%20BPM%20-%20Eb%20Major.wav) | 0 | 285931 | `3ad822feb704d8e8aa34fe9cada9dbef67281334ad50803220d750ad42d03ac7` |
-| ebm-3 | [ETV Phrase - 004 - Am I In Your Mind - 136 BPM - Eb minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebm_136_phrase/ETV%20Phrase%20-%20004%20-%20Am%20I%20In%20Your%20Mind%20-%20136%20BPM%20-%20Eb%20minor.wav) | 0 | 206829 | `0de482f42112fb830355b60aad22a35cbbd6b2f156ffe98c8b56e3b6a2bc88f7` |
-| ebm-4 | [ETV Phrase - 005 - In Your Mind - 136 BPM - Eb minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebm_136_phrase/ETV%20Phrase%20-%20005%20-%20In%20Your%20Mind%20-%20136%20BPM%20-%20Eb%20minor.wav) | 0 | 132300 | `8e2077cbe1951ae292e1e74f26fa189dcb9209fc4558b8aed65395045b29b832` |
-| ebm-0 | [ETV Phrase - 001 - When You See Me - 136 BPM - Eb minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebm_136_phrase/ETV%20Phrase%20-%20001%20-%20When%20You%20See%20Me%20-%20136%20BPM%20-%20Eb%20minor.wav) | 0 | 183897 | `36817ce400a84364de67b09f77514c0729f9793cb33d19d8ddd252ef69514cdb` |
-| ebm-1 | [ETV Phrase - 002 - Somewhere - 136 BPM - Eb minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebm_136_phrase/ETV%20Phrase%20-%20002%20-%20Somewhere%20-%20136%20BPM%20-%20Eb%20minor.wav) | 0 | 193599 | `2efb11cdcbb2a4b7d34dbc6070532e6b6fc2e1393a7b4094564be80522a601bf` |
-| ebm-2 | [ETV Phrase - 003 - In Your Memory - 136 BPM - Eb minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebm_136_phrase/ETV%20Phrase%20-%20003%20-%20In%20Your%20Memory%20-%20136%20BPM%20-%20Eb%20minor.wav) | 0 | 184779 | `9862a302619dd5b3c5357bc61893a8ca8503fbd665f01e0bac46962348ee04fe` |
-| ebm-5 | [ETV Phrase - 006 - Memory - 136 BPM - Eb minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebm_136_phrase/ETV%20Phrase%20-%20006%20-%20Memory%20-%20136%20BPM%20-%20Eb%20minor.wav) | 0 | 183456 | `7ec9e5fc0aaa69e17b4fd90a3d029ed5fa3e6b13fbcd984d64db46a6c6a6d488` |
-| ebm-7 | [ETV Phrase - 008 - Remember - 136 BPM - Eb minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebm_136_phrase/ETV%20Phrase%20-%20008%20-%20Remember%20-%20136%20BPM%20-%20Eb%20minor.wav) | 0 | 120834 | `07d810af7621cffb6c75207db7ddda23b0582a6aca2da2a254aa682150a64a42` |
-| ebm-6 | [ETV Phrase - 007 - Do You See - 136 BPM - Eb minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_ebm_136_phrase/ETV%20Phrase%20-%20007%20-%20Do%20You%20See%20-%20136%20BPM%20-%20Eb%20minor.wav) | 0 | 250112 | `1d425704cedf2bc18245a6d5769169d27d7bc21fbeb48a3d38185ead76f30e98` |
-| em-0 | [ETV Phrase - 016 - I'm Free - 136 BPM - E minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_em_136_phrase/ETV%20Phrase%20-%20016%20-%20I%27m%20Free%20-%20136%20BPM%20-%20E%20minor.wav) | 0 | 141573 | `caa049ca435c8841d4b9c7a8273d270f0e703214a7004249772722b1981e80da` |
-| em-3 | [ETV Phrase - 019 - I'm Free 1 - 136 BPM - E minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_em_136_phrase/ETV%20Phrase%20-%20019%20-%20I%27m%20Free%201%20-%20136%20BPM%20-%20E%20minor.wav) | 0 | 196881 | `9f7840af8660c20bd79179658f251acced9f7907de5e2ae7be07368701dc3026` |
-| em-6 | [ETV Phrase - 022 - I'm Free 2 - 136 BPM - E minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_em_136_phrase/ETV%20Phrase%20-%20022%20-%20I%27m%20Free%202%20-%20136%20BPM%20-%20E%20minor.wav) | 0 | 184338 | `61ce5ca3cfab271ace98f1a2a723b7344cca3d921a343af1f03937e4bbef5573` |
-| em-7 | [ETV Phrase - 023 - I'm Free 3 - 136 BPM - E minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_em_136_phrase/ETV%20Phrase%20-%20023%20-%20I%27m%20Free%203%20-%20136%20BPM%20-%20E%20minor.wav) | 0 | 84371 | `a5bfa02d55d7494c417a9c0e7d421b8e51e925e3f3d4bdb15b992a5d3310d15e` |
-| em-1 | [ETV Phrase - 017 - Free From The Old - 136 BPM - E minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_em_136_phrase/ETV%20Phrase%20-%20017%20-%20Free%20From%20The%20Old%20-%20136%20BPM%20-%20E%20minor.wav) | 0 | 166551 | `e2fb54ce34b437a47957f1bbb3b35277eb27f9806e84d1715cd5dc9fabe8c0ef` |
-| em-2 | [ETV Phrase - 018 - Distractions 1 - 136 BPM - E minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_em_136_phrase/ETV%20Phrase%20-%20018%20-%20Distractions%201%20-%20136%20BPM%20-%20E%20minor.wav) | 0 | 118828 | `e68d70389942e186798b088820d005308c45193d7b8457da1eae5dc1de027e3c` |
-| em-4 | [ETV Phrase - 020 - I Was A Prisoner - 136 BPM - E minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_em_136_phrase/ETV%20Phrase%20-%20020%20-%20I%20Was%20A%20Prisoner%20-%20136%20BPM%20-%20E%20minor.wav) | 0 | 121291 | `502df63ae883659e8e1cf3489d1611c9724c3dccaede95cf1279589fb7100609` |
-| em-5 | [ETV Phrase - 021 - Of My Own - 136 BPM - E minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_em_136_phrase/ETV%20Phrase%20-%20021%20-%20Of%20My%20Own%20-%20136%20BPM%20-%20E%20minor.wav) | 0 | 123331 | `e9b3a0963e04f2d62ffc2fa83823169d3cebdf9f40e40ae7c7ca718c7f4b24b8` |
-| cm-0 | [ETV Phrase - 052 - Catch A Falling Star - 136 BPM - C minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_cm_136_phrase/ETV%20Phrase%20-%20052%20-%20Catch%20A%20Falling%20Star%20-%20136%20BPM%20-%20C%20minor.wav) | 0 | 180369 | `0ac9061f4f5b3755543c1d9cb1cd1cf807bb76b4619cfa60ba346441523d35e4` |
-| cm-1 | [ETV Phrase - 053 - If You Can - 136 BPM - C minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_cm_136_phrase/ETV%20Phrase%20-%20053%20-%20If%20You%20Can%20-%20136%20BPM%20-%20C%20minor.wav) | 0 | 137730 | `bf19335f7c5ff2bc4460b0d95bdf631a9ebaedc670d05abfd59c668c66772ae0` |
-| cm-2 | [ETV Phrase - 054 - Once In A Lifetime - 136 BPM - C minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_cm_136_phrase/ETV%20Phrase%20-%20054%20-%20Once%20In%20A%20Lifetime%20-%20136%20BPM%20-%20C%20minor.wav) | 0 | 176400 | `9e21c6d7bb5a3a45ef1e4f9186e71f74d0fda1eb1b0b49ef4716831edad3ad2b` |
-| cm-3 | [ETV Phrase - 055 - Its Your Chance - 136 BPM - C minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_cm_136_phrase/ETV%20Phrase%20-%20055%20-%20Its%20Your%20Chance%20-%20136%20BPM%20-%20C%20minor.wav) | 0 | 211209 | `a85e29e9fe9ef62dac447fa2d480e6b79a92fd5c5bc711a9397096a5c9b46695` |
-| cm-4 | [ETV Phrase - 056 - Stars Are Falling 1 - 136 BPM - C minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_cm_136_phrase/ETV%20Phrase%20-%20056%20-%20Stars%20Are%20Falling%201%20-%20136%20BPM%20-%20C%20minor.wav) | 0 | 168833 | `f67385875bb41ef1de96706c3fbf0e747956e8cd5a2aee365f358fdff348a720` |
-| cm-5 | [ETV Phrase - 057 - Across The Sky 1 - 136 BPM - C minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_cm_136_phrase/ETV%20Phrase%20-%20057%20-%20Across%20The%20Sky%201%20-%20136%20BPM%20-%20C%20minor.wav) | 0 | 216972 | `cb0d0f6ffc6834bd72255bd1dd984a9ae73c601de5ee7c564de82966305f4cc3` |
-| cm-6 | [ETV Phrase - 058 - Across The Sky 2 - 136 BPM - C minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_cm_136_phrase/ETV%20Phrase%20-%20058%20-%20Across%20The%20Sky%202%20-%20136%20BPM%20-%20C%20minor.wav) | 0 | 68424 | `be364bddd95888db25a5fa8db5c032e7b5c5b3671fbae8d7e76dcb1c01f1f920` |
-| cm-7 | [ETV Phrase - 059 - Stars Are Falling 2 - 136 BPM - C minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_cm_136_phrase/ETV%20Phrase%20-%20059%20-%20Stars%20Are%20Falling%202%20-%20136%20BPM%20-%20C%20minor.wav) | 0 | 134505 | `d2f1f021825d07888392981a646f4b820eb765885c34cf9e86b2c453bc269ce7` |
-| cm-8 | [ETV Phrase - 060 - Once In A Lifetime - 136 BPM - C minor.wav](https://raw.githubusercontent.com/neshanjo/strudel-producer-space-samples/a117eab0fb5d52872a158ae28dbc23544d664f0f/etv_cm_136_phrase/ETV%20Phrase%20-%20060%20-%20Once%20In%20A%20Lifetime%20-%20136%20BPM%20-%20C%20minor.wav) | 0 | 79919 | `3bb0f80a295be29bc6189f3cc46a09f27c3ca3beb7d7b735111d5fc7c51aa534` |

@@ -225,7 +225,7 @@ function nextTrack(s,plan) {
   delete to.taste;
   if(plan.taste?.[to.base]) to.taste=plan.taste[to.base];
   to.seed=(Math.imul(s.seed^0x3a4cb927,0x9e3779b1)+plan.salt)>>>0;
-  if(wholeBank(s)) to.seed=freshSeed(to,plan.sung||[],to.seed,s);
+  if(wholeBank(s)) to.seed=freshSeed({...to,stages:s.stages},plan.sung||[],to.seed,s);
   else if(s.vocal==='Studio') {
     const last=studioSet(s).id;
     for(let i=0;i<8 && studioSet(to).id===last;i++) to.seed=(Math.imul(to.seed,1664525)+1013904223)>>>0;

@@ -7,11 +7,13 @@ const validLine=line=>typeof line==='string' && line.length<=48 &&
   line.split(' ').length<=5 && line.split(' ').every(word=>Object.hasOwn(vocabulary,word));
 
 // Who sang a recording and on what terms.
+// Those under CC BY ask to be named wherever the music is published.
+const mustCredit=who=>who.licence.startsWith('CC BY');
 function voiceCredit(who) {
   const link=document.createElement('a');
   link.href=who.url;link.target='_blank';link.rel='noopener';
   link.textContent='“'+who.work+'”';
-  return [link,' · '+who.licence+'. No credit needed.'];
+  return [link,(who.by?' by '+who.by:'')+' · '+who.licence+(mustCredit(who)?'. Credit the singer if you publish the track.':'. No credit needed.')];
 }
 
 // One of the control panel's controls (panel.js): it edits the vocal
@@ -59,7 +61,9 @@ function vocalEditor(panel) {
       fill($('voice'+id));
       $('voice'+id).disabled=off;
     }
-    $('voiceLines').disabled=off;
+    singerMenu();
+    $('voiceSinger').value=ctl.singer;
+    $('voiceLines').disabled=$('voiceSinger').disabled=off;
     $('resetVoice').disabled=off || !panel.settings.voice;
     $('voiceNote').hidden=singer;
     $('voiceNote').textContent=singer?'':!enabled?'Turn Vocals on to arrange the singer.':'These arrange the recorded singer. Choose Recorded singer in Edit vocals to use them.';
@@ -80,6 +84,31 @@ function vocalEditor(panel) {
   };
   for(const button of $('voiceLayers').children) button.onclick=()=>arrange({[button.dataset.layer]:!voiceControls(panel.settings)[button.dataset.layer]});
   $('voiceLines').onchange=()=>arrange({lines:$('voiceLines').value});
+  // Another singer brings a hook of their own, so one chosen by name goes.
+  // Those who suit the style stand first.
+  let listed='';
+  function singerMenu() {
+    const {base}=panel.settings;
+    if(listed===base) return;
+    listed=base;
+    const names=[[],[]];
+    for(const set of studioSets(panel.settings)) {
+      const own=names[castFit(panel.settings,set)?0:1];
+      if(!names.flat().includes(set.singer.name)) own.push(set.singer.name);
+      else if(own===names[0] && names[1].includes(set.singer.name)) own.push(...names[1].splice(names[1].indexOf(set.singer.name),1));
+    }
+    $('voiceSinger').replaceChildren(new Option('Auto',''),...['Suit '+base,'Suit other styles'].flatMap((label,i)=>{
+      if(!names[i].length) return [];
+      const group=document.createElement('optgroup');
+      group.label=label;
+      group.append(...names[i].sort().map(name=>new Option(name)));
+      return [group];
+    }));
+  }
+  $('voiceSinger').onchange=()=>{
+    panel.settings.sessionId='';
+    arrange({singer:$('voiceSinger').value});
+  };
   // A slider shows its value beside it and fills its track up to the thumb.
   function fill(slider) {
     $(slider.id+'Value').value=slider.value+'%';
@@ -177,7 +206,12 @@ function vocalEditor(panel) {
     draft=active;
     $('voiceSource').value=enabledSource();
     picker.replaceChildren(new Option('Auto · '+studio('').title,''),
-      ...studioSets(panel.settings).sort((a,b)=>a.title<b.title?-1:1).map(item=>new Option(item.title,item.id)));
+      ...Object.entries(Object.groupBy(studioSets(panel.settings),item=>item.singer.name)).map(([name,items])=>{
+        const group=document.createElement('optgroup');
+        group.label=name;
+        group.append(...items.sort((a,b)=>a.title<b.title?-1:1).map(item=>new Option(item.title,item.id)));
+        return group;
+      }));
     picker.value=panel.settings.sessionId;
     $('timbre').value=panel.settings.timbre;
     $('delivery').value=panel.settings.delivery;

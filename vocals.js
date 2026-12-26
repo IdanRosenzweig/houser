@@ -103,7 +103,6 @@ function vocalRole(s,section,b,state,loopBars,session,bars) {
       if(!sparse && (cuts || shape&8) && b===6) return 'tag';
       return;
     case 'Response':
-      if(session?.continuation.length) return window('bridge',0,later);
       if(sparse) return;
       return window(session?'bridge':'tag',later?1:4,!!(shape&4));
     case 'Dub':
@@ -181,12 +180,6 @@ function vocalPlan(s,section,b,bar,loopBars,cue=false,state={turn:0,clock:0},bar
   if(!s.vocal || s.vocal==='Off') return [];
   const session=s.vocal==='Studio'?studioSet(s):null;
   let role=vocalRole(s,section,b,state,loopBars,session,bars);
-  // Keep the linked halves of a sung sentence in sequence with a short
-  // breath, then give its sustained ending the following two bars.
-  if(session?.continuation.length && !loopBars && section!=='Drop' && section!=='Dub') {
-    if(state.since===1 && session.bridge.includes(state.last)) role='continuation';
-    if(state.since===2 && session.continuation.includes(state.last)) role='answer';
-  }
   if(cue) role='call';
   if(!role || !cue && state.wait>0) return [];
   if(session) return studioLine(s,section,b,loopBars,cue,session,role,state);
@@ -365,11 +358,12 @@ function vocalScript(s,c,long) {
 //   journey  every return of the hook is delivered in its own way
 //   cuts     level of the cut syllables, in percent. 0 leaves them out
 //   echo     how much of the voice goes to the echo, in percent
+//   singer   the name of the only singer to choose hooks from, or none
 function voiceControls(s) {
-  const v=s?.voice||{}, level=(x,max)=>Number.isInteger(x) && x>=0 && x<=max?x:100;
+  const v=s?.voice||{}, names=Object.values(studioSets.singers??=recordingSingers()).map(who=>who.name), level=(x,max)=>Number.isInteger(x) && x>=0 && x<=max?x:100;
   return {rest:['Groove','Hook','Break','Build','Drop'].filter(part=>Array.isArray(v.rest) && v.rest.includes(part)),
     lines:v.lines==='Hook'?'Hook':'All',double:v.double!==false,harmony:v.harmony!==false,second:v.second!==false,journey:v.journey!==false,
-    cuts:level(v.cuts,150),echo:level(v.echo,200)};
+    cuts:level(v.cuts,150),echo:level(v.echo,200),singer:names.includes(v.singer)?v.singer:''};
 }
 // A long track has more than one song in it. Every second time round, the same
 // singer brings another hook in the same key, and the first one returns between.
@@ -403,8 +397,9 @@ function vocalJourney(section,before,last) {
 // singer makes herself, so that no word is cut into.
 function hookTail(id) {
   return {'e_128-15':[17.9,'I feel'],'fs_122-44':[14.2,'Ready to go'],'e_125-21':[8.4,'I\'m burning up'],'ab_124-6':[14.2,'Understand me'],
-    'e_128-20':[16.9,'Lose yourself'],'fs_122-7':[4.4,'Feel it'],'fs_122-6':[3.2,'Feel it'],'ab_124-62':[2.5,'My way'],
-    'e_128-37':[5.9,'Top of the world'],'e_128-33':[8.2,'Going down'],'f_124-15':[8.3,'Next to you'],'fs_122-82':[5.9,'What I know']}[id];
+    'fs_122-7':[4.4,'Feel it'],'fs_122-6':[3.2,'Feel it'],'ab_124-62':[2.5,'My way'],
+    'e_128-37':[5.9,'Top of the world'],'e_128-33':[8.2,'Going down'],'f_124-15':[8.3,'Next to you'],'fs_122-82':[5.9,'What I know'],
+    'vasas-0':[7,'I\'m sweet on you'],'vasas-1':[8.2,'I\'m sweet on you'],'vasas-2':[7.1,'The living room floor'],'vasas-3':[7,'The living room floor']}[id];
 }
 // One bar of the part: {events, answer}. c is what the score knows of the bar,
 // state the singer's memory. state.busy is how many sixteenths of this bar the
@@ -485,22 +480,15 @@ function vocalSong(s,c,state) {
       if(map[id].offset>=busy) return id;
       return map[hook].offset+1>=busy?hook:null;
     }
-    // The second half of a sentence follows its first half.
-    const follow=set.continuation.length && !set.then[state.last] && set.bridge.includes(state.last)?set.continuation[0]:set.then[state.last];
-    const after=id=>script[next]==='H' || !set.then[id]?room:room+map[set.then[id]].offset-5;
-    if(follow && state.clock-state.heard[state.last]<3 && map[follow].offset+1.5>=busy && reach(follow)<=after(follow)) return follow;
     const pool=letter==='R'?set.answer:letter==='T'?set.tag:set.verse;
     let best=null, high=-Infinity;
-    const ends=new Set(Object.values(set.then));
     for(const [i,id] of (letter==='V'?pool:[...pool,...set.tag]).entries()) {
       const clip=map[id];
-      if(clip.offset<busy || reach(id)>after(id) || clip.words===state.words || clip.words===H.words) continue;
+      if(clip.offset<busy || reach(id)>room || clip.words===state.words || clip.words===H.words) continue;
       const rest=Math.min(96,state.clock-(state.heard?.[id]??-99));
       // A verse waits until the singer has been through most of the others.
       if(letter==='V' && rest<Math.min(32,2*pool.length)) continue;
       let fit=0;
-      if(letter==='V' && ends.has(id) && Object.keys(set.then).some(head=>set.then[head]===id && pool.includes(head))) continue;
-      if(set.then[id] && (next<0 || script[next]==='H')) fit=-.9;
       if(clip.pitch!==null) {
         const chord=c.bars[(b+Math.floor((clip.offset+.65*clip.steps)/16))%c.bars.length];
         const d=chord.notes.map(n=>(n-clip.pitch-set.shift+36)%12);
@@ -537,7 +525,9 @@ function vocalSong(s,c,state) {
     if(id) {
       const main=id===hook || set.call.includes(id), full=peak || c.section==='Hook';
       const after=script[c.b+1], open=!after || '.a'.includes(after);
-      const tail=way?.tail && letter==='H' && script.indexOf('H')<c.b && hookTail(id);
+      // Only words this track has already sung whole.
+      const known=Object.keys(state.heard||{}).some(old=>map[old]?.words===map[id].words);
+      const tail=way?.tail && known && letter==='H' && script.indexOf('H')<c.b && hookTail(id);
       sing(id,(main?.45:.42)*(c.section==='Groove'?.92:1),quiet?.8:open?.62:.4,Math.max(map[id].offset,Math.min(busy,map[id].offset+1)),
         {...(full && main?{double:true}:null),...(main && set.harmonize?{lead:true}:null),...(c.opening && c.b<4?{thin:true}:null),...(tail?{tail}:null)});
     }
