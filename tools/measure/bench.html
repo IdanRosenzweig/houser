@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Houser engine cost on this device</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+  table { border-collapse: collapse; margin: 1rem 0; }
+  td, th { padding: .3rem .8rem; text-align: right; border-bottom: 1px solid #8884; }
+  td:first-child, th:first-child { text-align: left; }
+</style>
+</head>
+<body>
+<h1>Engine cost on this device</h1>
+<p>Renders 16 bars of each preset on this page's main thread and reports the time per 128-frame block against the 2.67 ms available at 48 kHz. The audio thread cannot time itself in current browsers, so this stands in for it. Serve the repository folder and open this page on the device: <code>python3 -m http.server 8000 --bind 0.0.0.0</code>, then <code>http://&lt;this computer&gt;:8000/tools/measure/bench.html</code>.</p>
+<p id="status">Loading the sound bank…</p>
+<table id="result" hidden><thead><tr><th>Preset</th><th>ms per block</th><th>% of budget</th><th>Peak voices</th></tr></thead><tbody></tbody></table>
+<script src="../../src/music/presets.js"></script>
+<script src="../../src/modes/dj.js"></script>
+<script src="../../src/sounds/recordings.js"></script>
+<script src="../../src/sounds/singers.js"></script>
+<script src="../../src/sounds/instruments.js"></script>
+<script src="../../src/vocals/studio.js"></script>
+<script src="../../src/vocals/vocals.js"></script>
+<script src="../../src/vocals/takes.js"></script>
+<script src="../../src/music/writer.js"></script>
+<script src="../../src/music/taste.js"></script>
+<script src="../../src/music/score.js"></script>
+<script src="../../src/modes/modes.js"></script>
+<script src="../../src/audio/drums.js"></script>
+<script src="../../src/audio/synth.js"></script>
+<script src="../../src/audio/engine.js"></script>
+<script src="../../src/audio/samples.js"></script>
+<script src="../../src/audio/loading.js"></script>
+<script>
+'use strict';
+
+// costs what the app plays: every upgrade stage on. ?stages=drop,master costs only those, and ?stages= none.
+const asked=new URLSearchParams(location.search).get('stages');
+const on=asked===null?stage_names:asked.split(',').filter(Boolean);
+const rate=48000, block=128, bars=16, passes=2, seed=71;
+const budget_ms=1000*block/rate;
+const status=document.getElementById('status'), body=document.querySelector('tbody');
+const pause=()=>new Promise(done=>setTimeout(done,30));
+
+// the best of two passes over one style, in milliseconds per block.
+function cost(name,bank) {
+  const config={...configuration(name),seed,stages:stages(on)}, frames=Math.round(bars*rate*240/config.bpm);
+  let best=Infinity, voices=0;
+
+  for(let pass=0;pass<passes;pass++) {
+    const engine=create_houser(rate,config,()=>{},bank), left=new Float32Array(block), right=new Float32Array(block);
+    const started=performance.now();
+
+    for(let at=0;at<frames;at+=block) {
+      engine.render(left,right);
+    }
+
+    best=Math.min(best,(performance.now()-started)/(frames/block));
+    voices=engine.stats().peak_voices;
+  }
+
+  return {best,voices};
+}
+
+function show(name,{best,voices}) {
+  const row=body.insertRow();
+
+  for(const text of [name,best.toFixed(3),(100*best/budget_ms).toFixed(1),voices]) {
+    row.insertCell().textContent=text;
+  }
+}
+
+async function measure() {
+  await pause();
+  const bank=make_bank(rate,undefined,on.includes('groove'));
+  let worst=0;
+  document.getElementById('result').hidden=false;
+
+  for(const name of Object.keys(presets)) {
+    status.textContent='Rendering '+name+'…';
+    await pause();
+    const result=cost(name,bank);
+    worst=Math.max(worst,result.best);
+    show(name,result);
+  }
+
+  status.textContent='Done. Stages on: '+(on.join(', ')||'none')+'. Slowest preset uses '+(100*worst/budget_ms).toFixed(1)+'% of the time available. Real playback needs a wide margin: aim to stay under 25%.';
+}
+
+measure();
+</script>
+</body>
+</html>

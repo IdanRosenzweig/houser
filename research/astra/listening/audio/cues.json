@@ -1,0 +1,204 @@
+[
+  {
+    "title": "Houser-Drop",
+    "seconds": 97.553,
+    "cues": [
+      {
+        "name": "Piano House",
+        "mode": "Party",
+        "seed": 138,
+        "first": 17,
+        "count": 26,
+        "mask": 511,
+        "next": "Hard Party",
+        "version": "stock",
+        "at": 0,
+        "original": -12.6,
+        "lufs": -16,
+        "dbtp": -4.5
+      },
+      {
+        "name": "Piano House",
+        "mode": "Party",
+        "seed": 138,
+        "first": 17,
+        "count": 26,
+        "mask": 511,
+        "next": "Hard Party",
+        "version": "protected_drop",
+        "at": 49.152,
+        "original": -12.6,
+        "lufs": -16,
+        "dbtp": -4.4
+      }
+    ]
+  },
+  {
+    "title": "Houser-Details",
+    "seconds": 114.997,
+    "cues": [
+      {
+        "name": "Garage",
+        "seed": 114,
+        "first": 9,
+        "count": 4,
+        "mask": 31,
+        "version": "stock",
+        "at": 0,
+        "original": -13.1,
+        "lufs": -16,
+        "dbtp": -4.1
+      },
+      {
+        "name": "Garage",
+        "seed": 114,
+        "first": 9,
+        "count": 4,
+        "mask": 31,
+        "version": "groove",
+        "at": 8.25,
+        "original": -13.1,
+        "lufs": -16,
+        "dbtp": -4.1
+      },
+      {
+        "name": "Garage",
+        "seed": 108,
+        "first": 9,
+        "count": 8,
+        "mask": 511,
+        "version": "stock",
+        "at": 17.25,
+        "original": -12.1,
+        "lufs": -16,
+        "dbtp": -5.1
+      },
+      {
+        "name": "Garage",
+        "seed": 108,
+        "first": 9,
+        "count": 8,
+        "mask": 511,
+        "version": "replies",
+        "at": 33,
+        "original": -12.2,
+        "lufs": -16,
+        "dbtp": -5
+      },
+      {
+        "name": "Garage",
+        "seed": 108,
+        "first": 9,
+        "count": 8,
+        "mask": 511,
+        "version": "vocals",
+        "at": 48.75,
+        "original": -12.1,
+        "lufs": -16,
+        "dbtp": -5.1
+      },
+      {
+        "name": "Acid House",
+        "seed": 107,
+        "first": 1,
+        "count": 8,
+        "mask": 31,
+        "version": "stock",
+        "at": 65.25,
+        "original": -11.3,
+        "lufs": -16,
+        "dbtp": -5.9
+      },
+      {
+        "name": "Acid House",
+        "seed": 107,
+        "first": 1,
+        "count": 8,
+        "mask": 31,
+        "version": "articulation",
+        "at": 81.238,
+        "original": -11.3,
+        "lufs": -16,
+        "dbtp": -5.9
+      },
+      {
+        "name": "Relaxing Party",
+        "seed": 96,
+        "first": 1,
+        "count": 4,
+        "mask": 17,
+        "version": "stock",
+        "at": 97.976,
+        "original": -14.8,
+        "lufs": -16,
+        "dbtp": -4.1
+      },
+      {
+        "name": "Relaxing Party",
+        "seed": 96,
+        "first": 1,
+        "count": 4,
+        "mask": 17,
+        "version": "soft_kick",
+        "at": 106.862,
+        "original": -14.7,
+        "lufs": -16,
+        "dbtp": -4.2
+      }
+    ]
+  },
+  {
+    "title": "Houser-Riff",
+    "seconds": 113.914,
+    "cues": [
+      {
+        "name": "Deep House",
+        "seed": 102,
+        "first": 9,
+        "count": 24,
+        "mask": 511,
+        "version": "stock",
+        "at": 0,
+        "original": -13.3,
+        "lufs": -16,
+        "dbtp": -3.8
+      },
+      {
+        "name": "Deep House",
+        "seed": 102,
+        "first": 17,
+        "count": 16,
+        "mask": 511,
+        "version": "break_only",
+        "at": 48.713,
+        "original": -14.1,
+        "lufs": -16,
+        "dbtp": -3
+      },
+      {
+        "name": "Deep House",
+        "seed": 102,
+        "first": 25,
+        "count": 8,
+        "mask": 511,
+        "version": "sparse",
+        "at": 81.689,
+        "original": -12.5,
+        "lufs": -16,
+        "dbtp": -4.7
+      },
+      {
+        "name": "Deep House",
+        "seed": 102,
+        "first": 25,
+        "count": 8,
+        "mask": 511,
+        "version": "anchor",
+        "at": 98.176,
+        "original": -12.5,
+        "lufs": -16,
+        "dbtp": -4.7
+      }
+    ]
+  }
+]

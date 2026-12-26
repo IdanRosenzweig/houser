@@ -1,12 +1,12 @@
 # Houser
 
-[Open the player](index.html) · [House music field guide](docs/README.md) · [Listening lab](docs/lab.md) · [Generator comparison](docs/comparison.md)
+[Open the player](src/index.html) · [House music field guide](docs/README.md) · [Listening lab](docs/lab.md) · [Generator comparison](docs/comparison.md)
 
-Houser generates a continuous local stereo set in the browser. Press Play to start Deep House. Everything that makes the music is on one **control panel**, and a **mode** decides who operates it. In **Manual** you do: choose any of the 12 styles under **Styles**, from Deep House to Hard Party. In **Auto** an algorithm does, mixing through a Party, Beach, Sunset or Underground set or a full Journey through all 12 styles. Houser synthesizes its instruments locally and arranges built-in vocal recordings by six singers. You can sing a line or load your own vocal and drum hits. No account, microphone, sample downloads or build step is required.
+Houser generates a continuous local stereo set in the browser. Press Play to start Deep House. Everything that makes the music is on one **control panel**, and a **mode** decides who operates it. In **Manual** you do: choose any of the 12 styles under **Styles**, from Deep House to Hard Party. In **Auto** an algorithm does, mixing through a Party, Beach, Sunset or Underground set or a full Journey through all 12 styles. Houser synthesizes its instruments locally and arranges built-in vocal recordings by ten singers. You can sing a line or load your own vocal and drum hits. No account, microphone, sample downloads or build step is required.
 
-Keep the source files beside index.html. Open it directly or run `python3 -m http.server 8000 --bind 127.0.0.1` in this directory and visit [localhost](http://localhost:8000). For longer sessions prefer localhost or HTTPS. Keep the device awake. A suspended tab may interrupt playback.
+To start it, double-click the file for your system in the [deploy](deploy) folder or run `npm start`: see [Run and deploy](#run-and-deploy). Opening [src/index.html](src/index.html) directly works too. Keep the device awake. A suspended tab may interrupt playback.
 
-For a portable copy, run `node tools/standalone.cjs`. The generated `dist/Houser.html` includes the audio bank, scripts and stylesheet. Open that file in a browser without a server. The page opens without preparing any sound. The first Play, export or vocal preview unpacks the recordings in the background ([loading.js](loading.js)), and on Play a popup shows how far it has come. Later ones start at once. The Markdown guide stays in the source project.
+For a portable copy, run `npm run build`. The generated `dist/houser.html` includes the audio bank, scripts and stylesheet. Open that file in a browser without a server. The page opens without preparing any sound. The first Play, export or vocal preview unpacks the recordings in the background ([loading.js](src/audio/loading.js)), and on Play a popup shows how far it has come. Later ones start at once. The Markdown guide stays in the source project.
 
 To reproduce the two single-style demos, choose **Piano House** in Styles. For **Hard Beach**, choose it in Styles as well. For either track, enter seed **71** in Settings and export **40 bars** at **48 kHz** with the preset mix. In **Edit vocals**, choose *Lose Your Mind* for **Piano House** or *Into the Night* for **Hard Beach**. Use **Hook** phrasing. Both run at 125 BPM. Compare how the singer answers the piano around 15 seconds and fills the breakdown at 46 seconds. Switch Vocals off to hear the same backing alone.
 
@@ -51,7 +51,7 @@ Whatever a mode does, you can do in Manual, because a mode can only send the pan
 - **Length**, under Custom, is how long you plan to stay on a track: **Open**, or one of Auto's six paces from **~30 sec** to **~180 sec**. Left open, a track takes its time and its first drop comes at bar 17 to 41, depending on the style and the seed. Told it will run about a minute, it has its drop by bar 25 and ends on it. A second, bigger drop needs about 150 seconds or more. Half a minute is a groove and its hook, with no room for a drop. It counts from a track's first bar, on Play or when a style is mixed in, and exports follow it. While Auto runs, the control shows Auto's pace, which is the same setting.
 - While Auto or the AI runs, the panel shows who is at the controls and its faders, sliders and style follow each change. Touch any control and you are back in Manual.
 
-In the code the panel is the [score](score.js) and the [engine](engine.js) around it, reached through one `control()` function. The modes are in [modes.js](modes.js). Auto runs beside the engine, so it changes track on the bar line, keeps going while the page sleeps and works the same in an exported file. The AI mode sits in the same seat: the page asks the model ([ai.js](ai.js)) and sends its tracks to the mode, which plays them the way Auto plays its own. The engine contains no set planning: `createEngine` is the panel alone and `createHouser` seats the modes at it. The page is organised the same way. [panel.js](panel.js) is the panel's controls and the parameters they set, [mode-view.js](mode-view.js) is the Mode selector and Auto's queue, and [player.js](player.js) is the deck, the audio session, recording and export. The mode on the page can read the panel's parameters and move the panel to new ones, and is told when a person touches a control; it has no other way in. A test replays every command Auto sent to a panel with no mode at it and gets the same music note for note.
+In the code the panel is the [score](src/music/score.js) and the [engine](src/audio/engine.js) around it, reached through one `control()` function. The modes are in [modes.js](src/modes/modes.js). Auto runs beside the engine, so it changes track on the bar line, keeps going while the page sleeps and works the same in an exported file. The AI mode sits in the same seat: the page asks the model ([ai.js](src/modes/ai.js)) and sends its tracks to the mode, which plays them the way Auto plays its own. The engine contains no set planning: `create_engine` is the panel alone and `create_houser` seats the modes at it. The page is organised the same way. [panel.js](src/ui/panel.js) is the panel's controls and the parameters they set, [mode_view.js](src/ui/mode_view.js) is the Mode selector and Auto's queue, and [player.js](src/ui/player.js) is the deck, the audio session, recording and export. The mode on the page can read the panel's parameters and move the panel to new ones, and is told when a person touches a control; it has no other way in. A test replays every command Auto sent to a panel with no mode at it and gets the same music note for note.
 
 ## Drops and Auto DJ
 
@@ -88,7 +88,7 @@ With Auto on, choose one of nine sets and a pace of **~30**, **~60**, **~90**, *
 | Underground | 124–130 | Rolling bass, dub echoes and short sung lines |
 | Party | 128–134 | Hard kicks, stronger pumping, rising energy and big drops |
 
-A set is three things: which styles it visits (five or six of the 12, or all of them in Journey), a tempo range narrow enough to mix inside, and a shared sound laid over each style (the kit, the form, how often the singer comes in, and a few sliders). All of it is panel settings, so any set's version of a style can be dialled in by hand. The sets are defined in [dj.js](dj.js), and the page shows the description of the one you chose beside the Mode selector.
+A set is three things: which styles it visits (five or six of the 12, or all of them in Journey), a tempo range narrow enough to mix inside, and a shared sound laid over each style (the kit, the form, how often the singer comes in, and a few sliders). All of it is panel settings, so any set's version of a style can be dialled in by hand. The sets are defined in [dj.js](src/modes/dj.js), and the page shows the description of the one you chose beside the Mode selector.
 
 Changing mode starts a new queue. If the current style fits, the DJ plays its version for that mode. Otherwise it chooses a compatible opening track. Live changes take effect on the next bar. To hear the same style two ways, start on Piano House and switch between Party and Beach. Listen to the bass rhythm, the drum attack and how often the singer enters. Timed WAV exports follow the selected mode and queue.
 
@@ -144,6 +144,17 @@ The **Vocals** panel sits between Auto DJ and the presets. Using any vocal contr
 
 To hear a whole arrangement, choose **Piano House**, set seed **21** in Settings and export **64 bars**. The keys and the singer open it, the full beat arrives at bar 9, the breakdown starts at bar 17 and the drop lands at bar 25. Every style is built in [its own way](docs/arrangement.md#how-each-style-is-built).
 
+## Run and deploy
+
+| Where | How |
+| --- | --- |
+| **Mac** | Double-click [start_mac.command](deploy/start_mac.command) |
+| **Windows** | Double-click [start_windows.cmd](deploy/start_windows.cmd) |
+| **Linux** | Run `sh deploy/start_linux.sh` |
+| **Online** | Run `npm run build` and upload `dist/site` |
+
+Everything for this is in the [deploy](deploy) folder. [Its guide](deploy/README.md) covers each system, sharing on a network, Cloudflare Pages, Render and containers.
+
 ## Jam
 
 A jam is one set played by up to eight Housers together. Everyone hears the same music at the same time, and anyone can operate it. The box is beside the player, or under it on screens up to 1080 px wide.
@@ -159,10 +170,10 @@ A jam is one set played by up to eight Housers together. Everyone hears the same
 **By room code.** Run this and have everyone open the address it prints:
 
 ```bash
-node tools/jam-server.cjs
+npm run share
 ```
 
-The host then gets a six-letter code and the others type it. The server hands out the page and passes invites between browsers, and it listens on every network interface of the machine. Give it a port and an address to change that, as in `node tools/jam-server.cjs 8080 127.0.0.1`. It needs no packages. To use it over the internet, put it behind HTTPS.
+The host then gets a six-letter code and the others type it. The server hands out the page and passes invites between browsers, and it listens on every network interface of the machine. Give it a port and an address to change that, as in `node tools/jam-server.cjs 8080 127.0.0.1`. It needs no packages. To use it over the internet, [deploy the server](deploy/README.md#online-with-room-codes).
 
 ### Playing together
 
@@ -181,7 +192,7 @@ Panel commands, names and timing go directly between the browsers, encrypted by 
 
 A track follows entirely from its config, its seed and the commands given to it, so two engines that get the same commands on the same steps play the same notes. The host's engine stamps every command with the step it will land on and keeps the log. Someone who joins late gets the log, and their engine plays through it silently until it is level. Guests measure the host's clock and nudge their own tempo by at most 0.4% to make up for sound cards that run at different speeds. Each beat carries a fingerprint of the music, and a guest whose fingerprint differs starts again from the log.
 
-Everyone needs the same version of Houser, and the host turns away a page that composes differently. [jam.js](jam.js) holds the rules and never touches the page or the network. [jam-view.js](jam-view.js) is the box, the dialog and the connections. Whatever arrives is rebuilt from the values Houser knows before it reaches the engine.
+Everyone needs the same version of Houser, and the host turns away a page that composes differently. [jam.js](src/modes/jam.js) holds the rules and never touches the page or the network. [jam_view.js](src/ui/jam_view.js) is the box, the dialog and the connections. Whatever arrives is rebuilt from the values Houser knows before it reaches the engine.
 
 ## Read the spectrum
 
@@ -191,7 +202,7 @@ Select **Spectrum** in the deck. It measures what you hear, after the volume sli
 - Beside it, the solid part of the left and right bars is the average and the pale part the peak. Peak, Loudness (LUFS, ITU-R BS.1770 weighting without its gate) and Punch (peak above average) cover the last three seconds. Stereo names how different the two sides are, from Mono to Very wide, or Out of phase. Strongest is the loudest frequency now and its nearest note.
 - **Minimal** keeps the bars and the left and right levels.
 
-[spectrum.js](spectrum.js) measures and draws it from the analysers in [display.js](display.js). The audio itself is untouched.
+[spectrum.js](src/ui/spectrum.js) measures and draws it from the analysers in [display.js](src/ui/display.js). The audio itself is untouched.
 
 ## Read the composition
 
@@ -203,7 +214,7 @@ Select **Composition** in the deck. Before playback, Preview shows the opening p
 - Select a track to inspect its hits or pitches below the grid. On a narrow screen scroll the note list sideways. A crossed-out track still has a written part, even when muted. Changes to the mix affect Spectrum. The score continues to show what the instruments are playing.
 - The chart reflects the phrase as planned at the latest beat. A queued change appears when the player commits it. Delay, reverb tails, releases and filter sweeps belong to the audio output, outside this note view.
 
-The [composition view](composition.js) replays a snapshot of the live score on the UI thread. It uses the original phrase, articulation state and edits at their musical positions, leaving the audio generator's random choices untouched.
+The [composition view](src/ui/composition.js) replays a snapshot of the live score on the UI thread. It uses the original phrase, articulation state and edits at their musical positions, leaving the audio generator's random choices untouched.
 
 ## Mix and perform
 
@@ -226,13 +237,34 @@ Energy affects density, articulation and automatic phrasing. Swing moves alterna
 
 Current mix respects mute and solo. For aligned parts choose each part in turn and download it before changing selections. Keep the same dialog open to retain the seed and the captured groove. Each part has its own effects and master dynamics, so their sum may differ from the full mix. Pump follows the kick pattern and fader even when the kick is muted or excluded. Set Pump or the kick fader to zero to remove that motion. Use Record for the exact performance, including live jumps and knob movements.
 
+## Where things are
+
+| Folder | What it holds |
+| --- | --- |
+| [src](src) | The app: [index.html](src/index.html) and the scripts it loads |
+| `src/music` | Styles, the writer, the score and your taste |
+| `src/vocals` | Hooks, singers and your own takes |
+| `src/audio` | The engine, synth, drums and samples |
+| `src/modes` | Manual, Auto, AI and Jam |
+| `src/ui` | The page: panels, displays and its style sheet |
+| `src/export` | WAV loops and MIDI |
+| `src/sounds` | The recorded singers and instruments, written by `tools/sounds` |
+| [config](config) | Where the folders are, and the values the server and the builds use |
+| [deploy](deploy) | Starting Houser and putting it online |
+| [tools](tools) | Measuring the music, rebuilding the recordings and older studies |
+| [tests](tests) | One folder for each part of `src`, and one for `deploy` |
+| [docs](docs) | The house music guide and the sources of every recording |
+| [research](research) | Notes and scripts behind the music |
+
+Names are in snake_case. Scripts find files through [config/paths.cjs](config/paths.cjs) and the `imports` in [package.json](package.json), so a file can move without breaking the ones that use it.
+
 ## Inside the engine
 
-[Presets](presets.js) define the musical starting points. The [writer](writer.js) gives every track a two-bar beat of its own and writes its chords, bass, stabs and riff together (see below). The [score](score.js) chooses inversions by voice movement and schedules sections in eight-bar phrases. The [Auto mode](modes.js) counts each track down and mixes into the next, and its [queue planner](dj.js) weighs tempo, energy, key and recent styles when choosing it. The [drum bank](drums.js) builds 23 original one-shots at the output rate. [Pitched voices](synth.js) layer separate body and attack spectra. [The vocal arranger](vocals.js) chooses entries, rests and replies. [Recorded singing](studio.js) follows the key and tempo independently using waveform matching and overlap-add. [The engine](engine.js) runs the sample clock, nine-channel mixer, ducking, cross-feedback echo, reverb and stereo peak control. [The player](player.js) uses an AudioWorklet when available and a main-thread callback as a fallback. The fallback is more sensitive to busy pages.
+[Presets](src/music/presets.js) define the musical starting points. The [writer](src/music/writer.js) gives every track a two-bar beat of its own and writes its chords, bass, stabs and riff together (see below). The [score](src/music/score.js) chooses inversions by voice movement and schedules sections in eight-bar phrases. The [Auto mode](src/modes/modes.js) counts each track down and mixes into the next, and its [queue planner](src/modes/dj.js) weighs tempo, energy, key and recent styles when choosing it. The [drum bank](src/audio/drums.js) builds 23 original one-shots at the output rate. [Pitched voices](src/audio/synth.js) layer separate body and attack spectra. [The vocal arranger](src/vocals/vocals.js) chooses entries, rests and replies. [Recorded singing](src/vocals/studio.js) follows the key and tempo independently using waveform matching and overlap-add. [The engine](src/audio/engine.js) runs the sample clock, nine-channel mixer, ducking, cross-feedback echo, reverb and stereo peak control. [The player](src/ui/player.js) uses an AudioWorklet when available and a main-thread callback as a fallback. The fallback is more sensitive to busy pages.
 
 ### How a track is written
 
-A style no longer has one beat and a short list of parts. From the seed, [writer.js](writer.js) makes:
+A style no longer has one beat and a short list of parts. From the seed, [writer.js](src/music/writer.js) makes:
 
 - **A beat.** Kick, clap, hats and percussion over two bars, drawn from what suits the style: a light extra kick or ghost clap in the second bar, open hats on the off-beats, percussion that falls in the holes the hats leave. Every style keeps four kicks to the bar except Garage, which can skip some.
 - **Chords for the singer.** The style's progressions are tried from each of their chords and with one chord traded for another, and scored against the notes the recorded singer holds in each bar.
@@ -240,16 +272,16 @@ A style no longer has one beat and a short list of parts. From the seed, [writer
 - **A riff for the drop.** Four bars, the first said again as the third, chosen from 48 for a clear rhythm, two to four pitches, notes that fit the chords and a difference from the groove's own riff. The bass-led drops play its rhythm. Where a note would rub against the singer, the riff takes a chord note beside it.
 - **A choice.** Sixteen whole versions of chords, bass, stabs and riff are written and scored together: room for the singer and between the parts, a tune that moves by step with a leap or two, long notes that rest on the chord. The best one plays.
 
-**Like** and **Dislike** on the deck (`L` and `Shift L`) steer that choice. [taste.js](taste.js) keeps how each groove you judged differs from what its style usually writes, in 15 traits such as busy hats, a sparse bass or a riff that moves by step, and works out which of them your votes share. The next groove and every new track are then scored with those leans too, and the drum beat follows with the next track. The voice, mix and style are not judged. Leans are part of a track's config, so a vote leaves the playing groove alone, and an export opens as the track did. Votes stay on the device, up to 200, and **Edit votes** in Settings lists them: remove one, erase those of a style, or erase them all, with an Undo until the list is closed.
+**Like** and **Dislike** on the deck (`L` and `Shift L`) steer that choice. [taste.js](src/music/taste.js) keeps how each groove you judged differs from what its style usually writes, in 15 traits such as busy hats, a sparse bass or a riff that moves by step, and works out which of them your votes share. The next groove and every new track are then scored with those leans too, and the drum beat follows with the next track. The voice, mix and style are not judged. Leans are part of a track's config, so a vote leaves the playing groove alone, and an export opens as the track did. Votes stay on the device, up to 200, and **Edit votes** in Settings lists them: remove one, erase those of a style, or erase them all, with an Undo until the list is closed.
 
 The same seed, settings and taste always give the same track. The rest of the scoring is a set of rules of thumb. The Remix arrows still bring in the style's stock lines, and Original returns to what was written.
 
-Run `node --test tests/*.cjs` with Node 20 or newer to check the audio path, score snapshots and forecasts, part changes, sample import, WAV loops, timed renders, MIDI and both color palettes without a browser. Run `node tools/render.cjs "Deep House" 21 16 example.wav` to render an example locally. Use a new filename for each take. The [listening lab](docs/lab.md) provides comparisons for assessing the music beyond peak levels and timing.
+Run `npm test` with Node 22 or newer to check the audio path, score snapshots and forecasts, part changes, sample import, WAV loops, timed renders, MIDI and both color palettes without a browser. Run `node tools/measure/render.cjs "Deep House" 21 16 example.wav` to render an example locally. Use a new filename for each take. The [listening lab](docs/lab.md) provides comparisons for assessing the music beyond peak levels and timing.
 
 
 ### Check a mix
 
-With FFmpeg available, run `node tools/measure.cjs` to measure three seeds for every preset, or `node tools/measure.cjs "Garage"` for one style. It prints integrated loudness in LUFS, true peak in dBTP, the change in RMS level when the stereo signal is averaged to mono, the largest number of concurrent voices and the count of unplayed notes. The source is the floating-point stereo master before monitor volume.
+With FFmpeg available, run `node tools/measure/measure.cjs` to measure three seeds for every preset, or `node tools/measure/measure.cjs "Garage"` for one style. It prints integrated loudness in LUFS, true peak in dBTP, the change in RMS level when the stereo signal is averaged to mono, the largest number of concurrent voices and the count of unplayed notes. The source is the floating-point stereo master before monitor volume.
 
 A 48 kHz check of the first 16 bars of all 12 presets with seeds 21, 71 and 8123 measured −13.1 to −10.7 LUFS. The highest measured true peak was −1.0 dBTP. The largest mono level change was 0.4 dB. Peak instrumental polyphony was 28 out of 64 voices, with zero dropped voices. These are observations for those 36 openings. Other seeds, transitions, live changes and devices can give different results.
 
@@ -257,7 +289,7 @@ For an audition, start with two contrasting 40-bar takes. Match their playback l
 
 ### Check a change
 
-The music upgrade in [fable_plan.md](fable_plan.md) was built in 13 parts, all accepted on 14 December 2026. The `song` part came after it. All of them are part of the engine: the app, its exports and the standalone file play every one, and there is no setting for them. A config can still mark a part false in `stages` (see [presets.js](presets.js)), which only these tools and the tests use, to measure a part on its own or to check the engine against the sound before the upgrade. In the tools every part starts off and `--stages` names the ones to render with.
+The music upgrade in [fable_plan.md](research/fable_plan.md) was built in 13 parts, all accepted on 14 December 2026. The `song` part came after it. All of them are part of the engine: the app, its exports and the standalone file play every one, and there is no setting for them. A config can still mark a part false in `stages` (see [presets.js](src/music/presets.js)), which only these tools and the tests use, to measure a part on its own or to check the engine against the sound before the upgrade. In the tools every part starts off and `--stages` names the ones to render with.
 
 | Part | What it does |
 | --- | --- |
@@ -274,7 +306,7 @@ The music upgrade in [fable_plan.md](fable_plan.md) was built in 13 parts, all a
 | `chops` | Syllables of the hook line played as a rhythm where the singer is silent |
 | `harmonies` | A third above and below the sung line at the peaks, with the vowels kept in place |
 | `vocoder` | The bar's chord speaks the answering lines |
-| `song` | A beat for every track, and chords, bass, stabs and riff written together for its singer ([writer.js](writer.js)) |
+| `song` | A beat for every track, and chords, bass, stabs and riff written together for its singer ([writer.js](src/music/writer.js)) |
 | `signature` | A riff that belongs to each groove's drop and is hinted at before it, a fuller breakdown and build, five orders of sections. Needs `drop`, `form`, `harmony` and `song` |
 | `flow` | A build that plays in full up to one beat of silence before the drop, and an entrance over eight bars for the bass, chords, lead and singer of a track that is mixed in. Needs `signature` |
 | `acoustic` | Recordings of a Steinway grand, congas, a shaker, a tambourine and claves in place of the synthetic ones, at the same loudness |
@@ -287,19 +319,19 @@ The music upgrade in [fable_plan.md](fable_plan.md) was built in 13 parts, all a
 | `journey` | The hook is sung close and nearly dry in the breakdowns, and wider and with fuller harmonies at each drop. Some hooks return once as their last words. Needs `record` |
 | `singers` | Nine more singers beside Mandy Jones and a cast for each style, who take turns from track to track |
 
-- `node tools/fingerprint.cjs` renders a fixed set of cases and compares a hash of every output sample with [tools/fingerprint.json](tools/fingerprint.json). Some cases are the engine as the app plays it and the rest are the sound before the upgrade, every part off. Run it after an engine refactor: the output must be identical. The hashes belong to one Node release. After a deliberate change in sound, record a new reference with `--write`.
-- `node tools/scorecard.cjs` measures the frozen panel (13 presets, seeds 21, 71 and 8123, 96 bars): loudness, the build and drop, spectrum, stem balance, writing habits and render cost. Add `--stages` with the parts to render with (all 18 for the engine as the app plays it) and `--against tools/scorecard-baseline.json` to see the change from the sound before the upgrade. It needs FFmpeg and takes a few minutes.
-- `node tools/panel.cjs --stages drop,master` writes blind, loudness-matched X and Y pairs of the same seeds to `dist/panel/`, with a key file to open after you have chosen.
+- `node tools/measure/fingerprint.cjs` renders a fixed set of cases and compares a hash of every output sample with [tools/measure/fingerprint.json](tools/measure/fingerprint.json). Some cases are the engine as the app plays it and the rest are the sound before the upgrade, every part off. Run it after an engine refactor: the output must be identical. The hashes belong to one Node release. After a deliberate change in sound, record a new reference with `--write`.
+- `node tools/measure/scorecard.cjs` measures the frozen panel (13 presets, seeds 21, 71 and 8123, 96 bars): loudness, the build and drop, spectrum, stem balance, writing habits and render cost. Add `--stages` with the parts to render with (all 18 for the engine as the app plays it) and `--against tools/measure/scorecard_baseline.json` to see the change from the sound before the upgrade. It needs FFmpeg and takes a few minutes.
+- `node tools/measure/panel.cjs --stages drop,master` writes blind, loudness-matched X and Y pairs of the same seeds to `dist/panel/`, with a key file to open after you have chosen.
 
-- `node tools/loudness.cjs --write` measures the gain into the output chain that brings each style to its loudness target and stores it in the table in [presets.js](presets.js). Run it after any change to what the mix sends to the chain. It measures the engine as the app plays it.
-- `node tools/reference.cjs track.mp3 --style "Party"` measures a finished track and a Houser style side by side: loudness, punch, width and tone. The file stays on your computer and nothing of it is kept.
-- `node tools/balance.cjs` measures each part of a style against its kick and prints the fader that would bring it to the target in that file. Run it after changing an instrument or a style, then run `loudness.cjs`.
-- `node tools/instruments.cjs /tmp/houser-instruments` fetches the piano and percussion recordings and rebuilds [instruments.js](instruments.js) and [their source list](docs/instruments.md). It needs curl and ffmpeg.
-- `python3 tools/recordings.py /tmp/houser-wavs` fetches the vocal recordings, cuts the lines of the nine other singers, and rebuilds [recordings.js](recordings.js) (Mandy Jones and the timing map), [singers.js](singers.js) (the others) and [the source list](docs/recordings.md). It needs curl and ffmpeg. Run `annotate.cjs` after it.
-- `node tools/annotate.cjs --write` measures every vocal clip and writes the results into [recordings.js](recordings.js): where the last word starts, the sung level, the sibilance, which notes are sung, where syllables start, and the sung pitch every 10 ms. The vocal parts of the engine read them. Run it after adding or changing a recording.
+- `node tools/measure/loudness.cjs --write` measures the gain into the output chain that brings each style to its loudness target and stores it in the table in [presets.js](src/music/presets.js). Run it after any change to what the mix sends to the chain. It measures the engine as the app plays it.
+- `node tools/measure/reference.cjs track.mp3 --style "Party"` measures a finished track and a Houser style side by side: loudness, punch, width and tone. The file stays on your computer and nothing of it is kept.
+- `node tools/measure/balance.cjs` measures each part of a style against its kick and prints the fader that would bring it to the target in that file. Run it after changing an instrument or a style, then run `loudness.cjs`.
+- `node tools/sounds/instruments.cjs downloads` fetches the piano and percussion recordings and rebuilds [instruments.js](src/sounds/instruments.js) and [their source list](docs/instruments.md). It needs curl and ffmpeg.
+- `python3 tools/sounds/recordings.py downloads` fetches the vocal recordings, cuts the lines of the nine other singers, and rebuilds [recordings.js](src/sounds/recordings.js) (Mandy Jones and the timing map), [singers.js](src/sounds/singers.js) (the others) and [the source list](docs/recordings.md). It needs curl and ffmpeg. Run `annotate.cjs` after it.
+- `node tools/sounds/annotate.cjs --write` measures every vocal clip and writes the results into [recordings.js](src/sounds/recordings.js): where the last word starts, the sung level, the sibilance, which notes are sung, where syllables start, and the sung pitch every 10 ms. The vocal parts of the engine read them. Run it after adding or changing a recording.
 
 `panel.cjs` takes `--base` to compare one part against the ones before it, for example `--base drop,master --stages drop,master,groove`. The packs in `dist/panel/` were made this way while the upgrade was built.
 
 The scorecard confirms that a change did what it meant to. Only the listen says whether the music improved.
 
-To see what the engine costs on a phone or tablet, serve this folder on your network and open [tools/bench.html](tools/bench.html) on the device. It renders every preset offline and reports the time per audio block against the time available. It costs the engine as the app plays it. Add `?stages=drop,master` to cost only those parts, or `?stages=` for the engine before the upgrade.
+To see what the engine costs on a phone or tablet, serve this folder on your network and open [tools/measure/bench.html](tools/measure/bench.html) on the device. It renders every preset offline and reports the time per audio block against the time available. It costs the engine as the app plays it. Add `?stages=drop,master` to cost only those parts, or `?stages=` for the engine before the upgrade.

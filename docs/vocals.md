@@ -1,6 +1,6 @@
 # How a few words become a house hook
 
-[Field guide](README.md) · [Try Houser](../index.html) · [Vocal controls](../README.md#write-a-vocal-hook)
+[Field guide](README.md) · [Try Houser](../src/index.html) · [Vocal controls](../README.md#write-a-vocal-hook)
 
 A listener can remember a four-bar loop in several ways. They can tap the kick, sing the tune or quote a line. With a well-placed vocal, they can also **predict the exact moment the last word will come back**. Pull the word out once. If the listener fills the gap, the arrangement is doing useful work.
 
@@ -48,7 +48,7 @@ Auto DJ starts every track with **Recorded singer**. Houser groups [291 recordin
 | Janine Stoll | Woman, high and clear, from the same band | 3 | CC BY 3.0 |
 | GLM Nation | Man, layered chorus of a South African house record. Its words are not written out, because nobody has checked them | 2 | CC BY 3.0 |
 
-A voice does not suit every style, so each style has its own **cast**, in `casting()` in [studio.js](../studio.js). The number says how often a voice is drawn when nobody chooses: 3 is at home, 1 is a visitor, and whoever is missing does not sing there unless you pick them in the Vocals box. Mandy Jones has a number of her own, because her hooks share it.
+A voice does not suit every style, so each style has its own **cast**, in `casting()` in [studio.js](../src/vocals/studio.js). The number says how often a voice is drawn when nobody chooses: 3 is at home, 1 is a visitor, and whoever is missing does not sing there unless you pick them in the Vocals box. Mandy Jones has a number of her own, because her hooks share it.
 
 | Style | Mandy Jones | At home | Often | Now and then |
 | --- | ---: | --- | --- | --- |
@@ -67,9 +67,9 @@ A voice does not suit every style, so each style has its own **cast**, in `casti
 
 The numbers weigh four things that can be measured in each recording: how fast the words come, how long the notes are held, how bright the voice is, and how far its song has to be stretched to reach the style's tempo. No voice is slowed below 77% or sped up beyond 142%. What each style asks for follows house custom: open lines for Relaxing Beach, soul for Deep House, a belted chorus for Piano House, short dry lines for Tech House. The table is a judgement made without listening, so change a number if your ear disagrees.
 
-**No line is drawn out.** A recording lasts two bars at most, and the longer it is, the faster its words have to come: 0.8 syllables a second at one bar, 1.7 at two. [The packer](../tools/recordings.py) leaves out every line that is longer or slower. Where a long line has a clear pause, its halves are used as short lines instead, such as *Wherever I go* and *Wherever I lay*.
+**No line is drawn out.** A recording lasts two bars at most, and the longer it is, the faster its words have to come: 0.8 syllables a second at one bar, 1.7 at two. [The packer](../tools/sounds/recordings.py) leaves out every line that is longer or slower. Where a long line has a clear pause, its halves are used as short lines instead, such as *Wherever I go* and *Wherever I lay*.
 
-**No line starts or stops abruptly.** The lines by the other nine singers are cut out of whole songs. Each cut sits in the nearest gap in the singing, or has a longer rounded fade where the singer runs straight on (`EDGES` in the packer). A doubled line lets its two late copies finish before it falls silent. [A test](../tests/edges.cjs) holds every recording to this.
+**No line starts or stops abruptly.** The lines by the other nine singers are cut out of whole songs. Each cut sits in the nearest gap in the singing, or has a longer rounded fade where the singer runs straight on (`EDGES` in the packer). A doubled line lets its two late copies finish before it falls silent. [A test](../tests/vocals/edges.cjs) holds every recording to this.
 
 The lines were cut where the voice pauses, and the held notes were checked against the key of their set: more than 80% belong to it for every singer. In Auto, a singer who has just been heard waits, so about half the tracks go to the nine others. Keys still come first: a hook far from the key of the playing track is not chosen for its singer.
 
@@ -81,11 +81,11 @@ The opening hook comes from an algorithm, not a fixed list per style. Each set i
 
 What changes from play to play is the seed. Unless you lock it in Settings, each Play and each change of style draws a new one. Houser remembers the last 40 hooks played on this device and gives you one that is not among them. When a style has run out, the one heard longest ago comes back first. Between two it has not used, it prefers another singer and another group of songs, because sets recorded together share their verses. Auto DJ plans its tracks by the same rule. Before this, changing style by hand kept the seed, so each style came back with the same hook all session.
 
-The chords follow the singer. Houser scores the style's progressions against the notes she holds in each bar of the hook and its replies, and some lead riffs quote the end of the hook where she stops. [writer.js](../writer.js) does both.
+The chords follow the singer. Houser scores the style's progressions against the notes she holds in each bar of the hook and its replies, and some lead riffs quote the end of the hook where she stops. [writer.js](../src/music/writer.js) does both.
 
-If you set a key by hand, the hook has to lie within two semitones of it. The [player](../studio.js) adjusts pitch and tempo independently by matching and crossfading short sections of the waveform. It preserves the singer’s timing within the beat, including pickups.
+If you set a key by hand, the hook has to lie within two semitones of it. The [player](../src/vocals/studio.js) adjusts pitch and tempo independently by matching and crossfading short sections of the waveform. It preserves the singer’s timing within the beat, including pickups.
 
-The [arranger](../vocals.js) picks one hook for the track and builds the rest from it. In a longer track, every second groove brings another hook by the same singer in the same key, where there is one, and the first hook returns after it. Lines that belong together are sung in order, such as *When I'm moving down the street* and *And I'm rocking to the beat*. Sung lines by one singer get doubles and a harmony. Spoken ones get the double only, and the group recording, which is already in harmony, gets neither. Each eight-bar phrase follows a script of one letter a bar:
+The [arranger](../src/vocals/vocals.js) picks one hook for the track and builds the rest from it. In a longer track, every second groove brings another hook by the same singer in the same key, where there is one, and the first hook returns after it. Lines that belong together are sung in order, such as *When I'm moving down the street* and *And I'm rocking to the beat*. Sung lines by one singer get doubles and a harmony. Spoken ones get the double only, and the group recording, which is already in harmony, gets neither. Each eight-bar phrase follows a script of one letter a bar:
 
 | Letter | What sounds |
 | --- | --- |
@@ -104,9 +104,9 @@ The [arranger](../vocals.js) picks one hook for the track and builds the rest fr
 | Second half of a long drop | `VVVVHaR.` or `VVR.HaVV` | `H.R.H..c` |
 | Dub | `....t...` | `....c...` |
 
-Every style has scripts of its own for some sections (`say` in [presets.js](../presets.js)), and uses the ones above for the rest. In Garage, Piano House and Party the hook is also sung alone over the silent beat before a drop, and starts again with the band. Another phrasing in **Edit vocals** goes back to that delivery's own scripts.
+Every style has scripts of its own for some sections (`say` in [presets.js](../src/music/presets.js)), and uses the ones above for the rest. In Garage, Piano House and Party the hook is also sung alone over the silent beat before a drop, and starts again with the band. Another phrasing in **Edit vocals** goes back to that delivery's own scripts.
 
-Cut syllables are an accent. The arranger used to play them in up to 45% of the bars of a style with Chops, often four or more to a bar with the same syllable twice in a row, and listeners heard a stutter. They now fall in under a tenth of the bars. [tests/cuts.cjs](../tests/cuts.cjs) holds the limits.
+Cut syllables are an accent. The arranger used to play them in up to 45% of the bars of a style with Chops, often four or more to a bar with the same syllable twice in a row, and listeners heard a stutter. They now fall in under a tenth of the bars. [tests/vocals/cuts.cjs](../tests/vocals/cuts.cjs) holds the limits.
 
 The voice rests through the build. A reversed vowel then pulls into one more line, timed backwards so that its last word lands on the drop. In every second groove with a big drop, a short line fills the gap instead and the hook opens the drop. The band stops for the last beat. The singer does not.
 
@@ -118,7 +118,7 @@ Compression, a soft drive and doubled copies keep the voice in front. While it s
 
 ### How the hook travels
 
-A hook that sounds the same at bar 9 and at bar 81 wears out. The lines and their places stay as written, and the delivery changes with how far the song has come (`vocalJourney` in [vocals.js](../vocals.js)):
+A hook that sounds the same at bar 9 and at bar 81 wears out. The lines and their places stay as written, and the delivery changes with how far the song has come (`vocal_journey` in [vocals.js](../src/vocals/vocals.js)):
 
 | Return | Delivery |
 | --- | --- |
@@ -129,7 +129,7 @@ A hook that sounds the same at bar 9 and at bar 81 wears out. The lines and thei
 | Later breakdowns | Close, with harmonies far under the voice |
 | Last build and drop | The widest double and the fullest harmonies |
 
-A track that will be left after its only drop gets the last drop's delivery there. Only 12 hooks can come back as their last words (`hookTail`): those where the singer pauses before them, so that no word is cut. The voice stays within 1 dB of its earlier level in every section measured.
+A track that will be left after its only drop gets the last drop's delivery there. Only 12 hooks can come back as their last words (`hook_tail`): those where the singer pauses before them, so that no word is cut. The voice stays within 1 dB of its earlier level in every section measured.
 
 ## The singer's controls
 
@@ -148,7 +148,7 @@ These controls reach the recorded singer's arranger. They rest while the source 
 
 ## Using your own words
 
-**My recording** accepts a microphone take or audio file with up to three seconds of voice. The [take processor](../takes.js) trims silence, removes rumble and looks for a dip before a late syllable to make a short reply. It can misjudge a word boundary. Sing at the desired tempo and key. Pitching this recording up also shortens it. There is no automatic tuning.
+**My recording** accepts a microphone take or audio file with up to three seconds of voice. The [take processor](../src/vocals/takes.js) trims silence, removes rumble and looks for a dip before a late syllable to make a short reply. It can misjudge a word boundary. Sing at the desired tempo and key. Pitching this recording up also shortens it. There is no automatic tuning.
 
 **Synth voice** keeps the original electronic singer available for one to five words from a fixed dictionary. It fits the notes to the chord and sustains each vowel between consonants. Pronunciation can be uneven. For background on pitch, resonances and frication see the [Oxford phonetics notes](https://www.phon.ox.ac.uk/synth) and [Csound’s formant reference](https://csound.com/manual/misc/formants/).
 

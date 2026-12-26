@@ -1,0 +1,506 @@
+{
+  "seeds": [
+    96,
+    159
+  ],
+  "total": {
+    "hooks": 384,
+    "clips": 1089,
+    "edges": 3041,
+    "stock": 7182,
+    "clips_with_lead": 918,
+    "clips_with_lead_over_activity": 895,
+    "gated": 2513,
+    "active30": 2198,
+    "active24": 2098,
+    "active18": 1872,
+    "outside_gate_near_rise": 33,
+    "close": 918,
+    "kept": 6264,
+    "selective_gated": 1628,
+    "replies": 5160,
+    "replies_gated": 0,
+    "replies_close": 0,
+    "expected_close_if_random": 754.5
+  },
+  "by_style": {
+    "Deep House": {
+      "hooks": 64,
+      "clips": 155,
+      "edges": 503,
+      "stock": 1202,
+      "clips_with_lead": 155,
+      "clips_with_lead_over_activity": 149,
+      "gated": 433,
+      "active30": 381,
+      "active24": 357,
+      "active18": 311,
+      "outside_gate_near_rise": 2,
+      "close": 150,
+      "kept": 1052,
+      "selective_gated": 285,
+      "replies": 886,
+      "replies_gated": 0,
+      "replies_close": 0,
+      "expected_close_if_random": 124.08
+    },
+    "Piano House": {
+      "hooks": 64,
+      "clips": 148,
+      "edges": 451,
+      "stock": 1532,
+      "clips_with_lead": 148,
+      "clips_with_lead_over_activity": 148,
+      "gated": 461,
+      "active30": 410,
+      "active24": 384,
+      "active18": 322,
+      "outside_gate_near_rise": 5,
+      "close": 177,
+      "kept": 1355,
+      "selective_gated": 289,
+      "replies": 1042,
+      "replies_gated": 0,
+      "replies_close": 0,
+      "expected_close_if_random": 147.92
+    },
+    "Afro House": {
+      "hooks": 64,
+      "clips": 140,
+      "edges": 432,
+      "stock": 1244,
+      "clips_with_lead": 140,
+      "clips_with_lead_over_activity": 137,
+      "gated": 418,
+      "active30": 351,
+      "active24": 331,
+      "active18": 307,
+      "outside_gate_near_rise": 1,
+      "close": 107,
+      "kept": 1137,
+      "selective_gated": 312,
+      "replies": 889,
+      "replies_gated": 0,
+      "replies_close": 0,
+      "expected_close_if_random": 93.18
+    },
+    "Garage": {
+      "hooks": 64,
+      "clips": 237,
+      "edges": 613,
+      "stock": 1662,
+      "clips_with_lead": 215,
+      "clips_with_lead_over_activity": 212,
+      "gated": 644,
+      "active30": 577,
+      "active24": 568,
+      "active18": 517,
+      "outside_gate_near_rise": 10,
+      "close": 292,
+      "kept": 1370,
+      "selective_gated": 362,
+      "replies": 933,
+      "replies_gated": 0,
+      "replies_close": 0,
+      "expected_close_if_random": 234.95
+    },
+    "Acid House": {
+      "hooks": 64,
+      "clips": 153,
+      "edges": 431,
+      "stock": 626,
+      "clips_with_lead": 93,
+      "clips_with_lead_over_activity": 89,
+      "gated": 199,
+      "active30": 171,
+      "active24": 161,
+      "active18": 141,
+      "outside_gate_near_rise": 4,
+      "close": 55,
+      "kept": 571,
+      "selective_gated": 148,
+      "replies": 704,
+      "replies_gated": 0,
+      "replies_close": 0,
+      "expected_close_if_random": 47.06
+    },
+    "Tech House": {
+      "hooks": 64,
+      "clips": 256,
+      "edges": 611,
+      "stock": 916,
+      "clips_with_lead": 167,
+      "clips_with_lead_over_activity": 160,
+      "gated": 358,
+      "active30": 308,
+      "active24": 297,
+      "active18": 274,
+      "outside_gate_near_rise": 11,
+      "close": 137,
+      "kept": 779,
+      "selective_gated": 232,
+      "replies": 706,
+      "replies_gated": 0,
+      "replies_close": 0,
+      "expected_close_if_random": 107.31
+    }
+  },
+  "audio": {
+    "audio_seeds": [
+      96,
+      108,
+      118,
+      159
+    ],
+    "pooled": {
+      "selective": {
+        "during_db": -2.69,
+        "rest_db": -0.03,
+        "hook_db": -0.06
+      },
+      "replies": {
+        "during_db": -37.22,
+        "rest_db": 0,
+        "hook_db": -0.07
+      }
+    },
+    "per_hook": [
+      {
+        "style": "Deep House",
+        "seed": 96,
+        "selective": {
+          "during_db": -0.48,
+          "rest_db": -0.01,
+          "hook_db": -0.02
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": 0.13,
+          "hook_db": 0.04
+        }
+      },
+      {
+        "style": "Deep House",
+        "seed": 108,
+        "selective": {
+          "during_db": -1.49,
+          "rest_db": 0,
+          "hook_db": -0.01
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": 0.39,
+          "hook_db": 0.34
+        }
+      },
+      {
+        "style": "Deep House",
+        "seed": 118,
+        "selective": {
+          "during_db": -3.97,
+          "rest_db": 0,
+          "hook_db": -0.04
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": 0.02,
+          "hook_db": -0.05
+        }
+      },
+      {
+        "style": "Deep House",
+        "seed": 159,
+        "selective": {
+          "during_db": -1.75,
+          "rest_db": 0,
+          "hook_db": -0.06
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": 0.56,
+          "hook_db": 0.38
+        }
+      },
+      {
+        "style": "Piano House",
+        "seed": 96,
+        "selective": {
+          "during_db": -4.89,
+          "rest_db": -0.01,
+          "hook_db": -0.05
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": -0.28,
+          "hook_db": -0.33
+        }
+      },
+      {
+        "style": "Piano House",
+        "seed": 108,
+        "selective": {
+          "during_db": -1.7,
+          "rest_db": 0,
+          "hook_db": -0.02
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": -0.1,
+          "hook_db": -0.16
+        }
+      },
+      {
+        "style": "Piano House",
+        "seed": 118,
+        "selective": {
+          "during_db": -7.54,
+          "rest_db": -0.04,
+          "hook_db": -0.11
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": -0.87,
+          "hook_db": -0.95
+        }
+      },
+      {
+        "style": "Piano House",
+        "seed": 159,
+        "selective": {
+          "during_db": -3.65,
+          "rest_db": 0,
+          "hook_db": -0.04
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": -0.71,
+          "hook_db": -0.78
+        }
+      },
+      {
+        "style": "Afro House",
+        "seed": 96,
+        "selective": {
+          "during_db": 0,
+          "rest_db": 0,
+          "hook_db": 0
+        },
+        "replies": {
+          "during_db": -28.12,
+          "rest_db": 0.15,
+          "hook_db": 0.09
+        }
+      },
+      {
+        "style": "Afro House",
+        "seed": 108,
+        "selective": {
+          "during_db": -3.49,
+          "rest_db": -0.01,
+          "hook_db": -0.03
+        },
+        "replies": {
+          "during_db": -44.97,
+          "rest_db": -0.13,
+          "hook_db": -0.16
+        }
+      },
+      {
+        "style": "Afro House",
+        "seed": 118,
+        "selective": {
+          "during_db": 0,
+          "rest_db": 0,
+          "hook_db": 0
+        },
+        "replies": {
+          "during_db": -28.9,
+          "rest_db": 0.36,
+          "hook_db": 0.28
+        }
+      },
+      {
+        "style": "Afro House",
+        "seed": 159,
+        "selective": {
+          "during_db": 0,
+          "rest_db": 0,
+          "hook_db": 0
+        },
+        "replies": {
+          "during_db": -29.22,
+          "rest_db": -0.37,
+          "hook_db": -0.43
+        }
+      },
+      {
+        "style": "Garage",
+        "seed": 96,
+        "selective": {
+          "during_db": -5.73,
+          "rest_db": -0.04,
+          "hook_db": -0.1
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": -0.27,
+          "hook_db": -0.35
+        }
+      },
+      {
+        "style": "Garage",
+        "seed": 108,
+        "selective": {
+          "during_db": -4.77,
+          "rest_db": -0.28,
+          "hook_db": -0.32
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": -0.38,
+          "hook_db": -0.43
+        }
+      },
+      {
+        "style": "Garage",
+        "seed": 118,
+        "selective": {
+          "during_db": -5.3,
+          "rest_db": -0.01,
+          "hook_db": -0.05
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": -0.4,
+          "hook_db": -0.45
+        }
+      },
+      {
+        "style": "Garage",
+        "seed": 159,
+        "selective": {
+          "during_db": -2.1,
+          "rest_db": 0,
+          "hook_db": -0.03
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": -0.15,
+          "hook_db": -0.24
+        }
+      },
+      {
+        "style": "Acid House",
+        "seed": 96,
+        "selective": {
+          "during_db": -0.88,
+          "rest_db": 0,
+          "hook_db": -0.04
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": 6.12,
+          "hook_db": 5.91
+        }
+      },
+      {
+        "style": "Acid House",
+        "seed": 108,
+        "selective": {
+          "during_db": 0,
+          "rest_db": 0,
+          "hook_db": 0
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": 1.67,
+          "hook_db": 1.65
+        }
+      },
+      {
+        "style": "Acid House",
+        "seed": 118,
+        "selective": {
+          "during_db": -0.95,
+          "rest_db": -0.24,
+          "hook_db": -0.25
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": 5.41,
+          "hook_db": 5.32
+        }
+      },
+      {
+        "style": "Acid House",
+        "seed": 159,
+        "selective": {
+          "during_db": -3.12,
+          "rest_db": -0.01,
+          "hook_db": -0.14
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": 4.01,
+          "hook_db": 3.75
+        }
+      },
+      {
+        "style": "Tech House",
+        "seed": 96,
+        "selective": {
+          "during_db": -3.97,
+          "rest_db": -0.01,
+          "hook_db": -0.06
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": 0.56,
+          "hook_db": 0.46
+        }
+      },
+      {
+        "style": "Tech House",
+        "seed": 108,
+        "selective": {
+          "during_db": -6.54,
+          "rest_db": -0.16,
+          "hook_db": -0.24
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": 0.44,
+          "hook_db": 0.33
+        }
+      },
+      {
+        "style": "Tech House",
+        "seed": 118,
+        "selective": {
+          "during_db": -2.85,
+          "rest_db": 0,
+          "hook_db": -0.04
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": 1.7,
+          "hook_db": 1.63
+        }
+      },
+      {
+        "style": "Tech House",
+        "seed": 159,
+        "selective": {
+          "during_db": -0.93,
+          "rest_db": -0.01,
+          "hook_db": -0.03
+        },
+        "replies": {
+          "during_db": "silent trial",
+          "rest_db": 0.77,
+          "hook_db": 0.68
+        }
+      }
+    ]
+  }
+}

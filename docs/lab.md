@@ -1,6 +1,6 @@
 # Listening lab
 
-[Field guide](README.md) · [Player](../index.html)
+[Field guide](README.md) · [Player](../src/index.html)
 
 Set a comfortable monitor level. For each exercise, choose the style first, then open Settings, enter seed **21** and apply. Choosing a new preset clears the previous seed. Start from stopped for a repeatable opening. Clear any leftover solos and mutes, and double-click Filter to turn it off. For a blind comparison, save both takes and shuffle their playback order. Match the levels in the player you use to listen to the files.
 

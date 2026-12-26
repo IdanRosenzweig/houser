@@ -1,0 +1,198 @@
+{
+  "Relaxing Beach": {
+    "29": {
+      "stock_over_threshold": 16,
+      "delay4": {
+        "n": 33,
+        "up": 1,
+        "delta160ms": [
+          -0.63,
+          -0.339,
+          0.022
+        ],
+        "delta_beat": -0.223,
+        "max_delta_peak": 0.625,
+        "loudest_peak": -1.398,
+        "max_delta_pre_limiter": 1.467,
+        "over_threshold": 25
+      }
+    },
+    "31": {
+      "stock_over_threshold": 3,
+      "delay4": {
+        "n": 16,
+        "up": 16,
+        "delta160ms": [
+          3.356,
+          3.463,
+          3.813
+        ],
+        "delta_beat": 1.214,
+        "max_delta_peak": 0.619,
+        "loudest_peak": -1.398,
+        "max_delta_pre_limiter": 0.724,
+        "over_threshold": 2
+      },
+      "phase4": {
+        "n": 16,
+        "up": 16,
+        "delta160ms": [
+          3.238,
+          3.581,
+          3.941
+        ],
+        "delta_beat": 1.257,
+        "max_delta_peak": 0.915,
+        "loudest_peak": -1.398,
+        "max_delta_pre_limiter": 1.834,
+        "over_threshold": 11
+      },
+      "phase2": {
+        "n": 16,
+        "up": 16,
+        "delta160ms": [
+          0.569,
+          0.814,
+          1.176
+        ],
+        "delta_beat": -0.115,
+        "max_delta_peak": 0.607,
+        "loudest_peak": -1.398,
+        "max_delta_pre_limiter": 0.705,
+        "over_threshold": 7
+      }
+    },
+    "33": {
+      "stock_over_threshold": 17,
+      "delay4": {
+        "n": 25,
+        "up": 0,
+        "delta160ms": [
+          -2.008,
+          -1.879,
+          -1.507
+        ],
+        "delta_beat": -1.411,
+        "max_delta_peak": 0.102,
+        "loudest_peak": -1.398,
+        "max_delta_pre_limiter": 0.102,
+        "over_threshold": 3
+      }
+    },
+    "36": {
+      "stock_over_threshold": 21,
+      "delay4": {
+        "n": 30,
+        "up": 4,
+        "delta160ms": [
+          -0.433,
+          -0.291,
+          0.621
+        ],
+        "delta_beat": -0.073,
+        "max_delta_peak": 0.199,
+        "loudest_peak": -1.398,
+        "max_delta_pre_limiter": 0.36,
+        "over_threshold": 20
+      }
+    }
+  },
+  "Relaxing Party": {
+    "29": {
+      "stock_over_threshold": 2,
+      "delay4": {
+        "n": 21,
+        "up": 0,
+        "delta160ms": [
+          -0.449,
+          -0.283,
+          -0.269
+        ],
+        "delta_beat": -0.18,
+        "max_delta_peak": 0.659,
+        "loudest_peak": -1.398,
+        "max_delta_pre_limiter": 0.867,
+        "over_threshold": 5
+      }
+    },
+    "31": {
+      "stock_over_threshold": 2,
+      "delay4": {
+        "n": 42,
+        "up": 42,
+        "delta160ms": [
+          2.242,
+          2.54,
+          2.55
+        ],
+        "delta_beat": 0.937,
+        "max_delta_peak": 0.986,
+        "loudest_peak": -1.398,
+        "max_delta_pre_limiter": 1.1,
+        "over_threshold": 6
+      },
+      "phase4": {
+        "n": 42,
+        "up": 42,
+        "delta160ms": [
+          2.251,
+          2.641,
+          2.652
+        ],
+        "delta_beat": 0.981,
+        "max_delta_peak": 1.494,
+        "loudest_peak": -1.398,
+        "max_delta_pre_limiter": 2.035,
+        "over_threshold": 10
+      },
+      "phase2": {
+        "n": 42,
+        "up": 42,
+        "delta160ms": [
+          0.448,
+          0.57,
+          0.575
+        ],
+        "delta_beat": -0.15,
+        "max_delta_peak": 0.624,
+        "loudest_peak": -1.398,
+        "max_delta_pre_limiter": 0.624,
+        "over_threshold": 3
+      }
+    },
+    "34": {
+      "stock_over_threshold": 9,
+      "delay4": {
+        "n": 12,
+        "up": 0,
+        "delta160ms": [
+          -1.266,
+          -1.098,
+          -0.715
+        ],
+        "delta_beat": -0.583,
+        "max_delta_peak": 0,
+        "loudest_peak": -1.398,
+        "max_delta_pre_limiter": -0.326,
+        "over_threshold": 1
+      }
+    },
+    "36": {
+      "stock_over_threshold": 4,
+      "delay4": {
+        "n": 34,
+        "up": 0,
+        "delta160ms": [
+          -0.557,
+          -0.328,
+          -0.19
+        ],
+        "delta_beat": -0.092,
+        "max_delta_peak": 1.069,
+        "loudest_peak": -1.398,
+        "max_delta_pre_limiter": 1.078,
+        "over_threshold": 8
+      }
+    }
+  }
+}

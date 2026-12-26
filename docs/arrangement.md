@@ -77,7 +77,7 @@ Houser matches keys as well. A song takes the key its hook was sung in, so when 
 
 ## How each style is built
 
-Houser used to arrange every style with the same few forms, so two styles could play the same parts in the same bars. Now each has a plan of its own (`plans` in [presets.js](../presets.js)): what it opens with, where it drops, which parts leave between drops and what the singer does. A seed picks one of three forms.
+Houser used to arrange every style with the same few forms, so two styles could play the same parts in the same bars. Now each has a plan of its own (`plans` in [presets.js](../src/music/presets.js)): what it opens with, where it drops, which parts leave between drops and what the singer does. A seed picks one of three forms.
 
 These are this project's choices. They follow from what each style is [made of](styles.md#what-each-style-in-houser-is-made-of). The early drops and two-bar loops of the club styles also draw on [two records mapped bar by bar](styles.md#two-records-mapped-bar-by-bar).
 
@@ -96,7 +96,7 @@ These are this project's choices. They follow from what each style is [made of](
 | Party | The hook with the whole band, or piano and singer | 25 or 33 | The hook opens the track. Lead and singer take turns in the drop |
 | Hard Party | Drums, with the bass riff close behind | 17 or 25 | Two-bar loop, drops close together, a line of voice here and there |
 
-Counted bar by bar over kick, clap, hats, bass, chords and lead, two styles now differ in 35% of their bars on average, against 21% before. Of the 66 pairs of styles, 11 had tracks that were nearly the same shape. Now none do. [tests/record.cjs](../tests/record.cjs) holds that.
+Counted bar by bar over kick, clap, hats, bass, chords and lead, two styles now differ in 35% of their bars on average, against 21% before. Of the 66 pairs of styles, 11 had tracks that were nearly the same shape. Now none do. [tests/music/record.cjs](../tests/music/record.cjs) holds that.
 
 All of them keep one silent beat before a drop. A track that Auto leaves early takes a shorter way to its drop, and no breakdown starts that has no time left for one. Choosing another **Arrangement** in Settings than the style's own brings the shared forms back.
 
@@ -112,7 +112,7 @@ A song that drops twice has to give a reason for the second time. The first drop
 | Hand drums that echo the percussion | Afro House, Acid House, Tech House, Hard Beach |
 | A busier bass, with short octaves in its rests. The acid line flips its last half bar up | Garage, Acid House, Tech House, Hard Party |
 
-`grow` in [presets.js](../presets.js) lists them, and `writeOver` in [writer.js](../writer.js) writes the new line. A short track may end before its second drop.
+`grow` in [presets.js](../src/music/presets.js) lists them, and `write_over` in [writer.js](../src/music/writer.js) writes the new line. A short track may end before its second drop.
 
 ## Follow three drops in Houser
 

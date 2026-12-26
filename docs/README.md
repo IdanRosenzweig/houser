@@ -1,6 +1,6 @@
 # House music field guide
 
-[Open Houser](../index.html) · [Player and recording manual](../README.md)
+[Open Houser](../src/index.html) · [Player and recording manual](../README.md)
 
 House is a family of dance music practices that grew out of Chicago club culture. One way in is to follow the relationship between what a DJ can repeat and what a dancer can anticipate. The kick often marks every quarter note. Other parts pull against that pulse, then fall back into place. A tiny edit to one of those parts can change the whole room. See [History](history.md) for the people, recordings and places behind this short description.
 
@@ -17,10 +17,10 @@ House is a family of dance music practices that grew out of Chicago club culture
 | Which instruments are recordings? | [Instrument sources](instruments.md) | Solo Percussion in Afro House and pick out the conga and the higher quinto. |
 | Who sings in Houser? | [Recording credits and sources](recordings.md) | Compare an original take with the same line in the mix. Listen for where the singer enters against the beat. |
 | When should the idea change? | [Arrangement](arrangement.md) | Extend the same sketch into a club version and a shorter edit. |
-| How do I build the instruments? | [Sound design](sound-design.md) | Separate the attack, body and tail of one sound and change one at a time. |
+| How do I build the instruments? | [Sound design](sound_design.md) | Separate the attack, body and tail of one sound and change one at a time. |
 | How do I know if the mix works? | [Mixing and delivery](mixing.md) | Match listening level, check mono and compare the actual exported file. |
 | How do other generators work? | [Sonura, TemPolor, INFINI LOOP and Houser](comparison.md) | Compare a generated track, a repeating recording and a live score. |
-| Where does Houser repeat itself? | [Music generation study](music-study.md) | Compare five experiments in groove, vocals, bass and drops. |
+| Where does Houser repeat itself? | [Music generation study](music_study.md) | Compare five experiments in groove, vocals, bass and drops. |
 | Can I try these ideas right now? | [Listening lab](lab.md) | Use the live generator for controlled experiments. |
 
 For a first production session, work through Groove, Harmony and Arrangement in order. They share one D Dorian sketch at 124 BPM. Use the other chapters as references.

@@ -16,20 +16,11 @@
 | The DoneFors (Janine Stoll) | Under A Covered Sky | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Internet Archive](https://archive.org/details/UnderACoveredSky) | stoll |
 | GLM Nation feat. Charles Murdoch | Wena Wedwa | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Internet Archive](https://archive.org/details/jamendo-157182) | wena |
 
-The [publisher of the Producer Space packs](https://producerspace.com/license) and Ten Letters place their recordings
-under CC0, so a track made with them needs no credit. **A track with any other singer needs one** when it is published:
-their licence, CC BY 3.0 or 4.0, asks for the name, the song, the source and the licence. Edit vocals and Export show the
-line to copy. The lines are cut out of their songs, stretched to the tempo and mixed with new music.
+The [publisher of the Producer Space packs](https://producerspace.com/license) and Ten Letters place their recordings under CC0, so a track made with them needs no credit. **A track with any other singer needs one** when it is published: their licence, CC BY 3.0 or 4.0, asks for the name, the song, the source and the licence. Edit vocals and Export show the line to copy. The lines are cut out of their songs, stretched to the tempo and mixed with new music.
 
-Lines longer than two bars, and long lines sung slowly, are not packed (`drawn_out` in the packer).
-Every cut sits in a gap in the singing or is faded (`EDGES` in the packer).
+Lines longer than two bars, and long lines sung slowly, are not packed (`drawn_out` in the packer). Every cut sits in a gap in the singing or is faded (`EDGES` in the packer).
 
-200 clips are whole takes from a pinned [mirror](https://github.com/neshanjo/strudel-producer-space-samples/tree/a117eab0fb5d52872a158ae28dbc23544d664f0f)
-of Mandy Jones's two packs. The other 91 are single lines cut from the vocal tracks of 12 songs. The hashes
-refer to the original files. [The packer](../tools/recordings.py) removes rumble and silence around the performance,
-balances levels and stores mono 16-bit PCM, packed without loss, in [recordings.js](../recordings.js) and
-[singers.js](../singers.js). Everyday playback and export are offline. To rebuild, run
-`python3 tools/recordings.py /tmp/houser-wavs`, then `node tools/annotate.cjs --write`, with curl and ffmpeg installed.
+200 clips are whole takes from a pinned [mirror](https://github.com/neshanjo/strudel-producer-space-samples/tree/a117eab0fb5d52872a158ae28dbc23544d664f0f) of Mandy Jones's two packs. The other 91 are single lines cut from the vocal tracks of 12 songs. The hashes refer to the original files. [The packer](../tools/sounds/recordings.py) removes rumble and silence around the performance, balances levels and stores mono 16-bit PCM, packed without loss, in [recordings.js](../src/sounds/recordings.js) and [singers.js](../src/sounds/singers.js). Everyday playback and export are offline. To rebuild, run `python3 tools/sounds/recordings.py downloads`, then `node tools/sounds/annotate.cjs --write`, with curl and ffmpeg installed.
 
 ## The other singers
 

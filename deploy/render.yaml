@@ -1,0 +1,10 @@
+# Render (render.com): New > Blueprint, choose this repository and give
+# deploy/render.yaml as the Blueprint Path.
+services:
+  - type: web
+    name: houser
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile
+    plan: free
+    healthCheckPath: /jam/hello
+    autoDeployTrigger: commit

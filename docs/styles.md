@@ -111,7 +111,7 @@ Within one piece, move a two-note phrase from electric piano to a breathy lead, 
 
 ## What each style in Houser is made of
 
-The mixers come from production guides to each genre, read in December 2026. Those guides agree on which parts lead and which are missing. None of them gives a part's level against the kick, so the levels below are this project's choice. [tools/balance.cjs](../tools/balance.cjs) holds them in loudness units and measures the engine against them.
+The mixers come from production guides to each genre, read in December 2026. Those guides agree on which parts lead and which are missing. None of them gives a part's level against the kick, so the levels below are this project's choice. [tools/measure/balance.cjs](../tools/measure/balance.cjs) holds them in loudness units and measures the engine against them.
 
 | Style | In front | Behind | Left out | Where it comes from |
 | --- | --- | --- | --- | --- |
@@ -132,7 +132,7 @@ Some of this is thin or disputed. The two relaxed styles and Hard Beach rest on 
 
 ### Two records mapped bar by bar
 
-Tim Sanders' *Do To Me* (2024) and *Free Your Mind* by Prospa, Cloonee and Sybil (2026) are two vocal house records at 128 BPM. [tools/reference.cjs](../tools/reference.cjs) measured both from MP3 files of 192 and 131 kbps, over the bars where the whole band plays. Nothing above about 16 kHz can be read from such files, and encoding raises peaks by about 1 dB.
+Tim Sanders' *Do To Me* (2024) and *Free Your Mind* by Prospa, Cloonee and Sybil (2026) are two vocal house records at 128 BPM. [tools/measure/reference.cjs](../tools/measure/reference.cjs) measured both from MP3 files of 192 and 131 kbps, over the bars where the whole band plays. Nothing above about 16 kHz can be read from such files, and encoding raises peaks by about 1 dB.
 
 | Measured | Free Your Mind | Do To Me |
 | --- | --- | --- |
@@ -156,7 +156,7 @@ Houser had a style built directly on this map, Vocal House, for a short time in 
 
 ## Try the comparisons in Houser
 
-The [preset definitions](../presets.js) give you starting points for a live comparison. The exercises above also use recording, vocals and instrument editing that you can explore in a separate sequencer. Use [the player](../index.html) for these shorter tests.
+The [preset definitions](../src/music/presets.js) give you starting points for a live comparison. The exercises above also use recording, vocals and instrument editing that you can explore in a separate sequencer. Use [the player](../src/index.html) for these shorter tests.
 
 | Start here | Change just one relationship | Listen for |
 | --- | --- | --- |

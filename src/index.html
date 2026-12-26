@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f2ee">
+  <script>
+    // pick the palette before the first paint, in the offline build too.
+    const system_theme=matchMedia('(prefers-color-scheme: dark)');
+    let theme_choice;
+
+    try {
+      theme_choice=localStorage.getItem('houser-theme');
+
+    } catch {
+      // a browser that keeps nothing follows the system.
+    }
+
+    function apply_theme() {
+      const dark=theme_choice?theme_choice==='dark':system_theme.matches;
+      document.documentElement.dataset.theme=dark?'dark':'light';
+      document.querySelector('meta[name=theme-color]').content=dark?'#101117':'#f3f2ee';
+    }
+
+    apply_theme();
+  </script>
+  <title>Houser · Live house generator</title>
+  <link rel="stylesheet" href="ui/style.css">
+  <script defer src="music/presets.js"></script>
+  <script defer src="modes/dj.js"></script>
+  <script defer src="sounds/recordings.js"></script>
+  <script defer src="sounds/singers.js"></script>
+  <script defer src="sounds/instruments.js"></script>
+  <script defer src="vocals/studio.js"></script>
+  <script defer src="vocals/vocals.js"></script>
+  <script defer src="vocals/takes.js"></script>
+  <script defer src="music/writer.js"></script>
+  <script defer src="music/taste.js"></script>
+  <script defer src="music/score.js"></script>
+  <script defer src="modes/modes.js"></script>
+  <script defer src="modes/ai.js"></script>
+  <script defer src="modes/jam.js"></script>
+  <script defer src="audio/drums.js"></script>
+  <script defer src="audio/synth.js"></script>
+  <script defer src="audio/engine.js"></script>
+  <script defer src="audio/samples.js"></script>
+  <script defer src="audio/loading.js"></script>
+  <script defer src="export/loop.js"></script>
+  <script defer src="export/midi.js"></script>
+  <script defer src="ui/display.js"></script>
+  <script defer src="ui/spectrum.js"></script>
+  <script defer src="ui/composition.js"></script>
+  <script defer src="ui/jam_view.js"></script>
+  <script defer src="ui/ai_view.js"></script>
+  <script defer src="ui/voice_editor.js"></script>
+  <script defer src="ui/panel.js"></script>
+  <script defer src="ui/mode_view.js"></script>
+  <script defer src="ui/player.js"></script>
+</head>
+<body>
+<div id="loading" class="opening" role="dialog" aria-modal="true" aria-labelledby="loading_title">
+  <div>
+    <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <h2 id="loading_title" role="status">Getting Houser ready</h2>
+    <p id="loading_text">Opening the page</p>
+    <progress id="loading_bar" aria-labelledby="loading_title" max="1"></progress>
+  </div>
+</div>
+<main inert>
+  <header class="line">
+    <h1><svg viewBox="0 0 40 32" class="mark" aria-hidden="true"><path d="M4 12v8m8-15v22m8-17v12m8-19v26m8-18v10"/></svg>Houser</h1>
+    <div class="right">
+      <button id="theme" aria-label="Switch theme"><i data-icon="moon"></i></button>
+      <button id="guide" aria-label="Guide"><i data-icon="book"></i><span>Guide</span></button>
+    </div>
+  </header>
+  <div class="top">
+  <section class="deck" aria-label="Live deck">
+    <div class="screen">
+      <canvas id="scene" role="img" aria-label="Audio-reactive landscape"></canvas>
+      <div class="readout">
+        <div class="status"><span id="lamp"></span><span id="status">Ready</span><span class="pipe"></span><time id="time">00:00</time></div>
+        <h2 id="title">Deep House</h2>
+        <div class="metadata">
+          <button id="tempo_button" title="Change tempo in Settings"><i data-icon="tempo"></i><span id="bpm"></span></button>
+          <span class="pipe"></span><button id="key_button" title="Change key in Settings"><i data-icon="note"></i><span id="tonality"></span></button>
+          <span class="pipe"></span><span id="lead_name"></span>
+        </div>
+      </div>
+      <div class="display_modes" role="group" aria-label="Deck view">
+        <button id="landscape" aria-pressed="true" data-view="landscape"><i data-icon="landscape"></i>Landscape</button>
+        <button id="visual" aria-pressed="false" data-view="spectrum"><i data-icon="spectrum"></i>Spectrum</button>
+        <button id="composition_tab" aria-pressed="false" data-view="composition"><i data-icon="score"></i>Composition</button>
+      </div>
+      <section id="spectrum" aria-label="Spectrum" hidden>
+        <div class="box_head">
+          <h3>Spectrum</h3>
+          <div class="detail" role="group" aria-label="Spectrum detail">
+            <button data-detail="minimal" data-box="spectrum" aria-pressed="false" title="Show the essentials">Minimal</button>
+            <button data-detail="full" data-box="spectrum" aria-pressed="true" title="Show everything">Full</button>
+          </div>
+        </div>
+        <div id="scope">
+          <div id="ranges"></div>
+          <div id="plot"></div>
+          <div id="plain_ranges" aria-hidden="true"><span>Bass</span><span>Mids</span><span>Highs</span></div>
+          <div id="fall" title="The last five seconds, newest on top"></div>
+        </div>
+        <div id="output">
+          <div id="output_bars"></div>
+          <dl id="readings">
+            <div title="The highest peak of the last three seconds"><dt>Peak</dt><dd id="read_peak">–</dd></div>
+            <div title="How loud the last three seconds sound"><dt>Loudness</dt><dd id="read_loudness">–</dd></div>
+            <div title="How far the peaks stand above the average"><dt>Punch</dt><dd id="read_punch">–</dd></div>
+            <div title="How different the left and right sides are"><dt>Stereo</dt><dd id="read_stereo">–</dd></div>
+            <div title="The loudest frequency now and the nearest note"><dt>Strongest</dt><dd id="read_strongest">–</dd></div>
+          </dl>
+        </div>
+      </section>
+      <section id="composition" aria-label="Composition" hidden>
+        <div class="box_head">
+          <h3>Composition</h3>
+          <div class="detail" role="group" aria-label="Composition detail">
+            <button data-detail="minimal" data-box="composition" aria-pressed="false" title="Show the essentials">Minimal</button>
+            <button data-detail="full" data-box="composition" aria-pressed="true" title="Show everything">Full</button>
+          </div>
+        </div>
+        <div class="phrase_line">
+          <div id="chord_map" role="group" aria-label="Inspect a bar of the current phrase"></div>
+          <button id="follow_score" aria-pressed="true" title="Follow playback"><i data-icon="follow"></i>Follow</button>
+        </div>
+        <div class="score_info">
+          <strong id="score_position"></strong>
+          <span id="score_notes"></span>
+          <span id="score_recipe"></span>
+          <span id="score_source"></span>
+        </div>
+        <div id="roll">
+          <div class="ruler"><span id="score_heading"></span><div id="subdivisions"></div></div>
+          <div id="lanes"></div>
+          <div id="mini_lanes"></div>
+          <div class="needle" aria-hidden="true" hidden></div>
+        </div>
+        <div id="event_info"></div>
+      </section>
+      <div class="timeline">
+        <div class="line"><span id="section">Groove</span><span id="message" role="status"></span><span id="bar">Bar 1 / 8</span></div>
+        <div id="progress" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="volume">
+        <button id="mute" title="Mute" aria-label="Mute"><i data-icon="speaker"></i></button>
+        <input id="volume" type="range" aria-label="Monitor volume">
+        <output id="volume_value" for="volume"></output>
+      </div>
+      <div class="transport">
+        <button id="back" title="Previous groove (B)"><i data-icon="back"></i>Back</button>
+        <button id="play" title="Play (Space)" aria-label="Play"><i data-icon="play"></i><i data-icon="stop"></i></button>
+        <button id="next" title="Next phrase (N)"><i data-icon="next"></i>Next</button>
+      </div>
+      <div class="transport">
+        <button id="like" title="Like this groove (L). New tracks lean towards what you like" aria-label="Like this groove" aria-pressed="false" disabled><i data-icon="like"></i>Like</button>
+        <button id="dislike" title="Dislike this groove (Shift+L). New tracks lean away from it" aria-label="Dislike this groove" aria-pressed="false" disabled><i data-icon="dislike"></i>Dislike</button>
+        <button id="hold" title="Hold groove (H)" aria-pressed="false"><i data-icon="repeat"></i>Hold</button>
+        <button id="hard_next" title="New groove now (Shift+N)"><i data-icon="skip"></i>Hard next</button>
+      </div>
+    </div>
+  </section>
+  <aside id="jam" class="panel" aria-labelledby="jam_heading">
+    <h2 id="jam_heading"><i data-icon="jam"></i>Jam</h2>
+    <p id="jam_about">Play one set together with other Housers. Everyone hears the same music, in sync, and anyone can operate it.</p>
+    <ol id="jam_seats" hidden aria-label="Who is in the jam"></ol>
+    <p id="jam_line" role="status"></p>
+    <div id="jam_buttons">
+      <button id="jam_start">Start a jam</button>
+      <button id="jam_join">Join a jam</button>
+      <button id="jam_leave" hidden>Leave</button>
+    </div>
+  </aside>
+  </div>
+  <section class="panel set_strip" aria-label="Mode">
+    <div id="dj_drive" role="group" aria-label="Who operates the control panel">
+      <span>Mode</span>
+      <button id="manual_dj" aria-pressed="true" title="You operate the control panel">Manual</button>
+      <button id="auto_dj" aria-pressed="false" aria-controls="dj_modes dj_queue dj_interval dj_actions" title="An algorithm operates the control panel and mixes between styles every 30 seconds to 3 minutes">Auto</button>
+      <button id="ai_dj" aria-pressed="false" aria-controls="ai_desk" title="An AI you connect operates the control panel: it decides what to play and how, and follows what you tell it">AI</button>
+    </div>
+    <div id="dj_modes" hidden role="group" aria-label="Auto style" aria-describedby="dj_about"></div>
+    <p id="dj_about" hidden></p>
+    <select id="dj_interval" hidden disabled aria-label="Time per style" title="Time per style">
+      <option value="30">~30 sec</option>
+      <option value="60">~60 sec</option>
+      <option value="90" selected>~90 sec</option>
+      <option value="120">~120 sec</option>
+      <option value="150">~150 sec</option>
+      <option value="180">~180 sec</option>
+    </select>
+    <ol id="dj_queue" hidden aria-label="Upcoming styles">
+      <li class="dj_first">
+        <label for="dj_next">Up next</label>
+        <i class="dj_icon"></i><select id="dj_next" disabled title="Choose the next style"></select>
+        <span id="dj_time" role="timer"></span>
+      </li>
+      <li><i data-icon="right"></i><i class="dj_icon"></i><span></span></li>
+      <li><i data-icon="right"></i><i class="dj_icon"></i><span></span></li>
+    </ol>
+    <div id="dj_actions" hidden>
+      <button id="dj_shuffle" disabled aria-label="Shuffle queue" title="Shuffle queue"><i data-icon="shuffle"></i></button>
+      <button id="dj_skip" disabled aria-label="Mix next style" title="Mix in the next style over four bars"><i data-icon="next"></i><span>Mix next</span></button>
+    </div>
+    <div id="ai_desk" hidden>
+      <div id="ai_head">
+        <span id="ai_status" role="status"></span>
+        <button id="ai_retry" hidden>Retry</button>
+        <button id="ai_link" title="Choose the AI and how Houser reaches it"><i data-icon="pencil"></i><span>Connect an AI</span></button>
+      </div>
+      <form id="ai_talk">
+        <textarea id="ai_brief" rows="2" maxlength="2000" aria-label="Tell the AI what to play" placeholder="Tell the AI what to play: a hard party for twenty minutes, then slow down to the beach, without many drops…"></textarea>
+        <button id="ai_send" class="primary" title="Send your brief to the AI (Enter)">Send</button>
+      </form>
+      <div id="ai_set">
+        <h3>Set list</h3>
+        <ol id="ai_queue" aria-label="What the AI is playing and what it has lined up"></ol>
+        <button id="ai_skip" disabled title="Mix in the AI's next track over four bars"><i data-icon="next"></i><span>Mix next</span></button>
+      </div>
+      <div id="ai_talk_log">
+        <h3>Log</h3>
+        <ol id="ai_log" aria-label="What you asked and what the AI did" aria-live="polite"></ol>
+      </div>
+    </div>
+  </section>
+  <section id="control_panel" aria-labelledby="panel_heading">
+  <div id="panel_head"><h2 id="panel_heading">Control panel</h2><span id="operator" role="status">You are at the controls.</span></div>
+  <section class="panel hook_strip" aria-label="Vocals">
+    <button id="voice_switch" class="switch_pill" aria-pressed="true" aria-label="Vocals"><i data-icon="mic"></i>Vocals<span></span></button>
+    <button id="hook_text" title="Edit vocal hook"></button>
+    <span id="hook_mode"></span>
+    <button id="cue_voice" title="Cue the full line on the next bar (V)" aria-label="Cue vocal hook" hidden><i data-icon="mic"></i><span>Cue hook</span></button>
+    <button id="new_hook" title="New hook" aria-label="New hook"><i data-icon="shuffle"></i></button>
+    <button id="edit_voice" aria-label="Edit vocals"><i data-icon="pencil"></i><span>Edit vocals</span></button>
+    <div id="voice_controls" role="group" aria-label="How the singer is arranged">
+      <div class="voice_group">
+        <span class="voice_label" id="voice_parts_label">Sings in</span>
+        <div class="chips" id="voice_parts" role="group" aria-labelledby="voice_parts_label">
+          <button data-part="Groove" aria-pressed="true" title="The opening, the grooves and the dub passages">Grooves</button>
+          <button data-part="Hook" aria-pressed="true" title="The hook and response sections">Hooks</button>
+          <button data-part="Break" aria-pressed="true" title="The breakdowns, where the drums drop out">Breakdowns</button>
+          <button data-part="Build" aria-pressed="true" title="The line that leads into a drop and lands its last word on it">Build-ups</button>
+          <button data-part="Drop" aria-pressed="true" title="The drops and lifts">Drops</button>
+        </div>
+      </div>
+      <label class="voice_group" title="Who sings. Auto lets the singers who suit the style take turns"><span class="voice_label">Singer</span>
+        <select id="voice_singer"><option value="">Auto</option></select>
+      </label>
+      <label class="voice_group" title="Whether the singer answers the hook with replies and verses, or sings the hook alone and leaves those bars to the band"><span class="voice_label">Lines</span>
+        <select id="voice_lines"><option value="All">Hook, replies and verses</option><option value="Hook">Hook only</option></select>
+      </label>
+      <div class="voice_group">
+        <span class="voice_label" id="voice_layers_label">Layers</span>
+        <div class="chips" id="voice_layers" role="group" aria-labelledby="voice_layers_label">
+          <button data-layer="double" aria-pressed="true" title="Double-track the hook where the track is full">Doubling</button>
+          <button data-layer="harmony" aria-pressed="true" title="Add a third above and below at the peaks and into the drop">Harmonies</button>
+          <button data-layer="second" aria-pressed="true" title="On a long track, bring in a second hook by the same singer every other time round">Second hook</button>
+          <button data-layer="journey" aria-pressed="true" title="Sing every return of the hook in its own way: close in the breakdowns, wider at each drop">Journey</button>
+        </div>
+      </div>
+      <label class="voice_group voice_slide" title="Level of the few syllables cut from the sung lines and played as an accent. At 0 there are none"><span class="voice_label">Cut syllables</span>
+        <input type="range" id="voice_cuts" min="0" max="150" step="5" value="100"><output id="voice_cuts_value">100%</output>
+      </label>
+      <label class="voice_group voice_slide" title="How much of the voice is sent to the echo"><span class="voice_label">Echo</span>
+        <input type="range" id="voice_echo" min="0" max="200" step="5" value="100"><output id="voice_echo_value">100%</output>
+      </label>
+      <button id="reset_voice" class="slim" aria-label="Reset the singer's arrangement"><i data-icon="reset"></i>Reset</button>
+      <small id="voice_note" hidden></small>
+    </div>
+  </section>
+  <section class="presets" aria-labelledby="styles">
+    <div class="style_head">
+      <h3 id="styles">Styles</h3>
+      <div id="arrive" role="group" aria-label="How a new style arrives">
+        <button id="arrive_cut" aria-pressed="true" title="A new style starts on the next bar">Cut</button>
+        <button id="arrive_mix" aria-pressed="false" title="A new style comes in under the one playing, the way Auto changes track">Mix</button>
+      </div>
+    </div>
+    <div class="preset-track" id="modes"></div>
+    <div class="style_side">
+      <div class="custom">
+        <button id="custom" data-mode="Custom">Custom</button><button id="edit_custom" title="Go to Settings for the current sound" aria-label="Go to Settings for the current sound"><i data-icon="pencil"></i></button>
+      </div>
+      <label id="track_length_field" title="How long you plan to stay on a track. A short track brings its first drop forward so the drop is not cut off. It counts from a track's first bar: on Play, or when a style is mixed in.">Length
+        <select id="track_length" aria-label="Track length">
+          <option value="0" selected>Open</option>
+          <option value="30">~30 sec</option>
+          <option value="60">~60 sec</option>
+          <option value="90">~90 sec</option>
+          <option value="120">~120 sec</option>
+          <option value="150">~150 sec</option>
+          <option value="180">~180 sec</option>
+        </select>
+      </label>
+    </div>
+  </section>
+  <div class="workbench">
+    <section class="panel channels" aria-labelledby="mixer_heading">
+      <div class="line panel_head"><h3 id="mixer_heading">Mixer</h3><button id="reset_mix" class="slim" aria-label="Reset mixer"><i data-icon="reset"></i>Reset</button></div>
+      <div class="scroller" role="group" aria-label="Mixer channels"><div id="mixer"></div></div>
+    </section>
+    <section class="panel beats" aria-labelledby="drums_heading">
+      <div class="line panel_head"><h3 id="drums_heading">Drums</h3><button id="reset_grid" class="slim" aria-label="Reset drums"><i data-icon="reset"></i>Reset</button></div>
+      <div id="sequencer">
+        <div class="scroller" role="group" aria-label="Drum steps"><div class="grid" id="grid"></div></div>
+        <div class="pattern_help"><span>Click to cycle rest, light, hit and accent.</span><button id="edit_samples">Samples</button><button id="clear_grid">Clear</button></div>
+      </div>
+    </section>
+    <section class="panel parts" aria-labelledby="remix_heading">
+      <div class="line panel_head"><h3 id="remix_heading">Remix</h3><button id="reset_parts" class="slim" aria-label="Reset remix"><i data-icon="reset"></i>Reset</button></div>
+      <div id="remix">
+        <p>Change one part on the next bar. The harmony and other parts stay in place.</p>
+        <div class="scroller" role="group" aria-label="Parts"><div id="variations"></div></div>
+      </div>
+    </section>
+    <section class="panel sound">
+      <div class="line panel_head"><h3>Sound</h3><button id="reset_sound" class="slim"><i data-icon="reset"></i>Reset</button></div>
+      <div class="scroller" role="group" aria-label="Sound sliders"><div id="macros"></div></div>
+    </section>
+  </div>
+  <section class="panel drops" aria-labelledby="drop_heading">
+    <div class="line panel_head">
+      <h3 id="drop_heading">Drops</h3>
+      <span id="drop_status"></span>
+      <button id="reset_drops" class="slim" aria-label="Reset drops"><i data-icon="reset"></i>Reset</button>
+    </div>
+    <div id="drop_styles" role="group" aria-label="Drop style"></div>
+    <p id="drop_about" aria-live="polite"></p>
+    <div class="drop_controls">
+      <div class="param" title="How hard a drop hits: how far the music is held back before it, how deep the silence is, and how big the landing sounds">
+        <label for="drop_power">Strength</label><input type="range" id="drop_power" min="0" max="100"><output id="drop_power_value" for="drop_power"></output>
+      </div>
+      <label title="How often a track builds to a drop">How often
+        <select id="drop_every">
+          <option value="None">No drops</option>
+          <option value="Rare">Rare</option>
+          <option value="Normal">Normal</option>
+          <option value="Often">Often</option>
+          <option value="Constant">Constant</option>
+        </select>
+      </label>
+      <label title="How long the drop lasts before the groove moves on">Drop length
+        <select id="drop_bars">
+          <option value="Auto">Auto</option>
+          <option value="4">4 bars</option>
+          <option value="8">8 bars</option>
+          <option value="16">16 bars</option>
+          <option value="32">32 bars</option>
+        </select>
+      </label>
+      <label title="How long the breakdown and build-up before the drop last">Build-up
+        <select id="drop_build">
+          <option value="Auto">Auto</option>
+          <option value="8">8 bars</option>
+          <option value="16">16 bars</option>
+          <option value="24">24 bars</option>
+        </select>
+      </label>
+      <div class="drop_cues">
+        <button id="build_now" title="Start an eight-bar build-up on the next bar, then drop">Build up</button>
+        <button id="drop_now" title="Drop on the next bar, with no build-up">Drop now</button>
+      </div>
+    </div>
+  </section>
+  <section class="panel perform" aria-labelledby="cue_heading">
+    <h3 id="cue_heading">Live cues</h3>
+    <div>
+      <button id="fill" aria-describedby="fill_hint" aria-keyshortcuts="F"><i data-icon="fill"></i>Fill<kbd aria-hidden="true">F</kbd></button>
+      <span id="fill_hint"></span>
+    </div>
+    <div>
+      <button id="break" aria-describedby="break_hint" aria-keyshortcuts="D"><i data-icon="break"></i><span>Break</span><kbd aria-hidden="true">D</kbd></button>
+      <span id="break_hint"></span>
+    </div>
+  </section>
+  <section class="panel setup" id="setup" aria-labelledby="settings_heading">
+    <div class="line panel_head"><h3 id="settings_heading">Settings</h3><button id="reset_params" class="slim" aria-label="Reset settings to the style's own"><i data-icon="reset"></i>Reset</button></div>
+    <div class="fields" id="config">
+      <label>Tempo (BPM)<input type="number" min="100" max="145" id="tempo"></label>
+      <label>Key<select id="key"></select></label>
+      <label>Scale<select id="scale"></select></label>
+      <label>Drum kit<select id="kit"></select></label>
+      <label>Bass sound<select id="low"></select></label>
+      <label>Bass rhythm<select id="bass_pattern"></select></label>
+      <label>Chord sound<select id="keysound"></select></label>
+      <label>Harmony<select id="harmony"></select></label>
+      <label>Lead sound<select id="instrument"></select></label>
+      <label>Melody<select id="melody"></select></label>
+      <label>Arrangement<select id="arrangement"></select></label>
+      <label>Seed<input id="seed" type="number" placeholder="Random" min="0" max="4294967295"></label>
+    </div>
+    <div class="line setup_foot"><small id="hint"></small><span class="line"><small id="current_seed"></small><button type="button" id="use_seed">Use seed</button></span><span class="line"><small id="taste_line"></small><button type="button" id="open_votes" aria-haspopup="dialog" title="See your likes and dislikes, and erase them" hidden>Edit votes</button></span></div>
+  </section>
+  </section>
+  <section class="panel recording">
+    <button id="record"><span></span><b>Record</b></button>
+    <time id="take_time">00:00</time><span id="take_status" role="status">Stereo · 24-bit WAV</span>
+    <a id="download" hidden>Download WAV</a>
+    <button id="render"><i data-icon="download"></i>Export</button>
+  </section>
+</main>
+<dialog id="vocal_editor" aria-labelledby="vocal_heading">
+  <form id="vocal_form">
+    <div class="line"><h2 id="vocal_heading">Vocal hook</h2><button type="button" class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <p>Preview the vocal on its own before adding it to the mix.</p>
+    <div class="fields" id="voice_options">
+      <label>Source<select id="voice_source"><option value="Studio">Recorded singer</option><option value="Synth">Synth voice</option><option value="Take">My recording</option></select></label>
+      <label>Phrasing<select id="delivery"><option value="Sparse">Sparse</option><option value="Hook">Hook</option><option value="Chops">Chops</option></select></label>
+      <label id="tone_field" hidden>Voice<select id="timbre"><option>Clear</option><option>Air</option><option>Low</option></select></label>
+      <label id="pitch_field" hidden>Pitch<select id="take_pitch"></select></label>
+    </div>
+    <div id="studio_fields">
+      <div class="fields hook_fields">
+        <label>Vocal set<select id="session_id"></select></label>
+        <button id="suggest_session" type="button" aria-label="New hook"><i data-icon="shuffle"></i><span>New hook</span></button>
+      </div>
+      <div class="studio_info" aria-live="polite">
+        <div class="line"><strong><i data-icon="mic"></i><span id="studio_singer"></span></strong><span id="studio_pitch"></span></div>
+        <div id="studio_lines"></div>
+        <div id="studio_credit"></div>
+      </div>
+    </div>
+    <div id="synth_fields" hidden>
+      <div class="fields hook_fields">
+        <label>Words<input type="text" id="lyrics" maxlength="48" autocomplete="off" placeholder="Type one to five words"></label>
+        <button id="suggest" type="button"><i data-icon="shuffle"></i>New line</button>
+      </div>
+      <div id="line_choices"></div>
+      <details id="word_bank">
+        <summary>Choose from <span id="word_count"></span> words</summary>
+        <div id="word_list"></div>
+      </details>
+    </div>
+    <div id="recording_fields" hidden>
+      <p>Sing or speak up to 3 seconds. Use headphones while playing. Audio stays in this tab and clears on reload.</p>
+      <div class="voice_actions">
+        <button type="button" id="sing"><i data-icon="mic"></i><span>Record voice</span></button>
+        <button type="button" id="upload_voice">Load audio</button>
+        <input type="file" id="voice_file" accept="audio/*,.wav,.aif,.aiff,.flac,.m4a,.webm" hidden>
+      </div>
+      <div id="take_name"></div>
+      <small>Pitch also changes playback speed. Chops reuse the end of your take.</small>
+    </div>
+    <p id="voice_hint" role="status"></p>
+    <div class="line">
+      <button type="button" id="preview_voice"><i data-icon="play"></i><span>Preview</span></button>
+      <button class="primary" id="apply_voice">Use hook</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="votes" aria-labelledby="votes_heading">
+  <div class="line"><h2 id="votes_heading">Your votes</h2><button class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <p>New grooves lean towards what you liked and away from what you disliked. Erased votes stop counting from the next groove.</p>
+  <div class="line vote_tools"><select id="vote_style" aria-label="Show votes for"></select><button type="button" id="erase_votes">Erase all votes</button></div>
+  <ol id="vote_list"></ol>
+  <div class="line vote_foot"><small id="vote_note" role="status"></small><button type="button" id="undo_erase" hidden>Undo</button></div>
+</dialog>
+<dialog id="samples">
+  <div class="line"><h2>Drum samples</h2><button class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <p>Load a drum hit up to four seconds long. WAV is recommended. Samples stay on this device, apply across presets and clear on reload.</p>
+  <div id="sample_rows"></div>
+  <p id="sample_status" role="status">A loaded hit replaces the kit sound on its next trigger.</p>
+  <button class="slim" id="reset_samples"><i data-icon="reset"></i>Restore kit sounds</button>
+</dialog>
+<dialog id="manual">
+  <div class="line"><h2>Playing Houser</h2><button class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <p>Choose a style, then press <kbd>Space</kbd> or Play. Changes land on the next bar. Stop ends the set.</p>
+  <h3>Direct the band</h3>
+  <p>Landscape reacts to the low end. Spectrum measures the output you hear: its frequencies, level, loudness and stereo width. Point at the chart to read a frequency and its note. Composition shows the score before the mixer. Both boxes have a <b>Minimal</b> view with the essentials and a <b>Full</b> view with everything, at their top right. Each remembers your choice. Pick a chord to inspect a bar, select a track to read its notes or drum hits, and press Follow to return to playback.</p>
+  <p><kbd>H</kbd> holds this groove. <kbd>N</kbd> moves on at the next eight-bar phrase. <kbd>Shift N</kbd> cuts to a new groove immediately. <kbd>B</kbd> recalls an earlier one.</p>
+  <p><b>Like</b> (<kbd>L</kbd>) and <b>Dislike</b> (<kbd>Shift L</kbd>) judge the groove you hear: its beat, chords, bass, stabs and riff, not the voice or the mix. What plays now stays as it is. The next groove and every new track lean towards what your likes have in common, in Manual, Auto and AI. The drum beat changes only with a new track. A few votes already count, and votes in one style count for less in the others. Press again to take a vote back. In Settings, <b>Edit votes</b> lists every vote, so you can remove one given by accident, erase those of one style, or erase them all. Votes stay on this device.</p>
+  <p>Every style builds to a drop. The kick and bass drop out, the rhythm tightens, the band stops for one beat, and everything returns together. Each groove has a riff of its own for the drop: you hear a quiet bar of it before the breakdown, it grows through the build, and it lands with the kick. Under Live cues, press Break (<kbd>D</kbd>) to start a breakdown on the next bar. The button changes to Drop. Press it to bring the beat back early on the next bar. Fill (<kbd>F</kbd>) adds a short snare roll near the end of the bar. Both cues switch Auto DJ to Manual. When a track is long enough to drop twice, the second drop keeps the riff and adds to it: a new line on top, strings, more hand drums or a busier bass, depending on the style.</p>
+  <h3>Shape the drops</h3>
+  <p>The Drops box sets how every drop is played. Strength is how hard it hits: a strong drop holds the music before it further back, deepens the silence and lands with a bigger impact. How often, Drop length and Build-up plan the track. The line beside the heading counts down to the next drop and names its kind.</p>
+  <ul class="sets">
+    <li><b>Auto</b> lets the style pick, and changes the kind from one drop to the next.</li>
+    <li><b>Classic</b> lands with beat and bass alone, then brings back chords, lead and pad one by one.</li>
+    <li><b>Slam</b> brings everything in on the first beat.</li>
+    <li><b>Anthem</b> opens into wide sustained chords and the full hook.</li>
+    <li><b>Bassline</b> gives four bars to a heavier bass riff with short chord answers.</li>
+    <li><b>Rolling</b> runs a nonstop sixteenth bass under shakers.</li>
+    <li><b>Stutter</b> chops the chord into sixteenths, then kick and bass hit with it.</li>
+    <li><b>Half-time</b> drops the beat to half speed for four bars.</li>
+    <li><b>Drums</b> leaves the congas, rims and kick almost alone.</li>
+    <li><b>Fake-out</b> plays one hit, a bar of silence, then the real drop.</li>
+  </ul>
+  <p>To try a kind at once, choose it while the music plays and press Drop now. Build up gives you eight bars of tension first. Changing anything in the box switches Auto to Manual.</p>
+  <h3>The control panel and the modes</h3>
+  <p>Everything under Control panel makes the music: the vocals, the styles, the mixer, the drums, Remix, the sound sliders, the drops and the live cues, with tempo, key and instruments in Settings. A mode decides who operates it, and makes no music of its own.</p>
+  <p>In Manual you operate the panel. In Auto an algorithm does, mixing from style to style, and you can watch the controls move. In AI a model you connect does: it chooses each track and how it is set up. Anything a mode does you can do by hand. All 12 styles are on the panel, and with Mix chosen beside Styles a style you pick comes in under the one playing, as it does in Auto. With Cut it starts on the next bar. Length, under Custom, is how long you plan to stay on a track. Left Open, a track takes its time and its first drop comes at bar 17 to 41, depending on the style. Set to about a minute, the drop comes at bar 25 at the latest and the track ends on it. Half a minute is a groove and its hook, with no room for a drop. It counts from a track's first bar, on Play or when a style is mixed in, and it is the same thing as Auto's pace.</p>
+  <p>To use AI, choose it in Mode and say where the model is: Claude with your Anthropic API key, a model on this computer in Ollama or LM Studio, or any server that speaks the OpenAI chat format. Test checks the connection. The page calls the model directly, and the key stays in this tab unless you ask Houser to remember it. Then write what you want, such as a hard party followed by a slow beach hour without many drops, and press Send. You can send a new brief at any time. The set list shows what is playing and what is lined up, with the model's reasons, and the log keeps what you asked and what it did. If the model is slow or away, the playing track runs on until it answers.</p>
+  <h3>Mix a longer set</h3>
+  <p>Choose Auto and pick a set. A set is a style of DJ set: which of the 12 styles it visits, how fast, and how each one is dressed. The line beside the Mode selector describes the set you chose. Each new track gets a hook whose key fits the one playing, so the two blend while they overlap.</p>
+  <ul class="sets">
+    <li><b>Journey</b> visits all 12 styles, each at its own tempo and with its own sound. 112–132 BPM.</li>
+    <li><b>Beach</b> is daytime and unhurried: a soft kit, a wide and roomy mix, and long instrumental stretches between vocal lines. 112–118 BPM.</li>
+    <li><b>After Hours</b> is the end of the night: soft drums, sub bass and a dark tone, with long echoes and only an occasional vocal line. 118–123 BPM.</li>
+    <li><b>Sunset</b> sits between Beach and Party: warm keys and syncopated grooves, with the singer trading a hook and answering lines. 119–125 BPM.</li>
+    <li><b>Tribal</b> puts percussion up front: tresillo bass under wooden and flute leads, with a sung hook and a few spaced-out cuts. 120–126 BPM.</li>
+    <li><b>Jackin</b> is old-school house: the Jack kit with plenty of swing, organ bass and piano stabs, bright and dry. 123–128 BPM.</li>
+    <li><b>Vocal</b> is big-room vocal house: one sung hook leads each track over a tight swung beat, answered by stabs, piano or an organ riff. It visits five styles. 124–129 BPM.</li>
+    <li><b>Underground</b> is a dark club room: the Jack kit, rolling bass and dub echoes, with short sung lines and a few spaced-out cuts. 124–130 BPM.</li>
+    <li><b>Party</b> is peak time: a hard kit, heavy pumping and a form that keeps heading for the next big drop. 128–134 BPM.</li>
+  </ul>
+  <p>Changing the set's style resets the queue. Auto keeps the current style if it fits and adapts its tempo and instruments on the next bar. Otherwise it picks a new opening style.</p>
+  <p>Auto DJ changes styles every 30 seconds to 3 minutes. Choose one of six paces, from ~30 sec to ~180 sec, and use Up next to pick the next style, or shuffle the queue. A track's second drop is its biggest, and it takes a long track to get there: about half of them at ~150 sec, and three in four at ~180 sec. Mix next starts a four-bar transition. Hold pauses the countdown.</p>
+  <p>Touching the control panel puts you back in Manual. Choose Auto again to restore the current style’s mix, clear channel mutes, solos and the filter, and restart the countdown. Choose Custom to recall your edits. Monitor volume, recording and view changes leave Auto DJ running.</p>
+  <h3>Arrange the vocals</h3>
+  <p>The second row of the Vocals box arranges the recorded singer: who sings, which parts of the track they sing in, whether they sing replies and verses or the hook alone, the doubling, harmonies and second hook, the journey of the hook from close and dry in the breakdowns to wide in the last drop, the level of the cut syllables, and the echo. Each starts at the arranger's own choice, and a change lands on the next bar.</p>
+  <p>Auto DJ turns on the recorded singers. Using any vocal control, including opening the editor, returns you to Manual. Vocal edits keep the current style selected and stay separate from Custom. In Edit vocals, Auto picks a vocal set for the track. Each Play and each new style brings one you have not heard lately, unless you lock the seed in Settings. Choose a set to keep it, or try New hook for a different one. Preview plays the voice alone. Use hook brings it into a live set on the next bar.</p>
+  <p>One hook carries each track. Hook repeats it with replies and verses from the same singer, and gives some passages back to the band. Sparse keeps only a line here and there. Chops leaves more room for the band and answers the hook now and then with two or three of its own syllables, tuned to the chords. Cut syllables are a rare accent in every phrasing, and never repeat fast. The voice rests through the build, then one line leads into the drop. To use your own words, choose My recording for a microphone take or audio file. Synth voice sings a line of up to five words from the word list.</p>
+  <p>Press <kbd>V</kbd> or Cue hook during a set to call the full line on the next bar. Solo Voice in the mixer to hear it against silence. Select Voice in Composition to see the words and notes. WAV includes the performance. MIDI carries lyrics and notes or cues for a recording.</p>
+  <h3>The singers</h3>
+  <p>Ten singers share 78 vocal sets. With Singer on Auto in the Vocals box they take turns, and each style has its own cast: a slow, open voice suits Relaxing Beach, a short, hard one Tech House. The better a voice suits the style, the more often you hear it. Choose a name to hear only that singer. The menu puts those who suit the style first.</p>
+  <p>Mandy Jones sings 46 sets, from the free <a href="https://producerspace.com/" target="_blank" rel="noopener">Producer Space</a> packs, and <a href="https://archive.org/details/tenletters-intothelightstems-reality" target="_blank" rel="noopener">ESARA</a> two. Theirs are under CC0 and need no credit.</p>
+  <p>These singers ask for a credit when you publish a track with them. Under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>: <a href="https://archive.org/details/MONSIEUR_CORTEZ_feat._COREY_ANDREW_Holiday_accapella" target="_blank" rel="noopener">Corey Andrew</a>, <a href="https://archive.org/details/RAFA_Nature_to_me_accapella" target="_blank" rel="noopener">Rafa</a>, <a href="https://archive.org/details/living-room-floor-mike-vasas-full-song-multitrack" target="_blank" rel="noopener">Mike Vasas</a>, <a href="https://archive.org/details/FredyV_NotAlone_stems" target="_blank" rel="noopener">Fredy V</a>, <a href="https://archive.org/details/LeadMe_201402" target="_blank" rel="noopener">The DoneFors</a>, <a href="https://archive.org/details/UnderACoveredSky" target="_blank" rel="noopener">Janine Stoll</a> and <a href="https://archive.org/details/jamendo-157182" target="_blank" rel="noopener">GLM Nation</a>. Under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: <a href="https://zenodo.org/records/19683001" target="_blank" rel="noopener">Tom McKenzie</a>. Export shows the line to copy. If you record a live set, note who sang: the Vocals box names the singer.</p>
+  <p>The piano, congas, shaker, tambourine and claves are recordings from the <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">Versilian Community Sample Library</a>, also under CC0. Houser synthesises the other instruments itself.</p>
+  <h3>Shape the sound</h3>
+  <p>Each style has its own mixer. A part that reads Off is one the style does without: Acid House is drums, a 303 and a voice, and Tech House has no lead or pad. Raise its fader to bring the part in.</p>
+  <p>Mute or solo parts with M and S. Every track has its own beat, and Drums shows its first bar. Edit a row to take over its rhythm in both bars. The other rows stay the track's own. Choose Samples for local kick, clap and hat sounds. In Remix, use the arrows to audition a new bass line, chord rhythm or lead. Reset restores all three original parts.</p>
+  <p>Set Width to zero to hear the mix in mono. Filter sweeps from low-pass to high-pass. Double-click a slider to restore its default. Use the moon or sun in the header to switch themes.</p>
+  <p>Custom recalls your last edit. The pencil jumps to Settings, the last panel of the control panel, where a change to any preset takes effect as you make it. Enter a seed there to reproduce the opening of a set.</p>
+  <h3>Keep a take</h3>
+  <p>Record captures your live moves before monitor volume and mute. Export → Timed track renders a WAV in seconds and follows the Auto DJ queue from a fresh start. Performance, Loop and multitrack MIDI stay in one style. Download before closing the dialog.</p>
+  <h3>Coming soon</h3>
+  <p>Jam, in the box beside the player, lets several people play one set, each on their own Houser. Everyone hears the same music in sync. Press Start a jam and send someone the invite, or press Join a jam and paste the one you were sent. The host starts and stops the set and chooses what each person operates. No sound is sent, so your own voice takes and imported samples are heard only by you.</p>
+</dialog>
+<dialog id="jam_dialog" aria-labelledby="jam_title">
+  <form method="dialog" onsubmit="return false">
+    <div class="line"><h2 id="jam_title">Invite someone</h2><button type="button" class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <div id="jam_hosting">
+      <div id="jam_room" hidden>
+        <p>Ask them to open Houser at <b id="jam_room_at"></b>, choose <b>Join a jam</b> and type this code:</p>
+        <output id="jam_room_code"></output>
+      </div>
+      <details id="jam_by_hand">
+        <summary>Invite by message</summary>
+        <label class="full">1. Send this invite to one person<textarea id="jam_invite" rows="3" readonly></textarea></label>
+        <button type="button" id="jam_copy_invite">Copy invite</button>
+        <label class="full">2. Paste the reply they send back<textarea id="jam_reply_in" rows="3" spellcheck="false"></textarea></label>
+        <button type="button" id="jam_let_in" class="primary">Let them in</button>
+      </details>
+    </div>
+    <div id="jam_joining" hidden>
+      <label class="full"><span id="jam_code_label">The invite the host sent you</span><textarea id="jam_code_in" rows="3" spellcheck="false" autocapitalize="off"></textarea></label>
+      <button type="button" id="jam_enter" class="primary">Join</button>
+      <div id="jam_reply_step" hidden>
+        <label class="full">Send this reply back to the host. You are in when they paste it.<textarea id="jam_reply" rows="3" readonly></textarea></label>
+        <button type="button" id="jam_copy_reply">Copy reply</button>
+      </div>
+    </div>
+    <label class="full">Your name in the jam<input id="jam_name" maxlength="24" autocomplete="off" placeholder="Shown to the others"></label>
+    <p id="jam_note" role="status"></p>
+    <small>Invites and replies hold your network address, so send them only to people you are playing with. To find that address your browser asks a public server run by Google. No sound is sent.</small>
+  </form>
+</dialog>
+<dialog id="ai_connect" aria-labelledby="ai_connect_heading">
+  <form method="dialog">
+    <div class="line"><h2 id="ai_connect_heading">Connect an AI</h2><button type="button" class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <p>The AI chooses each track and how it is set up. Houser sends it your brief and the list of tracks played, straight from this page, and nothing else.</p>
+    <div class="fields">
+      <label>Where<select id="ai_provider"></select></label>
+      <label>Model<input id="ai_model" list="ai_models" autocomplete="off" autocapitalize="off" spellcheck="false"><datalist id="ai_models"></datalist></label>
+      <label class="full">Address<input id="ai_endpoint" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/v1"></label>
+      <label class="full" id="ai_key_field">API key<input id="ai_key" type="password" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <label id="ai_remember_field"><input type="checkbox" id="ai_remember">Remember the key on this device</label>
+    <p id="ai_about"></p>
+    <p id="ai_problem" role="status"></p>
+    <div class="line"><button type="button" id="ai_test">Test</button><button class="primary" id="ai_save" value="save">Connect</button></div>
+  </form>
+</dialog>
+<dialog id="export">
+  <form method="dialog">
+    <div class="line"><h2>Export music</h2><button type="button" class="close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <p id="export_hint"></p>
+    <div class="fields">
+      <label>Format<select id="format"><option value="wav">24-bit WAV</option><option value="mid">Multitrack MIDI</option></select></label>
+      <label>Material<select id="material"><option value="set">Performance</option><option value="loop">Loop</option><option id="timed_option" value="timed">Timed track</option></select></label>
+      <label id="bars_field">Bars<select id="length"></select></label>
+      <label id="seconds_field" hidden>Seconds<input type="number" id="seconds" value="30" min="5" max="300" step="0.01" required disabled></label>
+      <label>Part<select id="part"><option value="mix">Current mix</option></select></label>
+      <label id="level_field">Loudness<select id="level"><option value="">Style level</option><option value="-14">Streaming, about −14 LUFS</option></select></label>
+      <label id="sampleRate">Sample rate<select id="rate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></label>
+    </div>
+    <p id="export_credit" hidden></p>
+    <p id="export_status" role="status">Stereo · 24-bit WAV</p>
+    <div class="line"><a id="save_export" hidden>Download WAV</a><button class="primary" id="bounce">Render WAV</button></div>
+  </form>
+</dialog>
+</body>
+</html>

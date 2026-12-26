@@ -1,10 +1,10 @@
 # Mixing house for a dance floor
 
-[House music guide](README.md) · [Sound design](sound-design.md) · [Arrangement](arrangement.md) · [Listening guide](listening.md)
+[House music guide](README.md) · [Sound design](sound_design.md) · [Arrangement](arrangement.md) · [Listening guide](listening.md)
 
 The kick lands, the bass answers, and you lean toward the next beat. A useful test of a mix is whether that exchange still works when the singer arrives, when the DJ overlaps another record, and when the left and right speakers are nowhere near symmetrical.
 
-Use a full arrangement or build out the [two-bar exercise](sound-design.md). The settings below are listening experiments. Save the untreated version and compare at similar perceived loudness. A louder pass can seem more impressive even when the rhythm has lost definition.
+Use a full arrangement or build out the [two-bar exercise](sound_design.md). The settings below are listening experiments. Save the untreated version and compare at similar perceived loudness. A louder pass can seem more impressive even when the rhythm has lost definition.
 
 ## Decide what must survive
 
@@ -68,7 +68,7 @@ Try opening the vocal send only for the final syllable of every fourth bar. Plac
 
 ### Clear the box, then feed the body
 
-Chords, a lead and a pad all have most of their energy between 200 and 500 Hz. Each sounds warm alone. Together they sound like a box, and the bass seems thin beside them. In December 2026 seven of Houser's styles held 3 to 6 dB more there than two vocal house records measured the same way, and 1 to 4 dB less between 80 and 140 Hz. `clearing` in [presets.js](../presets.js) takes 3 to 4.5 dB off the keys around 310 Hz and adds 1.5 to 3 dB to the bass around 105 Hz, which closes about half of the gap. The rest is what makes those styles warm. Styles built on drums and bass were clear already and are left alone.
+Chords, a lead and a pad all have most of their energy between 200 and 500 Hz. Each sounds warm alone. Together they sound like a box, and the bass seems thin beside them. In December 2026 seven of Houser's styles held 3 to 6 dB more there than two vocal house records measured the same way, and 1 to 4 dB less between 80 and 140 Hz. `clearing` in [presets.js](../src/music/presets.js) takes 3 to 4.5 dB off the keys around 310 Hz and adds 1.5 to 3 dB to the bass around 105 Hz, which closes about half of the gap. The rest is what makes those styles warm. Styles built on drums and bass were clear already and are left alone.
 
 ## Control peaks without losing the backbeat
 

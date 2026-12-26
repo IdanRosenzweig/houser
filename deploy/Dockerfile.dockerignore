@@ -1,0 +1,7 @@
+# only what the server hands out, and the server.
+*
+!package.json
+!config
+!src
+!docs/*.md
+!deploy/*.cjs

@@ -1,0 +1,26 @@
+{
+  "name": "houser",
+  "private": true,
+  "description": "Live house music generator for the browser",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node deploy/server.cjs --open",
+    "share": "node deploy/server.cjs",
+    "build": "node deploy/standalone.cjs && node deploy/site.cjs",
+    "deploy": "node deploy/site.cjs && npx wrangler pages deploy dist/site --project-name houser --branch main",
+    "docker": "docker build -f deploy/Dockerfile -t houser .",
+    "test": "node --test \"tests/**/*.cjs\""
+  },
+  "imports": {
+    "#paths": "./config/paths.cjs",
+    "#settings": "./config/settings.cjs",
+    "#core": "./tools/core.cjs",
+    "#meter": "./tools/measure/meter.cjs",
+    "#music_study": "./tools/studies/music_study.cjs",
+    "#server": "./deploy/server.cjs",
+    "#site": "./deploy/site.cjs",
+    "#research/*": "./research/*.cjs"
+  }
+}

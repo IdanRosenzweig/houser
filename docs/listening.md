@@ -194,7 +194,7 @@ For a continuous set, also try a transition with the kick intact. Strip the pitc
 
 A generated instrumental can leave room for an imaginary singer. Try a response that begins late, holds one note longer than the others, then leaves a whole bar empty. If the accompaniment rushes to fill every rest, remove one answering part. Compare this with a deliberately busy, conversational passage. Which version makes it easier to sing along spontaneously?
 
-Try these listening tests with the [player](../index.html). The pairings suggest a musical question for each preset. No matching of keys, tempos or melodies is required. Start a fresh set with a fixed seed if you want to compare the same opening twice.
+Try these listening tests with the [player](../src/index.html). The pairings suggest a musical question for each preset. No matching of keys, tempos or melodies is required. Start a fresh set with a fixed seed if you want to compare the same opening twice.
 
 | Starting preset | Reference | One change to try |
 | --- | --- | --- |

@@ -1,0 +1,177 @@
+{
+  "preset": "Acid House",
+  "rate": 48000,
+  "bars": 8,
+  "first_seed": 96,
+  "last_seed": 111,
+  "modes": {
+    "Journey": {
+      "stock": {
+        "median_tilt": -1.796,
+        "median_tilt_change": 0,
+        "median_low_change": 0,
+        "median_rms_change": 0,
+        "max_peak_increase": 0,
+        "positive_tilt_count": 0,
+        "max_abs_low_change": 0
+      },
+      "gain_only": {
+        "median_tilt": -1.796,
+        "median_tilt_change": 0.021,
+        "median_low_change": -0.27,
+        "median_rms_change": -0.269,
+        "max_peak_increase": 0.299,
+        "positive_tilt_count": 0,
+        "max_abs_low_change": 0.819
+      },
+      "accent_only": {
+        "median_tilt": 3.264,
+        "median_tilt_change": 5.159,
+        "median_low_change": -0.066,
+        "median_rms_change": -0.067,
+        "max_peak_increase": 0.277,
+        "positive_tilt_count": 16,
+        "max_abs_low_change": 0.095
+      },
+      "envelope_only": {
+        "median_tilt": 3.188,
+        "median_tilt_change": 5.058,
+        "median_low_change": 0.001,
+        "median_rms_change": -0.006,
+        "max_peak_increase": 0.259,
+        "positive_tilt_count": 16,
+        "max_abs_low_change": 0.016
+      },
+      "combined": {
+        "median_tilt": 3.328,
+        "median_tilt_change": 5.261,
+        "median_low_change": -0.34,
+        "median_rms_change": -0.334,
+        "max_peak_increase": 0.576,
+        "positive_tilt_count": 16,
+        "max_abs_low_change": 0.908
+      },
+      "phrase": {
+        "median_tilt": 2.906,
+        "median_tilt_change": 4.711,
+        "median_low_change": -0.054,
+        "median_rms_change": -0.053,
+        "max_peak_increase": 0.181,
+        "positive_tilt_count": 16,
+        "max_abs_low_change": 0.062
+      }
+    },
+    "Underground": {
+      "stock": {
+        "median_tilt": -1.735,
+        "median_tilt_change": 0,
+        "median_low_change": 0,
+        "median_rms_change": 0,
+        "max_peak_increase": 0,
+        "positive_tilt_count": 0,
+        "max_abs_low_change": 0
+      },
+      "gain_only": {
+        "median_tilt": -1.71,
+        "median_tilt_change": 0.027,
+        "median_low_change": -0.27,
+        "median_rms_change": -0.269,
+        "max_peak_increase": 0.299,
+        "positive_tilt_count": 0,
+        "max_abs_low_change": 0.819
+      },
+      "accent_only": {
+        "median_tilt": 3.416,
+        "median_tilt_change": 5.177,
+        "median_low_change": -0.077,
+        "median_rms_change": -0.078,
+        "max_peak_increase": 0.252,
+        "positive_tilt_count": 16,
+        "max_abs_low_change": 0.104
+      },
+      "envelope_only": {
+        "median_tilt": 3.342,
+        "median_tilt_change": 5.086,
+        "median_low_change": -0.001,
+        "median_rms_change": -0.009,
+        "max_peak_increase": 0.433,
+        "positive_tilt_count": 16,
+        "max_abs_low_change": 0.008
+      },
+      "combined": {
+        "median_tilt": 3.442,
+        "median_tilt_change": 5.226,
+        "median_low_change": -0.348,
+        "median_rms_change": -0.342,
+        "max_peak_increase": 0.539,
+        "positive_tilt_count": 16,
+        "max_abs_low_change": 0.92
+      },
+      "phrase": {
+        "median_tilt": 3.064,
+        "median_tilt_change": 4.735,
+        "median_low_change": -0.059,
+        "median_rms_change": -0.058,
+        "max_peak_increase": 0.077,
+        "positive_tilt_count": 16,
+        "max_abs_low_change": 0.068
+      }
+    },
+    "Party": {
+      "stock": {
+        "median_tilt": -1.503,
+        "median_tilt_change": 0,
+        "median_low_change": 0,
+        "median_rms_change": 0,
+        "max_peak_increase": 0,
+        "positive_tilt_count": 2,
+        "max_abs_low_change": 0
+      },
+      "gain_only": {
+        "median_tilt": -1.468,
+        "median_tilt_change": 0.032,
+        "median_low_change": -0.27,
+        "median_rms_change": -0.269,
+        "max_peak_increase": 0.299,
+        "positive_tilt_count": 2,
+        "max_abs_low_change": 0.819
+      },
+      "accent_only": {
+        "median_tilt": 3.466,
+        "median_tilt_change": 4.831,
+        "median_low_change": -0.093,
+        "median_rms_change": -0.092,
+        "max_peak_increase": 0.025,
+        "positive_tilt_count": 16,
+        "max_abs_low_change": 0.123
+      },
+      "envelope_only": {
+        "median_tilt": 3.409,
+        "median_tilt_change": 4.74,
+        "median_low_change": -0.004,
+        "median_rms_change": -0.01,
+        "max_peak_increase": 0.006,
+        "positive_tilt_count": 16,
+        "max_abs_low_change": 0.008
+      },
+      "combined": {
+        "median_tilt": 3.473,
+        "median_tilt_change": 4.807,
+        "median_low_change": -0.362,
+        "median_rms_change": -0.354,
+        "max_peak_increase": 0.324,
+        "positive_tilt_count": 16,
+        "max_abs_low_change": 0.942
+      },
+      "phrase": {
+        "median_tilt": 3.046,
+        "median_tilt_change": 4.494,
+        "median_low_change": -0.068,
+        "median_rms_change": -0.067,
+        "max_peak_increase": 0.014,
+        "positive_tilt_count": 16,
+        "max_abs_low_change": 0.08
+      }
+    }
+  }
+}
