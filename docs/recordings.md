@@ -20,7 +20,7 @@ The [publisher of the Producer Space packs](https://producerspace.com/license) a
 
 Lines longer than two bars, and long lines sung slowly, are not packed (`drawn_out` in the packer). Every cut sits in a gap in the singing or is faded (`EDGES` in the packer).
 
-200 clips are whole takes from a pinned [mirror](https://github.com/neshanjo/strudel-producer-space-samples/tree/a117eab0fb5d52872a158ae28dbc23544d664f0f) of Mandy Jones's two packs. The other 91 are single lines cut from the vocal tracks of 12 songs. The hashes refer to the original files. [The packer](../tools/sounds/recordings.py) removes rumble and silence around the performance, balances levels and stores mono 16-bit PCM, packed without loss, in [recordings.js](../src/sounds/recordings.js) and [singers.js](../src/sounds/singers.js). Everyday playback and export are offline. To rebuild, run `python3 tools/sounds/recordings.py downloads`, then `node tools/sounds/annotate.cjs --write`, with curl and ffmpeg installed.
+200 clips are whole takes from a pinned [mirror](https://github.com/neshanjo/strudel-producer-space-samples/tree/a117eab0fb5d52872a158ae28dbc23544d664f0f) of Mandy Jones's two packs. The other 91 are single lines cut from the vocal tracks of 12 songs. The hashes refer to the original files. [The packer](../tools/sounds/recordings.py) removes rumble and silence around the performance, balances levels and stores mono 16-bit PCM, packed without loss, in [src/clips](../src/clips), a file for each group. [recordings.js](../src/sounds/recordings.js) holds their timing map. Everyday playback and export are offline. To rebuild, run `python3 tools/sounds/recordings.py downloads`, then `node tools/sounds/annotate.cjs --write`, with curl and ffmpeg installed.
 
 ## The other singers
 

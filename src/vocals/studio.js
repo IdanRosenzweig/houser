@@ -297,10 +297,15 @@ function unpack_voice(text) {
   return left;
 }
 
-// the packed audio of every singer.
-function clip_pcm() { return {...recording_pcm(),...guest_pcm()}; }
+// the packed audio of the singers, as far as it is here. each file in src/clips adds its own.
+function clip_pcm() { return clip_pcm.all??={}; }
 
-// decoding and allocation stay off the audio thread. no network request is necessary, even in the standalone file. a bounce needs just the chosen set.
+function add_clips(clips) { Object.assign(clip_pcm(),clips); }
+
+// the file a clip is in: "corey-1" is in corey.js.
+function clip_group(id) { return id.slice(0,id.lastIndexOf('-')); }
+
+// decoding and allocation stay off the audio thread. a bounce needs just the chosen set.
 function studio_bank(s) {
   if (s && s.vocal!=='Studio') {
     return {};

@@ -43,7 +43,7 @@ for(const box in detail) {
 }
 
 let session=null, last=null, busy=false;
-let problem='',take=null,finished=false;
+let problem='',take=null,takes=0;
 const scene=visualization($('scene'));
 const chart=composition_view($('composition'));
 for(const i of document.querySelectorAll('[data-icon]')) i.innerHTML=icon(i.dataset.icon);
@@ -227,10 +227,11 @@ function refresh() {
 
 function recording_controls() {
   $('record').disabled=busy||!session||!!take?.stopping;
-  $('record').classList.toggle('recording',!!take);
-  $('record').querySelector('b').textContent=take?'Stop recording':'Record';
+  $('record').setAttribute('aria-pressed',String(!!take));
+  $('record').title=take?'Stop recording':'Record what you hear';
+  $('record').querySelector('b').textContent=take?'Stop':'Record';
 
-  if (!take&&!finished) {
+  if (!take&&!takes) {
     $('take_status').textContent=session?'Stereo · 24-bit WAV':'Play to record · 24-bit WAV';
   }
 }
@@ -245,18 +246,31 @@ function download(link,data,name,extension='wav') {
   link.hidden=false;
 }
 
-function finish_take(status) {
-  const {parts,bytes,ctx,timer}=take;
-  clearTimeout(timer);
-  take=null;
-  finished=true;
+// every recording stays in the list, newest first, until the page is closed or refreshed.
+function list_take({parts,bytes,ctx,began}) {
+  const row=document.createElement('li'), name=document.createElement('b'), about=document.createElement('span'), link=document.createElement('a');
+  name.textContent='Recording '+(++takes);
+  about.textContent=[clock(bytes/(6*ctx.sampleRate)),began.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),(bytes/1e6).toFixed(1)+' MB'].join(' · ');
+  link.hidden=true;
+  download(link,make_wave(parts,bytes,ctx.sampleRate),'Houser-Recording-'+takes+'-'+began.toISOString().replace(/[:.]/g,'-'));
+  link.textContent='Download WAV';
+  link.setAttribute('aria-label','Download recording '+takes+' as WAV');
+  row.append(name,about,link);
+  $('takes').prepend(row);
+  $('takes').hidden=false;
+  $('takes').scrollTop=0;
+}
 
-  if (bytes) {
-    download($('download'),make_wave(parts,bytes,ctx.sampleRate),'Houser-'+new Date().toISOString().replace(/[:.]/g,'-'));
-    $('download').textContent='Download WAV';
+function finish_take(status) {
+  const ended=take;
+  clearTimeout(ended.timer);
+  take=null;
+
+  if (ended.bytes) {
+    list_take(ended);
   }
 
-  $('take_status').textContent=bytes?status:'No audio captured';
+  $('take_status').textContent=ended.bytes?status:'No audio captured';
   recording_controls();
 }
 
@@ -290,13 +304,9 @@ $('record').onclick=()=>{
     return stop_recording();
   }
 
-  take={ctx:session.ctx,parts:[],bytes:0};
+  take={ctx:session.ctx,parts:[],bytes:0,began:new Date()};
   $('take_time').textContent='00:00';
   $('take_status').textContent='Recording';
-
-  if (!$('download').hidden) {
-    $('download').textContent='Previous WAV';
-  }
 
   recording_controls();
   send({record:true});
@@ -393,22 +403,28 @@ function at_level(config,target) {
   return target && config.stages?.master!==false && style!==undefined && Number(target)<style ?{...config,drive:gain+(Number(target)-style)/.85} : config;
 }
 
-// the singers' clips, unpacked and polished as the engine would do it (make_singer in vocals.js), or only those one song needs. loading.js prepares them the first time any are wanted.
+// the singers' clips, unpacked and polished as the engine would do it (make_singer in vocals.js), or only those one song needs. loading.js fetches and prepares them the first time they are wanted.
 const loading=create_loading();
+const song_clips=config=>config.vocal==='Studio'?studio_set(config).family:[];
 
 async function voice_bank(s) {
   if (s && s.vocal!=='Studio') {
     return {};
   }
 
-  const voices=await loading.voices();
-  return s?Object.fromEntries(studio_set(s).family.map(id=>[id,voices[id]])):voices;
+  if (!s) {
+    return loading.voices();
+  }
+
+  const ids=song_clips(s), voices=await loading.voices(ids);
+  return Object.fromEntries(ids.map(id=>[id,voices[id]]));
 }
 
 const loaded_instruments=rate=>loading.acoustic(rate);
 
-async function audio_source(ctx,config,update,opening) {
-  const bank={...await loading.bank(ctx.sampleRate),samples:await library.bank(ctx.sampleRate),take:await panel.vocals.bank(ctx.sampleRate)};
+// `first`: the settings of the song that plays first. in a jam that is under way it is not the one the set began with.
+async function audio_source(ctx,config,update,opening,first=config) {
+  const bank={...await loading.bank(ctx.sampleRate,song_clips(first)),samples:await library.bank(ctx.sampleRate),take:await panel.vocals.bank(ctx.sampleRate)};
 
   if (ctx.audioWorklet) {
     const url=URL.createObjectURL(new Blob([processor_source()],{type:'text/javascript'}));
@@ -424,6 +440,14 @@ async function audio_source(ctx,config,update,opening) {
 
         update(event.data);
       };
+
+      // the page keeps its copy for the next Play. one clip at a time, handed over whole, so that the audio thread never stops to copy.
+      loading.later(bank.recordings,clips=>{
+        for(const [id,{polished}] of Object.entries(clips)) {
+          const copy=polished.slice();
+          node.port.postMessage({recordings:{[id]:{polished:copy}}},[copy.buffer]);
+        }
+      });
 
       return {node,control:data=>node.port.postMessage(data)};
     } catch(error) {
@@ -442,6 +466,8 @@ async function audio_source(ctx,config,update,opening) {
   if (opening) {
     engine.control(clone(opening));
   }
+
+  loading.later(bank.recordings,recordings=>engine.control({recordings}));
 
   node.onaudioprocess=({outputBuffer,playbackTime})=>{
     if (origin===undefined) {
@@ -516,7 +542,7 @@ async function start(set) {
       } else {
         update();
       }
-    },opening);
+    },opening,set?.entries.findLast(entry=>entry.m.change?.config)?.m.change.config);
 
     const master=ctx.createGain();
     master.gain.value=0;
@@ -547,7 +573,7 @@ async function start(set) {
     session=null;
     await ctx?.close();
     console.error(error);
-    problem=set && error.message.startsWith('Press Play')?error.message:'Audio unavailable. Try localhost or HTTPS.';
+    problem=error.message===missing_sounds || set && error.message.startsWith('Press Play')?error.message:'Audio unavailable. Try localhost or HTTPS.';
   } finally {busy=false;refresh();}
 }
 
@@ -714,7 +740,11 @@ export_form.onsubmit=event=>{
 
   render_busy(true);
   $('export_status').textContent='Preparing instruments…';
-  const fail=()=>{end_render();$('export_status').textContent='Export unavailable. Try localhost or use Record.';};
+
+  const fail=error=>{
+    end_render();
+    $('export_status').textContent=error?.message===missing_sounds?missing_sounds:'Export unavailable. Try localhost or use Record.';
+  };
 
   try {
     worker=render_worker();
@@ -735,9 +765,9 @@ export_form.onsubmit=event=>{
       if (worker===current) {
         current.postMessage({...params,config:at_level(params.config,$('level').value),recordings,acoustic,samples,take});
       }
-    }).catch(()=>{
+    }).catch(error=>{
       if (worker===current) {
-        fail();
+        fail(error);
       }
     });
   } catch {fail();}

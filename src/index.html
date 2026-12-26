@@ -29,7 +29,6 @@
   <script defer src="music/presets.js"></script>
   <script defer src="modes/dj.js"></script>
   <script defer src="sounds/recordings.js"></script>
-  <script defer src="sounds/singers.js"></script>
   <script defer src="sounds/instruments.js"></script>
   <script defer src="vocals/studio.js"></script>
   <script defer src="vocals/vocals.js"></script>
@@ -400,10 +399,10 @@
   </section>
   </section>
   <section class="panel recording">
-    <button id="record"><span></span><b>Record</b></button>
+    <button id="record" aria-pressed="false"><span></span><b>Record</b></button>
     <time id="take_time">00:00</time><span id="take_status" role="status">Stereo · 24-bit WAV</span>
-    <a id="download" hidden>Download WAV</a>
     <button id="render"><i data-icon="download"></i>Export</button>
+    <ol id="takes" aria-label="Your recordings" tabindex="0" hidden></ol>
   </section>
 </main>
 <dialog id="vocal_editor" aria-labelledby="vocal_heading">
@@ -528,7 +527,7 @@
   <p>Set Width to zero to hear the mix in mono. Filter sweeps from low-pass to high-pass. Double-click a slider to restore its default. Use the moon or sun in the header to switch themes.</p>
   <p>Custom recalls your last edit. The pencil jumps to Settings, the last panel of the control panel, where a change to any preset takes effect as you make it. Enter a seed there to reproduce the opening of a set.</p>
   <h3>Keep a take</h3>
-  <p>Record captures your live moves before monitor volume and mute. Export → Timed track renders a WAV in seconds and follows the Auto DJ queue from a fresh start. Performance, Loop and multitrack MIDI stay in one style. Download before closing the dialog.</p>
+  <p>Record captures your live moves before monitor volume and mute. Your recordings stay in a list until you close or refresh the page. Export → Timed track renders a WAV in seconds and follows the Auto DJ queue from a fresh start. Performance, Loop and multitrack MIDI stay in one style. Download before closing the dialog.</p>
   <h3>Coming soon</h3>
   <p>Jam, in the box beside the player, lets several people play one set, each on their own Houser. Everyone hears the same music in sync. Press Start a jam and send someone the invite, or press Join a jam and paste the one you were sent. The host starts and stops the set and chooses what each person operates. No sound is sent, so your own voice takes and imported samples are heard only by you.</p>
 </dialog>

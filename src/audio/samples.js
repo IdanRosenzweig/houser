@@ -45,6 +45,11 @@ function prepare_shot(buffer,mono=false) {
 }
 
 // the recorded piano and hand percussion of the "acoustic" stage, unpacked and brought to the engine's rate once, away from the audio thread.
+// the packed audio of the instruments, once its file in src/clips is here.
+function instrument_pcm() { return instrument_pcm.all; }
+
+function add_instrument_clips(clips) { instrument_pcm.all=clips; }
+
 function instrument_bank(rate) {
   const cache=instrument_bank.cache??={};
 

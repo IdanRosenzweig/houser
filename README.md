@@ -6,7 +6,7 @@ Houser generates a continuous local stereo set in the browser. Press Play to sta
 
 To start it, double-click the file for your system in the [deploy](deploy) folder or run `npm start`: see [Run and deploy](#run-and-deploy). Opening [src/index.html](src/index.html) directly works too. Keep the device awake. A suspended tab may interrupt playback.
 
-For a portable copy, run `npm run build`. The generated `dist/houser.html` includes the audio bank, scripts and stylesheet. Open that file in a browser without a server. The page opens without preparing any sound. The first Play, export or vocal preview unpacks the recordings in the background ([loading.js](src/audio/loading.js)), and on Play a popup shows how far it has come. Later ones start at once. The Markdown guide stays in the source project.
+For a portable copy, run `npm run build`. The generated `dist/houser.html` includes the audio bank, scripts and stylesheet. Open that file in a browser without a server. The page opens without fetching or preparing any sound. The first Play fetches and unpacks the instruments and the voices of the first song ([loading.js](src/audio/loading.js)), and a popup shows how far it has come. The other voices follow in the background while the music plays. An export or a vocal preview fetches what it needs. Later ones start at once. The Markdown guide stays in the source project.
 
 To reproduce the two single-style demos, choose **Piano House** in Styles. For **Hard Beach**, choose it in Styles as well. For either track, enter seed **71** in Settings and export **40 bars** at **48 kHz** with the preset mix. In **Edit vocals**, choose *Lose Your Mind* for **Piano House** or *Into the Night* for **Hard Beach**. Use **Hook** phrasing. Both run at 125 BPM. Compare how the singer answers the piano around 15 seconds and fills the breakdown at 46 seconds. Switch Vocals off to hear the same backing alone.
 
@@ -228,7 +228,7 @@ Energy affects density, articulation and automatic phrasing. Swing moves alterna
 
 ## Capture and export
 
-- **Record** captures the live master before monitor volume and mute. Stop recording or stop playback, then download the 24-bit stereo WAV. The 256 MiB take limit is about 15 minutes 32 seconds at 48 kHz. Save a take before closing the tab or completing a new recording.
+- **Record** captures the live master before monitor volume and mute. Stop recording or stop playback, and the 24-bit stereo WAV joins the list under the button. Every recording stays there, newest first, until you close or refresh the page, so download the ones you want to keep. One recording can hold 256 MiB, about 15 minutes 32 seconds at 48 kHz.
 - **Export → Performance** renders a fresh take from bar one using the seed and settings. Choose 8, 16, 32, 40, 48 or 64 bars. A short fade protects the end of a WAV.
 - **Export → Loop** repeats the first 1, 2, 4 or 8 bars of the current groove as a full hook. Open Export after the desired change has landed. When stopped or waiting for a change, the player uses the opening groove for the displayed settings. This omits transient cues like a fill or breakdown. WAV loops include delay and room tails at the start.
 - **Export → Timed track** makes a WAV lasting 5–300 seconds, with a fade over the final two beats. With Auto DJ on it starts a fresh set using the displayed queue. Performance, Loop and MIDI stay in the current style. Record captures the live transitions and manual cues.
@@ -248,7 +248,8 @@ Current mix respects mute and solo. For aligned parts choose each part in turn a
 | `src/modes` | Manual, Auto, AI and Jam |
 | `src/ui` | The page: panels, displays and its style sheet |
 | `src/export` | WAV loops and MIDI |
-| `src/sounds` | The recorded singers and instruments, written by `tools/sounds` |
+| `src/sounds` | What the recordings hold and when: words, timing, pitch and credits, written by `tools/sounds` |
+| `src/clips` | The recordings themselves, a file for each group of clips. The page fetches them when it needs them |
 | [config](config) | Where the folders are, and the values the server and the builds use |
 | [deploy](deploy) | Starting Houser and putting it online |
 | [tools](tools) | Measuring the music, rebuilding the recordings and older studies |
@@ -326,8 +327,8 @@ The music upgrade in [fable_plan.md](research/fable_plan.md) was built in 13 par
 - `node tools/measure/loudness.cjs --write` measures the gain into the output chain that brings each style to its loudness target and stores it in the table in [presets.js](src/music/presets.js). Run it after any change to what the mix sends to the chain. It measures the engine as the app plays it.
 - `node tools/measure/reference.cjs track.mp3 --style "Party"` measures a finished track and a Houser style side by side: loudness, punch, width and tone. The file stays on your computer and nothing of it is kept.
 - `node tools/measure/balance.cjs` measures each part of a style against its kick and prints the fader that would bring it to the target in that file. Run it after changing an instrument or a style, then run `loudness.cjs`.
-- `node tools/sounds/instruments.cjs downloads` fetches the piano and percussion recordings and rebuilds [instruments.js](src/sounds/instruments.js) and [their source list](docs/instruments.md). It needs curl and ffmpeg.
-- `python3 tools/sounds/recordings.py downloads` fetches the vocal recordings, cuts the lines of the nine other singers, and rebuilds [recordings.js](src/sounds/recordings.js) (Mandy Jones and the timing map), [singers.js](src/sounds/singers.js) (the others) and [the source list](docs/recordings.md). It needs curl and ffmpeg. Run `annotate.cjs` after it.
+- `node tools/sounds/instruments.cjs downloads` fetches the piano and percussion recordings and rebuilds [instruments.js](src/sounds/instruments.js), [their clips](src/clips/instrument_clips.js) and [their source list](docs/instruments.md). It needs curl and ffmpeg.
+- `python3 tools/sounds/recordings.py downloads` fetches the vocal recordings, cuts the lines of the nine other singers, and rebuilds [recordings.js](src/sounds/recordings.js) (the timing map), the voices in [src/clips](src/clips) and [the source list](docs/recordings.md). It needs curl and ffmpeg. Run `annotate.cjs` after it.
 - `node tools/sounds/annotate.cjs --write` measures every vocal clip and writes the results into [recordings.js](src/sounds/recordings.js): where the last word starts, the sung level, the sibilance, which notes are sung, where syllables start, and the sung pitch every 10 ms. The vocal parts of the engine read them. Run it after adding or changing a recording.
 
 `panel.cjs` takes `--base` to compare one part against the ones before it, for example `--base drop,master --stages drop,master,groove`. The packs in `dist/panel/` were made this way while the upgrade was built.

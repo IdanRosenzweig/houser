@@ -36,7 +36,7 @@ These commands are the same on all three, from the project's folder:
 
 ## Online
 
-A deployed Houser is public: anyone with the address can open it. It keeps no accounts or data, and each visitor's settings, votes and AI key stay in their own browser. A first visit downloads about 32 MB, nearly all of it voices. The page can be used when that has arrived. A model on your own computer has to accept requests from the new address: for Ollama, name it in `OLLAMA_ORIGINS`.
+A deployed Houser is public: anyone with the address can open it. It keeps no accounts or data, and each visitor's settings, votes and AI key stay in their own browser. The page itself is about 0.3 MB and opens at once. The first Play downloads the instruments and the voices of the first song, about 3 to 6 MB, and the other voices follow while the music plays, about 32 MB in all. A model on your own computer has to accept requests from the new address: for Ollama, name it in `OLLAMA_ORIGINS`.
 
 ### Online as a web page
 

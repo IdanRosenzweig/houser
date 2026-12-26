@@ -5,7 +5,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {Worker}=require('node:worker_threads');
 const core=require('#core');
-const {read_source:read}=require('#paths');
+const {read_source:read,clip_names}=require('#paths');
 const load=()=>Function(...Object.keys(core),read('loading.js')+'\nreturn {prepare_sounds,sound_buffers,sound_worker_source};')(...Object.values(core));
 
 test('a worker makes the same sounds as the engine would, and hands them over',async()=>{
@@ -25,11 +25,28 @@ test('a worker makes the same sounds as the engine would, and hands them over',a
   assert.deepEqual(heard.find(m=>m.kit).kit,bank);
 });
 
-test('nothing is prepared until music is asked for, and then only once',async()=>{
-  const made=[], timers=[];
-  const element=()=>({hidden:false,inert:true,classList:{remove(){}},textContent:'',focus(){}});
+// the loader on a page that has only what a test gives it. `lost`: files that do not arrive.
+function open_page(lost=[]) {
+  const made=[], timers=[], fetched=[], voices={}, instruments={};
+  const element=()=>({hidden:false,inert:true,classList:{remove(){}},textContent:'',focus(){},removeAttribute(){}});
   const parts={loading:element(),loading_text:element(),loading_bar:element()}, main=element();
-  const document={getElementById:id=>parts[id],querySelector:()=>main,activeElement:null,body:{}};
+
+  const head={append(script) {
+    const name=script.src.match(/^clips\/(\w+)\.js$/)[1];
+    fetched.push(name);
+
+    setImmediate(()=>{
+      if (lost.includes(name)) {
+        script.onerror();
+        return;
+      }
+
+      Function('add_clips','add_instrument_clips',read(name+'.js'))(clips=>Object.assign(voices,clips),clips=>{ instruments.all=clips; });
+      script.onload();
+    });
+  }};
+
+  const document={getElementById:id=>parts[id],querySelector:()=>main,createElement:()=>({remove(){}}),activeElement:null,body:{},head};
 
   class Worker {constructor() { made.push(this); }terminate() {}postMessage(job) {
     setImmediate(()=>{
@@ -45,6 +62,8 @@ test('nothing is prepared until music is asked for, and then only once',async()=
 
   const env={
     ...core,
+    clip_pcm:()=>voices,
+    instrument_pcm:()=>instruments.all,
     document,
     Worker,
     navigator:{hardwareConcurrency:4},
@@ -52,23 +71,92 @@ test('nothing is prepared until music is asked for, and then only once',async()=
     URL:{createObjectURL:()=>'',revokeObjectURL(){}},
     instrument_bank:Object.assign(()=>{},{cache:{}}),
     setTimeout:(f,ms)=>{ timers.push([f,ms]);return timers.length; },
-    clearTimeout(){}
+    clearTimeout(){},
+    console:{warn(){}}
   };
 
   const loading=Function(...Object.keys(env),read('loading.js')+'\nreturn create_loading();')(...Object.values(env));
-  assert.equal(made.length,0,'the page opens without preparing a sound');
+  return {loading,made,timers,fetched,parts,main};
+}
+
+const all=Object.keys(core.recording_map());
+
+test('nothing is fetched or prepared until music is asked for, and then only the first song',async()=>{
+  const {loading,made,timers,fetched,parts,main}=open_page();
+  assert.equal(made.length+fetched.length,0,'the page opens without a sound');
   assert(parts.loading.hidden && !main.inert,'and can be used at once');
-  const [first,second]=await Promise.all([loading.bank(48000),loading.bank(48000)]);
-  assert.equal(made.length,4,'three for the voices and one for the instruments');
-  assert.equal(Object.keys(first.recordings).length,Object.keys(core.clip_pcm()).length);
-  assert.equal(first.recordings,second.recordings);
-  assert.equal(await loading.voices(),first.recordings);
+  const [first,second]=await Promise.all([loading.bank(48000,['corey-1','corey-2','dm-0']),loading.bank(48000,['corey-1'])]);
+  assert.deepEqual(fetched.toSorted(),['corey','dm','instrument_clips']);
+  assert.equal(made.length,3,'one for each file');
+  for(const id of ['corey-1','corey-2']) assert(first.recordings[id] && second.recordings[id],id);
+  assert(!first.recordings['rafa-3']);
   assert.equal(await loading.acoustic(48000),48000);
-  assert.equal(made.length,4,'later calls find them ready');
+  assert.equal(made.length,3,'later calls find them ready');
   timers[0][0]();
   assert(!parts.loading.hidden && main.inert,'a slow start shows the popup');
-  await loading.bank(48000);
+  await loading.bank(48000,[]);
   assert(parts.loading.hidden && !main.inert);
+});
+
+test('the other voices follow while the music plays, each once',async()=>{
+  const {loading,fetched}=open_page(), {recordings}=await loading.bank(48000,['corey-1']), got={...recordings};
+
+  loading.later(recordings,clips=>{
+    for(const id in clips) {
+      assert(!got[id],id+' came twice');
+      got[id]=clips[id];
+    }
+  });
+
+  for(let wait=0;wait<200 && Object.keys(got).length<all.length;wait++) await new Promise(next=>setTimeout(next,25));
+
+  assert.deepEqual(Object.keys(got).sort(),all.toSorted());
+  assert.equal(new Set(fetched).size,fetched.length);
+  assert.equal(Object.keys((await loading.bank(48000,[])).recordings).length,all.length,'the next Play has them all from the start');
+});
+
+test('voices that do not arrive are reported, and asked for again the next time',async()=>{
+  const lost=['corey'], {loading,fetched,parts}=open_page(lost);
+  await assert.rejects(loading.bank(48000,['corey-1']),/could not be downloaded/);
+  assert(parts.loading.hidden,'the popup does not stay');
+  lost.length=0;
+  assert((await loading.bank(48000,['corey-1'])).recordings['corey-1']);
+  assert.equal(fetched.filter(name=>name==='corey').length,2);
+});
+
+test('every clip is in the file its name says, and the page names none of these files',()=>{
+  const files=clip_names(), page=read('index.html'), found=[];
+
+  for(const file of files.filter(name=>name!=='instrument_clips.js')) {
+    Function('add_clips',read(file))(clips=>{
+      for(const id of Object.keys(clips)) {
+        assert.equal(core.clip_group(id)+'.js',file,id);
+        found.push(id);
+      }
+    });
+  }
+
+  assert.deepEqual(found.sort(),all.toSorted());
+  for(const file of files) assert(!page.includes(file),file);
+});
+
+test('an engine sings a line whose voice came after the start, and is silent until then',()=>{
+  const {configuration,stages,stage_names,make_bank,create_houser,studio_bank,polish_voice,recording_marks}=core, rate=16000, marks=recording_marks();
+  const config={...configuration('Party'),seed:21,stages:stages(stage_names)}, clips={};
+  for(const [id,{left}] of Object.entries(studio_bank(config))) clips[id]={polished:polish_voice(left,marks[id][1])};
+  const start=()=>create_houser(rate,config,()=>{},{...make_bank(rate,{}),recordings:{}});
+
+  function play(engine,bars) {
+    const left=new Float32Array(Math.round(bars*rate*240/config.bpm)), right=new Float32Array(left.length);
+    engine.control({mask:256});
+    engine.render(left,right);
+    return left.reduce((most,x)=>Math.max(most,Math.abs(x)),0);
+  }
+
+  assert(play(start(),16)<1e-3,'no voice yet');
+  const engine=start();
+  engine.control({recordings:clips});
+  assert(play(engine,16)>.01,'the voice is there');
 });
 
 test('an export and a vocal preview hand the render worker every sound it cannot make',()=>{

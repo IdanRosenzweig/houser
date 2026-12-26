@@ -4,7 +4,7 @@
 //
 // the files go in as they are, without a transpiler: the AudioWorklet and the export worker both rely on exact function source.
 const fs=require('node:fs'), path=require('node:path');
-const {folders,read_source,script_names}=require('#paths'), settings=require('#settings');
+const {folders,read_source,script_names,clip_names}=require('#paths'), settings=require('#settings');
 
 const source=file=>read_source(path.posix.basename(file)).trim();
 
@@ -32,6 +32,8 @@ function standalone_page() {
     throw new Error('index.html does not name every script in src');
   }
 
+  // the sounds too, before the last script, which opens the page. there is nothing to fetch them from later.
+  scripts.splice(-1,0,...clip_names().map(inline_script));
   return page.replace('</body>',()=>scripts.join('\n')+'\n</body>')+'\n';
 }
 

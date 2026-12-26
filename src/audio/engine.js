@@ -1151,6 +1151,12 @@ function create_engine(rate, initial, report, bank, host=panel=>panel) {
   }
 
   function control(m) {
+    // voices that came after the music had begun. they are this machine's own business, so a jam does not hear of them.
+    if (m.recordings) {
+      Object.assign(bank.recordings,m.recordings);
+      return;
+    }
+
     if (m.jam) {
       together(m.jam);
     }

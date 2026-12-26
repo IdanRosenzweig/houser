@@ -2,15 +2,15 @@
 
 const test=require('node:test'), assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path'), http=require('node:http'), {gunzipSync}=require('node:zlib');
-const {folders,read_source,script_names}=require('#paths'), {largest_site_file}=require('#settings');
+const {folders,read_source,script_names,clip_names}=require('#paths'), {largest_site_file}=require('#settings');
 const {page_files}=require('#site'), {serve,served_file}=require('#server');
 const read=name=>fs.readFileSync(path.join(folders.root,name),'utf8');
 
 test('the site folder holds everything the page asks for, in files any host takes',()=>{
   const files=page_files(), names=files.map(file=>path.posix.basename(file));
-  for(const name of ['index.html','style.css','recordings.js','singers.js','instruments.js','player.js']) assert(names.includes(name),name);
+  for(const name of ['index.html','style.css','recordings.js','instruments.js','corey.js','player.js']) assert(names.includes(name),name);
   // every script below src is the page's, so a new one cannot be left out.
-  assert.deepEqual(names.filter(name=>name.endsWith('.js')).sort(),script_names());
+  assert.deepEqual(names.filter(name=>name.endsWith('.js')).sort(),[...script_names(),...clip_names()].sort());
 
   for(const name of files) {
     assert(fs.statSync(path.join(folders.source,name)).size<=largest_site_file,name+' is too large for cloudflare pages');

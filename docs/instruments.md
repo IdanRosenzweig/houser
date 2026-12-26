@@ -2,7 +2,7 @@
 
 The piano, congas, shaker, tambourine and claves are recordings from the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios, at revision `c1ea7bc`. The library is released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): no credit is required, and you may publish music made with it. The other instruments are synthesised in [synth.js](../src/audio/synth.js) and [drums.js](../src/audio/drums.js).
 
-[The packer](../tools/sounds/instruments.cjs) trims each recording, sets its level and stores it as mono 16-bit PCM, packed without loss, in [instruments.js](../src/sounds/instruments.js). The piano keeps one microphone of each pair, because the two partly cancel on some notes, and its treble is raised so that chords cut through the drums. To rebuild, run `node tools/sounds/instruments.cjs downloads` with curl and ffmpeg installed. For the piano, only the first 1 MB of each file is fetched, and the checksum covers that part.
+[The packer](../tools/sounds/instruments.cjs) trims each recording, sets its level and stores it as mono 16-bit PCM, packed without loss, in [instrument_clips.js](../src/clips/instrument_clips.js). The piano keeps one microphone of each pair, because the two partly cancel on some notes, and its treble is raised so that chords cut through the drums. To rebuild, run `node tools/sounds/instruments.cjs downloads` with curl and ffmpeg installed. For the piano, only the first 1 MB of each file is fetched, and the checksum covers that part.
 
 | Clip | Source | Kept | SHA-256 |
 | --- | --- | --- | --- |
