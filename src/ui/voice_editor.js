@@ -183,7 +183,7 @@ function vocal_editor(panel) {
   function next_session(current) {
     // one made for this style that has not been sung lately. the full list is in the picker.
     const config={...panel.settings,session_id:''};
-    return studio_set({...config,seed:fresh_seed(config,[current,...panel.hooks],random_seed())}).id;
+    return studio_set({...config,seed:fresh_seed(config,[current,...panel.hooks],random_seed(),undefined,panel.voices_here())}).id;
   }
 
   $('new_hook').onclick=()=>commit(panel.settings.vocal==='Studio'?{session_id:next_session(studio().id)}:{hook:next_line(panel.settings.hook||auto())});
@@ -270,10 +270,17 @@ function vocal_editor(panel) {
 
   $('edit_voice').onclick=$('hook_text').onclick=()=>{
     panel.touch();
+    leave();
     draft=active;
     $('voice_source').value=enabled_source();
 
-    picker.replaceChildren(new Option('Auto · '+studio('').title,''),...Object.entries(Object.groupBy(studio_sets(panel.settings),item=>item.singer.name)).map(([name,items])=>{
+    const by_singer=new Map();
+
+    for(const item of studio_sets(panel.settings)) {
+      by_singer.set(item.singer.name,[...(by_singer.get(item.singer.name)||[]),item]);
+    }
+
+    picker.replaceChildren(new Option('Auto · '+studio('').title,''),...[...by_singer].map(([name,items])=>{
       const group=document.createElement('optgroup');
       group.label=name;
       group.append(...items.sort((a,b)=>a.title<b.title?-1:1).map(item=>new Option(item.title,item.id)));
@@ -470,6 +477,7 @@ function vocal_editor(panel) {
 
     recorder?.stream.getTracks().forEach(t=>t.stop());
     recorder=null;
+    sound_session('playback');
     press($('sing'),false);
     $('sing').querySelector('span').textContent='Record voice';
   }
@@ -495,6 +503,7 @@ function vocal_editor(panel) {
     let stream;
 
     try {
+      sound_session('play-and-record');
       stream=await navigator.mediaDevices.getUserMedia({audio:true});
 
       if (id!==generation) {
@@ -552,12 +561,19 @@ function vocal_editor(panel) {
     }
   };
 
-  editor.onclose=()=>{
+  function leave() {
     generation++;
     loading=false;
     stop_mic();
     stop_preview();
     draft=null;
+  }
+
+  // the browser may tell of a closed window only after it has been opened again.
+  editor.onclose=()=>{
+    if (!editor.open) {
+      leave();
+    }
   };
 
   $('vocal_form').onsubmit=async e=>{

@@ -15,8 +15,8 @@ const ai_providers={
     label:'Claude',
     api:'anthropic',
     endpoint:'https://api.anthropic.com',
-    model:'claude-opus-5-5',
-    models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5','claude-fable-5-2'],
+    model:'claude-opus-5-6',
+    models:['claude-opus-5-6','claude-sonnet-5-6','claude-haiku-5-5','claude-fable-5-2'],
     key:'required'
   },
   Ollama:{label:'Ollama, on this computer',api:'openai',endpoint:'http://localhost:11434/v1',model:'',models:[],key:'none'},
@@ -52,7 +52,7 @@ function ai_missing(c) {
 }
 
 // Claude models that can hand a declined request to another model.
-const ai_fallbacks=['claude-fable-5-2','claude-fable-5-1','claude-opus-5-5','claude-opus-5','claude-sonnet-5-5'];
+const ai_fallbacks=['claude-fable-5-2','claude-fable-5-1','claude-opus-5-6','claude-opus-5-5','claude-opus-5','claude-sonnet-5-6','claude-sonnet-5-5'];
 const ai_headers=c=>ai_providers[c.provider].api==='anthropic'? {'x-api-key':c.key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'}: c.key?{authorization:'Bearer '+c.key}:{};
 const ai_base=c=>c.endpoint.replace(/\/+$/,'');
 

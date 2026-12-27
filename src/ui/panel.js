@@ -174,8 +174,11 @@ function control_panel() {
       delete settings.taste;
     }
 
-    return fresh_seed({...settings,seed:0},hooks,random_seed(),from);
+    return fresh_seed({...settings,seed:0},hooks,random_seed(),from,voices_here());
   }
+
+  // the voices the engine holds, while some are still on their way.
+  const voices_here=()=>session?loading.ready(session.voices):null;
 
   // a style chosen by hand is another song, unless Settings locks the seed.
   function new_song(from) {
@@ -226,6 +229,14 @@ function control_panel() {
   }
 
   // -- commands ------------------------------------------------------------
+  // a seed that is no longer typed in Settings gives way to a new one.
+  function settle_seed() {
+    if (settings.seed===null && session.manual_seed) {
+      session.seed=new_seed();
+      session.manual_seed=false;
+    }
+  }
+
   // a change of the panel's parameters, to land on the next bar. mix: bring a new style in under the one that is playing, as long as the track length says.
   function prepare_change(restart,mix=false) {
     pending=pending||restart;
@@ -235,10 +246,7 @@ function control_panel() {
       jump='';
     }
 
-    if (settings.seed===null && session.manual_seed) {
-      session.seed=new_seed();
-    }
-
+    settle_seed();
     const config=resolved();
     session.seed=config.seed;
     session.manual_seed=config.manual_seed;
@@ -251,11 +259,36 @@ function control_panel() {
     touch();
 
     if (session) {
-      send({change:prepare_change(restart,mix)});
+      settle_seed();
+
+      if (voice_here(resolved())) {
+        fetching=null;
+        send({change:prepare_change(restart,mix)});
+
+      } else {
+        change_later(restart,mix);
+      }
     }
 
     save();
     refresh();
+  }
+
+  // the voice of this change is still on its way. the music plays on as it is, and the change is made when the voice is here.
+  // if it does not come, the engine lets one that is here sing.
+  let fetching=null;
+
+  function change_later(restart,mix) {
+    const mine=fetching={restart:restart || !!fetching?.restart,mix:restart?mix:!!fetching?.mix};
+
+    fetch_voice(resolved()).then(()=>{
+      if (session && fetching===mine) {
+        fetching=null;
+        send({change:prepare_change(mine.restart,mine.mix)});
+        save();
+        refresh();
+      }
+    });
   }
 
   function live(values) {
@@ -278,6 +311,7 @@ function control_panel() {
   // the parameters become `config`, the mutes, solos and filter are cleared, and the commands that do the same to the music come back for the mode to send along with its own.
   function move(config,restart) {
     settings=config;
+    fetching=null;
     filter=muted_parts=solos=0;
     const change=session?prepare_change(restart):undefined;
     save();
@@ -305,6 +339,7 @@ function control_panel() {
     }
 
     const {manual_seed,seed,...config}=data.restored;
+    fetching=null;
     session.seed=seed;
     session.manual_seed=manual_seed;
     session.config=data.restored;
@@ -377,7 +412,7 @@ function control_panel() {
     return JSON.stringify([settings,filter,muted_parts,solos])!==before;
   }
 
-  function stopped() { revision=0;pending=holding=queued=false;jump=''; }
+  function stopped() { revision=0;pending=holding=queued=false;jump='';fetching=null; }
 
   // -- styles --------------------------------------------------------------
   // how a style chosen by hand arrives: on the next bar, or mixed in under the one that is playing. mix is the change Auto makes, here for a person.
@@ -922,6 +957,15 @@ function control_panel() {
     get settings() { return settings; },
     get filter() { return filter; },
     get hooks() { return hooks; },
+    get fetching() { return !!fetching; },
+    voices_here,
+
+    // the hook that sings instead when the song's own voice could not be fetched.
+    sing(id) {
+      settings.session_id=id;
+      save();
+    },
+
     taste:base=>taste_for(votes,base),
     get tastes() { return taste_map(votes); },
     get parts() { return [muted_parts,solos]; },

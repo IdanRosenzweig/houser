@@ -75,7 +75,7 @@ function auto_mode(panel) {
     const now=panel.state();
 
     if (!now.hold && --bars_left<=0) {
-      const config=panel.resolve(next_track(now.config,dj));
+      const config=panel.resolve(next_track(now.config,dj,now.ready));
       dj=plan_set(config,dj);
       bars_left=set_bars(config.bpm,dj.interval);
       mine=true;

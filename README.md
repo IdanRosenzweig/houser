@@ -2,11 +2,11 @@
 
 [Open the player](src/index.html) · [House music field guide](docs/README.md) · [Listening lab](docs/lab.md) · [Generator comparison](docs/comparison.md)
 
-Houser generates a continuous local stereo set in the browser. Press Play to start Deep House. Everything that makes the music is on one **control panel**, and a **mode** decides who operates it. In **Manual** you do: choose any of the 12 styles under **Styles**, from Deep House to Hard Party. In **Auto** an algorithm does, mixing through a Party, Beach, Sunset or Underground set or a full Journey through all 12 styles. Houser synthesizes its instruments locally and arranges built-in vocal recordings by ten singers. You can sing a line or load your own vocal and drum hits. No account, microphone, sample downloads or build step is required.
+Houser generates a continuous local stereo set in the browser. Press Play to start Deep House. Everything that makes the music is on one **control panel**, and a **mode** decides who operates it. In **Manual** you do: choose any of the 12 styles under **Styles**, from Deep House to Hard Party. In **Auto** an algorithm does, mixing through a Party, Beach, Sunset or Underground set or a full Journey through all 12 styles. Houser synthesizes its instruments locally and arranges built-in vocal recordings by ten singers. You can sing a line or load your own vocal and drum hits. No account, microphone or build step is required.
 
 To start it, double-click the file for your system in the [deploy](deploy) folder or run `npm start`: see [Run and deploy](#run-and-deploy). Opening [src/index.html](src/index.html) directly works too. Keep the device awake. A suspended tab may interrupt playback.
 
-For a portable copy, run `npm run build`. The generated `dist/houser.html` includes the audio bank, scripts and stylesheet. Open that file in a browser without a server. The page opens without fetching or preparing any sound. The first Play fetches and unpacks the instruments and the voices of the first song ([loading.js](src/audio/loading.js)), and a popup shows how far it has come. The other voices follow in the background while the music plays. An export or a vocal preview fetches what it needs. Later ones start at once. The Markdown guide stays in the source project.
+For a portable copy, run `npm run build`. The generated `dist/houser.html` includes the audio bank, scripts and stylesheet. Open that file in a browser without a server. The page opens without fetching or preparing any sound. The first Play fetches and unpacks the instruments and the voices of the first song ([loading.js](src/audio/loading.js)), and a popup shows how far it has come. The other voices follow in the background while the music plays. A new song only gets a voice that has arrived: Auto and AI pick from those that are here, and a singer you choose by hand comes in once their voice is ready, with the music playing on until then. If the connection fails, Houser goes on with the voices it has and keeps trying for the rest. An export or a vocal preview fetches what it needs. Later ones start at once. The Markdown guide stays in the source project.
 
 To reproduce the two single-style demos, choose **Piano House** in Styles. For **Hard Beach**, choose it in Styles as well. For either track, enter seed **71** in Settings and export **40 bars** at **48 kHz** with the preset mix. In **Edit vocals**, choose *Lose Your Mind* for **Piano House** or *Into the Night* for **Hard Beach**. Use **Hook** phrasing. Both run at 125 BPM. Compare how the singer answers the piano around 15 seconds and fills the breakdown at 46 seconds. Switch Vocals off to hear the same backing alone.
 
@@ -112,7 +112,7 @@ Choose **AI** in the Mode selector and a model you connect operates the control 
 
 | Where | What you enter |
 | --- | --- |
-| **Claude** | An Anthropic API key. The model is `claude-opus-5-5` unless you type another. Usage is billed to your Anthropic account. |
+| **Claude** | An Anthropic API key. The model is `claude-opus-5-6` unless you type another. Usage is billed to your Anthropic account. |
 | **Ollama**, on this computer | The name of a model you have pulled. The address is `http://localhost:11434/v1`. |
 | **LM Studio**, on this computer | The name of the loaded model. The address is `http://localhost:1234/v1`, and its server must accept requests from web pages (CORS). |
 | **Other** | The address, up to `/v1`, of any server that speaks the OpenAI chat completions format, with a key if it needs one. |
@@ -173,13 +173,14 @@ A jam is one set played by up to eight Housers together. Everyone hears the same
 npm run share
 ```
 
-The host then gets a six-letter code and the others type it. The server hands out the page and passes invites between browsers, and it listens on every network interface of the machine. Give it a port and an address to change that, as in `node tools/jam-server.cjs 8080 127.0.0.1`. It needs no packages. To use it over the internet, [deploy the server](deploy/README.md#online-with-room-codes).
+The host then gets a six-letter code and the others type it. The server hands out the page and passes invites between browsers, and it listens on every network interface of the machine. Give it a port and an address to change that, as in `node deploy/server.cjs 8080 127.0.0.1`. It needs no packages. To use it over the internet, [deploy the server](deploy/README.md#online-with-room-codes).
 
 ### Playing together
 
 - The host's Play starts the set for everyone and the host's Stop ends it. A guest's Stop is theirs alone, and their Play brings them back to the set where it is by then.
 - The host picks what each person operates: everything, drums and mixer, vocals and drops, styles, sound and cues, or nothing. A change outside a person's part goes back to what it was.
 - Commands are applied a moment after the click, so that they land on the same step everywhere. A slow connection makes that moment longer for everyone.
+- New songs use the voices the host has downloaded, so that everyone hears the same singer. A guest whose copy of a voice is still on its way hears that song without it until it arrives.
 - Auto and AI work in a jam. A connected AI runs on the page of the person who connected it, and its key stays there. When that person leaves, the AI goes too.
 - Volume, mute, recording, imported drum samples and your own voice takes stay on your machine. If you use a sample or a take in a jam, the others do not hear it.
 - When the host leaves or the connection drops, the music plays on for each guest alone.

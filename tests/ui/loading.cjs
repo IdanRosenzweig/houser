@@ -70,7 +70,7 @@ function open_page(lost=[]) {
     Blob:class{},
     URL:{createObjectURL:()=>'',revokeObjectURL(){}},
     instrument_bank:Object.assign(()=>{},{cache:{}}),
-    setTimeout:(f,ms)=>{ timers.push([f,ms]);return timers.length; },
+    setTimeout:(f,ms,...rest)=>{ timers.push([f,ms,...rest]);return timers.length; },
     clearTimeout(){},
     console:{warn(){}}
   };
@@ -122,6 +122,38 @@ test('voices that do not arrive are reported, and asked for again the next time'
   lost.length=0;
   assert((await loading.bank(48000,['corey-1'])).recordings['corey-1']);
   assert.equal(fetched.filter(name=>name==='corey').length,2);
+});
+
+test('a voice that fails while the music plays is asked for again, and a wanted one goes first',async()=>{
+  const lost=['rafa'], {loading,fetched,timers}=open_page(lost), {recordings}=await loading.bank(48000,['corey-1']), got={};
+  loading.later(recordings,clips=>Object.assign(got,clips));
+  loading.hurry(['wena-0']);
+  for(let wait=0;wait<200 && Object.keys(got).length<all.length-25;wait++) await new Promise(next=>setTimeout(next,25));
+  assert(!got['rafa-3']);
+  assert(fetched.indexOf('wena')<fetched.indexOf('seas'),'the wanted one overtook the queue');
+  lost.length=0;
+  const [again,ms,...rest]=timers.at(-1);
+  assert(ms>=1000);
+  again(...rest);
+  for(let wait=0;wait<200 && !got['rafa-3'];wait++) await new Promise(next=>setTimeout(next,25));
+  assert(got['rafa-3']);
+});
+
+test('a voice that is wanted soon comes first, or is given up in time, and Play falls back on the others',async()=>{
+  const lost=['rafa'], {loading,timers}=open_page(lost), {recordings}=await loading.bank(48000,['corey-1']);
+  assert.deepEqual(loading.ready(recordings),['corey']);
+  assert(Object.keys(await loading.soon('wena')).includes('wena-0'));
+  assert.deepEqual(loading.ready().sort(),['corey','wena']);
+  await assert.rejects(loading.soon('rafa'));
+  // the song's own voice does not come, and another begins.
+  assert(!(await loading.bank(48000,['rafa-3'])).recordings['rafa-3']);
+  // one that hangs is given up after a while. nothing else is let go by that timer.
+  assert(timers.some(([,ms])=>ms>=2000 && ms<=15000));
+  lost.length=0;
+  await loading.voices();
+  assert.equal(loading.ready(),null);
+  // with no voice at all there is nothing to begin with.
+  await assert.rejects(open_page(['rafa']).loading.bank(48000,['rafa-3']),/could not be downloaded/);
 });
 
 test('every clip is in the file its name says, and the page names none of these files',()=>{

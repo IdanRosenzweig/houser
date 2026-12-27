@@ -575,6 +575,14 @@ test('the room server passes invites under a code, and serves the page and nothi
   assert.equal((await call('knock',{code:room.code})).status,404);
 });
 
+test('the list of voices that have arrived is checked, and only the host gives one',()=>{
+  const {jam_command}=require('#core'), {read_source:read}=require('#paths');
+  assert.deepEqual(jam_command({ready:['corey','nobody',4]}),{ready:['corey']});
+  assert.deepEqual(jam_command({ready:null}),{ready:null});
+  assert.deepEqual(jam_command({ready:'corey'}),{});
+  assert.match(read('jam.js'),/const wish=jam_command\(message\.ask\);\s+delete wish\.ready;/);
+});
+
 test('Jam has its own box beside the deck, and only its own files open connections',()=>{
   const {read_source:read,script_names}=require('#paths');
   const page=read('index.html');

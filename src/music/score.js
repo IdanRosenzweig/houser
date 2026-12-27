@@ -67,6 +67,7 @@ function make_score(initial, hit, apply, beat, preview=null) {
   }
 
   const loop_bars=initial.loop_bars||0;
+  let ready=null;
   let s=vocal_key(initial), seed=mix_seed(s.seed), beats, edited;
   // the "song" stage (writer.js): a beat of its own for every track, and chords, bass, stabs and riff written many times over and chosen together.
   const W=initial.stages?.song!==false && initial.stages?.harmony!==false;
@@ -979,7 +980,7 @@ function make_score(initial, hit, apply, beat, preview=null) {
 
   function change() {
     // mix: bring the new track in as a DJ would, from its first bar and under the one that is playing. track_bars: how long it will run, when known, so its drop can be placed to fit. echo: report the config that landed.
-    const {config,id,restart,stored,mix,track_bars,echo}=pending;
+    const {config,id,restart,stored,mix,track_bars,echo,swapped}=pending;
     pending=null;
 
     // the form stage hands the engine the track that is ending, as a record it can keep playing from this bar: held in its section, or in its groove if it was in a breakdown.
@@ -1059,6 +1060,10 @@ function make_score(initial, hit, apply, beat, preview=null) {
       idea=remix(base);
       edit={idea,config:{...s}};
       replan();
+    }
+
+    if (swapped) {
+      restore=true;
     }
   }
 
@@ -1855,6 +1860,7 @@ function make_score(initial, hit, apply, beat, preview=null) {
         dj:operator?operator.report({hold,beat:p/4,mixing}):null,
         can_back:previous.length>0,
         restored:restore?s:null,
+        voices_ready:ready?ready.length:null,
         bpm,
         scale:s.scale,
         tonic:s.tonic,
@@ -2864,7 +2870,14 @@ function make_score(initial, hit, apply, beat, preview=null) {
   // new settings for the track, now or with the next one.
   function change_settings(m) {
     if (m.change) {
-      pending=K?{...m.change,config:vocal_key({...m.change.config,stages:initial.stages})}:m.change;
+      if (K) {
+        // a voice that has not arrived is not waited for: one that is here sings, and the page is told.
+        const asked={...m.change.config,stages:initial.stages}, sung=ready_voice(asked,ready);
+        pending={...m.change,config:vocal_key(sung),swapped:sung!==asked};
+
+      } else {
+        pending=m.change;
+      }
 
       if (pending.restart) {
         hold=move=fill=false;
@@ -2913,11 +2926,17 @@ function make_score(initial, hit, apply, beat, preview=null) {
   //   live {...}             parameters that take effect at once
   //   hold, move, jump, fill, back, hard_next, vocal_cue   the live cues
   //   taste {...} or null    what your votes ask of the grooves to come
+  //   ready [groups] or null  the singers' clips that have arrived, or null for
+  //                          all of them. New songs sing from these
   //   ahead {bars,name,mode,kit,bpm,profile} or null    announce the next track
   //   track_bars n            at a track's first step: how long it will run.
   //                          A track too short for a late drop has it early
   // the engine adds mask, filter, sample, take and record (engine.js).
   function control(m) {
+    if ('ready' in m) {
+      ready=m.ready;
+    }
+
     if ('ahead' in m) {
       ahead=m.ahead;
     }
@@ -2995,9 +3014,9 @@ function make_score(initial, hit, apply, beat, preview=null) {
   }
 
   // what a mode may read of the panel, and the seat it takes to be called on each bar line. whatever it then does goes through control().
-  const state=()=>({config:s,pending:pending?.config,pending_id:pending?.id,hold,revision,looping:!!loop_bars});
+  const state=()=>({config:s,ready,pending:pending?.config,pending_id:pending?.id,hold,revision,looping:!!loop_bars});
   // the config a change would land as: with a recorded singer the song takes the key of the vocal.
-  const resolve=config=>K?vocal_key({...config,stages:initial.stages}):config;
+  const resolve=config=>K?vocal_key(ready_voice({...config,stages:initial.stages},ready)):config;
 
   function seat(mode) {
     if (!preview) {

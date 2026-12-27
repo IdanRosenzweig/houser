@@ -42,6 +42,16 @@ for(const box in detail) {
   }
 }
 
+// an iPhone plays web audio through its ringer, silent with the switch on the side, unless the page says it plays music. the microphone needs a session of its own.
+function sound_session(type) {
+  try {
+    if (navigator.audioSession) {
+      navigator.audioSession.type=type;
+    }
+  } catch {}
+}
+
+sound_session('playback');
 let session=null, last=null, busy=false;
 let problem='',take=null,takes=0;
 const scene=visualization($('scene'));
@@ -57,6 +67,13 @@ function send(m) {
   }
 
   modes.sent(m);
+
+  // the voices of the songs that come next go before the rest, the nearest first.
+  for(const config of [m.change?.config,...(m.ai?.queue||[]).map(track=>track.config)].reverse()) {
+    if (config) {
+      loading.hurry(song_clips(config));
+    }
+  }
 
   if (!jam.send(m)) {
     session.control(m);
@@ -206,7 +223,7 @@ function update() {
   progress.forEach((el,i)=>el.style.setProperty('--value',Math.min(100,Math.max(0,(elapsed+1-i*4)*25))+'%'));
   panel.draw();
   const quiet=['Break','Build'].includes(last?.section);
-  $('message').textContent=problem || (waiting?'Change on next bar':jump?jump+' on next bar':queued?'New groove in '+(32-elapsed)+' beats':holding?(quiet?'Hold after drop':'Holding groove'):mixing?'Mixing into '+last.dj.queue[0]:last?.stage?.mixin?'Mixing out of '+(last.stage.from||'the last track'):last?.section==='Build'?'Drop in '+(32-elapsed)+(elapsed===31?' beat':' beats'):'');
+  $('message').textContent=problem || (panel.fetching?'Getting the voice':waiting?'Change on next bar':jump?jump+' on next bar':queued?'New groove in '+(32-elapsed)+' beats':holding?(quiet?'Hold after drop':'Holding groove'):mixing?'Mixing into '+last.dj.queue[0]:last?.stage?.mixin?'Mixing out of '+(last.stage.from||'the last track'):last?.section==='Build'?'Drop in '+(32-elapsed)+(elapsed===31?' beat':' beats'):'');
 }
 
 // after Play, Stop, or a change to the panel's parameters.
@@ -265,6 +282,7 @@ function finish_take(status) {
   const ended=take;
   clearTimeout(ended.timer);
   take=null;
+  $('take_time').textContent=clock(0);
 
   if (ended.bytes) {
     list_take(ended);
@@ -422,9 +440,47 @@ async function voice_bank(s) {
 
 const loaded_instruments=rate=>loading.acoustic(rate);
 
-// `first`: the settings of the song that plays first. in a jam that is under way it is not the one the set began with.
-async function audio_source(ctx,config,update,opening,first=config) {
-  const bank={...await loading.bank(ctx.sampleRate,song_clips(first)),samples:await library.bank(ctx.sampleRate),take:await panel.vocals.bank(ctx.sampleRate)};
+// the engine is told which voices it holds, so that a new song never gets one that is still on its way.
+// in a jam the host's list counts. it is told again on a bar line if it did not hear.
+function tell_voices() {
+  if (session && !jam.guest) {
+    send({ready:loading.ready(session.voices)});
+  }
+}
+
+// whether a change to this song can be made now. in a jam it goes to the host at once, and the engines see to the voice.
+const voice_here=config=>!session || jam.on || voice_ready(config,loading.ready(session.voices));
+
+// fetch the voice of a song that somebody chose by hand, while the music plays on. it settles when the engine has it or when it takes too long.
+async function fetch_voice(config) {
+  const {give}=session;
+
+  try {
+    give(await loading.soon(studio_set(config).group));
+  } catch(error) {
+    console.warn('another voice sings instead',error);
+  }
+}
+
+// Auto's next song is known well before it plays, so its voice can be fetched first.
+let foreseen='';
+
+function look_ahead({dj}) {
+  if (!dj?.queue?.length || dj.ai || !loading.ready(session.voices)) {
+    return;
+  }
+
+  const name=[session.seed,dj.mode,dj.queue[0]].join();
+
+  if (name!==foreseen) {
+    foreseen=name;
+    loading.hurry(song_clips(modes.coming(dj)));
+  }
+}
+
+// `loaded`: the sounds from loading.js.
+async function audio_source(ctx,config,update,opening,loaded) {
+  const bank={...loaded,samples:await library.bank(ctx.sampleRate),take:await panel.vocals.bank(ctx.sampleRate)};
 
   if (ctx.audioWorklet) {
     const url=URL.createObjectURL(new Blob([processor_source()],{type:'text/javascript'}));
@@ -442,14 +498,14 @@ async function audio_source(ctx,config,update,opening,first=config) {
       };
 
       // the page keeps its copy for the next Play. one clip at a time, handed over whole, so that the audio thread never stops to copy.
-      loading.later(bank.recordings,clips=>{
+      const give=clips=>{
         for(const [id,{polished}] of Object.entries(clips)) {
           const copy=polished.slice();
           node.port.postMessage({recordings:{[id]:{polished:copy}}},[copy.buffer]);
         }
-      });
+      };
 
-      return {node,control:data=>node.port.postMessage(data)};
+      return {node,give,control:data=>node.port.postMessage(data)};
     } catch(error) {
       if (!ctx.createScriptProcessor) {
         throw error;
@@ -467,8 +523,6 @@ async function audio_source(ctx,config,update,opening,first=config) {
     engine.control(clone(opening));
   }
 
-  loading.later(bank.recordings,recordings=>engine.control({recordings}));
-
   node.onaudioprocess=({outputBuffer,playbackTime})=>{
     if (origin===undefined) {
       update({jam:{origin:origin=playbackTime,latency:engine.latency/ctx.sampleRate}});
@@ -477,7 +531,7 @@ async function audio_source(ctx,config,update,opening,first=config) {
     engine.render(outputBuffer.getChannelData(0),outputBuffer.getChannelData(1));
   };
 
-  return {node,control:m=>engine.control(m.take?m:clone(m))};
+  return {node,give:recordings=>engine.control({recordings}),control:m=>engine.control(m.take?m:clone(m))};
 }
 
 // browsers let a page make sound after a click. a jam's music can start later than the click that joined it, so the click opens the audio already.
@@ -512,11 +566,22 @@ async function start(set) {
       await ctx.resume();
     }
 
-    const config=set?set.config:panel.resolved(), given=set?.entries.length;
-    // the engine starts with the panel where it is and with the mode's plan.
-    const opening=set?{jam:{join:{entries:clone(set.entries)}}}:{...panel.opening(config),...modes.opening(),jam:{keep:true}};
+    let config=set?set.config:panel.resolved();
+    const given=set?.entries.length;
+    // in a jam that is under way the song that plays first is not the one the set began with.
+    const first=set?.entries.findLast(entry=>entry.m.change?.config)?.m.change.config||config;
+    const loaded=await loading.bank(ctx.sampleRate,song_clips(first)), voices={...loaded.recordings};
+    const sung=set?config:ready_voice(config,loading.ready(voices));
 
-    const {node,control}=await audio_source(ctx,config,data=>{
+    if (sung!==config) {
+      panel.sing(sung.session_id);
+      config=panel.resolved();
+    }
+
+    // the engine starts with the panel where it is and with the mode's plan.
+    const opening=set?{jam:{join:{entries:clone(set.entries)}}}:{...panel.opening(config),...modes.opening(),ready:loading.ready(voices),jam:{keep:true}};
+
+    const {node,give,control}=await audio_source(ctx,config,data=>{
       if (data.pcm) {
         return receive_audio(ctx,data);
       }
@@ -534,6 +599,12 @@ async function start(set) {
       session.clock_start??=ctx.currentTime-data.elapsed+(data.latency||0);
       last=data;
       modes.heard(data,moved);
+      look_ahead(data);
+
+      if (!data.beat && (data.voices_ready??null)!==(loading.ready(session.voices)?.length??null)) {
+        tell_voices();
+      }
+
       jam.heard(data);
 
       if (moved) {
@@ -542,11 +613,26 @@ async function start(set) {
       } else {
         update();
       }
-    },opening,set?.entries.findLast(entry=>entry.m.change?.config)?.m.change.config);
+    },opening,loaded);
 
     const master=ctx.createGain();
     master.gain.value=0;
-    session={ctx,node,master,control,config,set,seed:config.seed,manual_seed:config.manual_seed};
+    session={ctx,node,master,control,voices,config,set,seed:config.seed,manual_seed:config.manual_seed};
+
+    session.give=clips=>{
+      const fresh=Object.fromEntries(Object.entries(clips).filter(([id])=>!voices[id]));
+
+      if (session?.ctx!==ctx || !Object.keys(fresh).length) {
+        return;
+      }
+
+      give(fresh);
+      Object.assign(voices,fresh);
+      tell_voices();
+    };
+
+    foreseen='';
+    loading.later(voices,session.give,()=>session?.ctx===ctx);
 
     // what was agreed while the engine was being built.
     if (set) {
@@ -655,7 +741,7 @@ function show_export_options() {
   const loop=loop_selected(), timed=$('material').value==='timed';
   $('bars_field').hidden=timed;
   $('seconds').disabled=$('seconds_field').hidden=!timed;
-  $('sampleRate').hidden=midi;
+  $('rate_field').hidden=midi;
   $('bounce').textContent=midi?'Create MIDI':'Render WAV';
   const source=timed && export_set?'Auto DJ starts a fresh '+export_set.mode+' set. Up next is '+export_set.queue[0]+'. The last two beats fade out.':timed?'Set a length from 5 to 300 seconds. The last two beats fade out.':loop ? (loop_idea?'Repeat the hook from the groove playing when you opened Export.':'Repeat the opening hook as a loop.') :'Start a fresh performance from bar one. Use Record to capture live moves.';
   $('export_hint').textContent=source+' '+(midi?'MIDI carries notes and timing. Choose WAV for the synths and effects.':loop?'Delay and reverb wrap across the seam.':'WAV includes the mixer and filter.');
@@ -682,6 +768,7 @@ export_form.onchange=show_export_options;
 $('seconds').oninput=show_export_options;
 
 $('render').onclick=()=>{
+  end_render();
   export_config=panel.resolved();
   export_bars=panel.track_bars(export_config);
   export_set=modes.plan();
@@ -701,10 +788,16 @@ function end_render() {
   render_busy(false);
 }
 
-$('export').onclose=()=>{end_render();reset_download();};
+// browsers tell of a closed window late, sometimes after it has been opened again. what runs by then belongs to the new one.
+$('export').onclose=()=>{
+  if (!$('export').open) {
+    end_render();
+    reset_download();
+  }
+};
 
 function render_worker() {
-  const code=dj_source()+[recording_map,recording_singers,recording_marks,recording_pitch,studio_sets,casting,cast_fit,studio_choices,whole_bank,studio_pick,studio_draw,key_steps,fresh_seed,studio_set,vocal_key,studio_player,voice_words,hook_book,vocal_role,studio_line,vocal_plan,vocal_data,vocal_journey,hook_tail,vocal_cuts,vocal_accents,record_script,vocal_script,voice_controls,vocal_theme,vocal_song,polish_voice,voice_harmony,voice_harmonist,make_singer,make_drums,make_waves,make_bank,drum_pattern,song_dice,song_push,song_traits,song_taste,track_beat,played_beat,song_lines,song_fit,write_song,write_drop,write_over,make_score,auto_mode,ai_mode,with_modes,make_voices,make_space,make_room,make_plate,make_throw,make_chorus,make_master,make_vocoder,create_engine,create_houser,make_wave,render_file,render_loop].map(fn=>fn.toString()).join('\n')+'\nself.onmessage=e=>postMessage((e.data.loop?render_loop:render_file)(e.data,n=>postMessage(n)))';
+  const code=dj_source()+[recording_map,recording_singers,recording_marks,recording_pitch,studio_sets,casting,cast_fit,studio_choices,whole_bank,studio_pick,studio_draw,key_steps,fresh_seed,voice_ready,ready_voice,studio_set,vocal_key,studio_player,voice_words,hook_book,vocal_role,studio_line,vocal_plan,vocal_data,vocal_journey,hook_tail,vocal_cuts,vocal_accents,record_script,vocal_script,voice_controls,vocal_theme,vocal_song,polish_voice,voice_harmony,voice_harmonist,make_singer,make_drums,make_waves,make_bank,drum_pattern,song_dice,song_push,song_traits,song_taste,track_beat,played_beat,song_lines,song_fit,write_song,write_drop,write_over,make_score,auto_mode,ai_mode,with_modes,make_voices,make_space,make_room,make_plate,make_throw,make_chorus,make_master,make_vocoder,create_engine,create_houser,make_wave,render_file,render_loop].map(fn=>fn.toString()).join('\n')+'\nself.onmessage=e=>postMessage((e.data.loop?render_loop:render_file)(e.data,n=>postMessage(n)))';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   try {return new Worker(url);}finally {URL.revokeObjectURL(url);}
 }
@@ -773,12 +866,15 @@ export_form.onsubmit=event=>{
   } catch {fail();}
 };
 
+// where a key belongs to the text or the choice it is pressed in, not to the player.
+const key_fields='input,select,textarea';
+
 document.addEventListener('keydown',event=>{
-  if (document.querySelector('dialog[open]')||event.target.closest('input,select')||event.repeat||event.altKey||event.ctrlKey||event.metaKey) {
+  if (document.querySelector('dialog[open]')||event.target.closest(key_fields)||event.repeat||event.altKey||event.ctrlKey||event.metaKey) {
     return;
   }
 
-  if (event.code==='Space' && !event.target.closest('input,select,button,a')) {
+  if (event.code==='Space' && !event.target.closest('button,a')) {
     event.preventDefault();
     $('play').click();
   }

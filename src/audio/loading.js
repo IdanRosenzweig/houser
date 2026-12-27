@@ -39,6 +39,10 @@ self.onmessage=event=>{
 };`;
 }
 
+// a voice that did not arrive while the music plays is asked for again after this long, then after twice that and so on, up to the longest.
+const retry_ms=8000, longest_retry_ms=60000;
+// how long a song waits for its own voice when another could sing instead: before the music starts, and while it plays on and nobody is kept waiting.
+const start_patience_ms=8000, live_patience_ms=30000;
 const missing_sounds='The sounds could not be downloaded. Check the connection and try again.';
 
 // the popup is in the page from its first line, for a slow connection: it shows when the scripts take a while to arrive, and goes once they are here.
@@ -120,9 +124,9 @@ function create_loading() {
   }
 
   // a few at a time. what somebody is waiting for goes before what may be needed later.
-  function in_turn(work,urgent) {
+  function in_turn(name,work,urgent) {
     return new Promise((resolve,reject)=>{
-      waiting[urgent?'unshift':'push'](()=>work().then(resolve,reject));
+      waiting[urgent?'unshift':'push']({name,go:()=>work().then(resolve,reject)});
       take_next();
     });
   }
@@ -131,11 +135,17 @@ function create_loading() {
     if (busy<hands && waiting.length) {
       busy++;
 
-      waiting.shift()().finally(()=>{
+      waiting.shift().go().finally(()=>{
         busy--;
         take_next();
       });
     }
+  }
+
+  // these clips are wanted soon: whatever of them still waits moves to the front.
+  function hurry(ids) {
+    const wanted=new Set(ids.map(clip_group));
+    waiting.sort((a,b)=>wanted.has(b.name)-wanted.has(a.name));
   }
 
   async function prepare_group(name) {
@@ -151,7 +161,7 @@ function create_loading() {
   }
 
   function group_ready(name,urgent) {
-    return underway[name]??=in_turn(()=>prepare_group(name),urgent).catch(error=>{
+    return underway[name]??=in_turn(name,()=>prepare_group(name),urgent).catch(error=>{
       delete underway[name];
       throw error;
     });
@@ -181,6 +191,7 @@ function create_loading() {
   async function voices_ready(ids=Object.keys(recording_map()),step=()=>{}) {
     const wanted=[...new Set(ids.map(clip_group))];
     let count=0;
+    hurry(ids);
 
     await Promise.all(wanted.map(async name=>{
       await group_ready(name,true);
@@ -190,15 +201,26 @@ function create_loading() {
     return voices;
   }
 
+  const wait_out=ms=>new Promise((_,late)=>setTimeout(late,ms,new Error(missing_sounds)));
+
+
+  // the groups whose clips are all in `have`, or null when that is every one.
+  function ready(have=voices) {
+    const names=Object.keys(groups).filter(name=>have[groups[name][0]]);
+    return names.length===Object.keys(groups).length?null:names;
+  }
+
   // what the engine needs to begin a song: the instruments, at the rate of the sound card, and the voices of these clips. Play waits for it behind the popup.
-  // the voices that are ready by then come along.
+  // the voices that are ready by then come along. when there are some and the song's own does not come, it begins with those.
   async function bank(rate,ids) {
-    const slow=setTimeout(()=>show(true),120);
+    const slow=setTimeout(()=>show(true),120), others=Object.keys(voices).length>0;
     text.textContent='Loading the first song';
     bar.removeAttribute('value');
 
     try {
-      const [kit]=await Promise.all([prepare_kit(rate),voices_ready(ids,(count,all)=>{ bar.value=count/(all+1); })]);
+      const own=voices_ready(ids,(count,all)=>{ bar.value=count/(all+1); });
+      const sung=others?Promise.race([own,wait_out(start_patience_ms)]).catch(error=>console.warn('another voice begins',error)):own;
+      const [kit]=await Promise.all([prepare_kit(rate),sung]);
       return {...kit,recordings:{...voices}};
     } finally {
       clearTimeout(slow);
@@ -206,16 +228,36 @@ function create_loading() {
     }
   }
 
-  // the voices an engine does not have yet, a group at a time as they become ready.
-  function later(have,give) {
+  const clips_of=name=>Object.fromEntries(groups[name].map(id=>[id,voices[id]]));
+
+  // the voices an engine does not have yet, a group at a time as they become ready, for as long as it plays.
+  // a connection that fails is tried again until they are all here.
+  function later(have,give,playing=()=>true) {
+    function ask(name,delay) {
+      if (!playing()) {
+        return;
+      }
+
+      group_ready(name).then(()=>give(clips_of(name)),error=>{
+        console.warn('the "'+name+'" voices did not come yet',error);
+        setTimeout(ask,delay,name,Math.min(longest_retry_ms,delay*2));
+      });
+    }
+
     for(const [name,ids] of Object.entries(groups)) {
       if (!have[ids[0]]) {
-        group_ready(name).then(()=>give(Object.fromEntries(ids.map(id=>[id,voices[id]]))),error=>console.warn('the "'+name+'" voices did not come',error));
+        ask(name,retry_ms);
       }
     }
   }
 
+  // the clips of one group, before all that still waits. it gives up when they take too long.
+  function soon(name) {
+    hurry(groups[name]);
+    return Promise.race([group_ready(name,true),wait_out(live_patience_ms)]).then(()=>clips_of(name));
+  }
+
   show(false);
   // an export and a vocal preview say that they are preparing in their own dialog, so they take their sounds without the popup.
-  return {bank,later,voices:voices_ready,acoustic:async rate=>(await prepare_kit(rate)).acoustic};
+  return {bank,later,hurry,soon,ready,voices:voices_ready,acoustic:async rate=>(await prepare_kit(rate)).acoustic};
 }

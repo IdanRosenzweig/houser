@@ -268,18 +268,6 @@ h1 {
   border-radius: 50%;
 }
 
-/* announced features that are not built yet: the AI DJ mode and Jam. */
-.soon {
-  font-size: 9px;
-  font-weight: 650;
-  letter-spacing: .05em;
-  text-transform: uppercase;
-  padding: 1px 5px;
-  border-radius: 8px;
-  border: 1px solid currentColor;
-  white-space: nowrap;
-}
-
 #theme svg,
 #theme i {
   width: 19px;
@@ -4749,5 +4737,14 @@ kbd {
   #ai_soon {
     padding: 1px 3px;
     letter-spacing: 0;
+  }
+}
+
+/* an iPhone zooms the page into any field with smaller text. */
+@media(pointer:coarse) {
+  input:not([type=range]):not([type=checkbox]),
+  select,
+  textarea {
+    font-size: 16px!important;
   }
 }

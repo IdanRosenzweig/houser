@@ -318,8 +318,11 @@ function mode_view(panel) {
     return list;
   }
 
+  // the song Auto will play next, if all the voices are here by then.
+  const coming=set=>vocal_key(next_track(panel.resolved(),set));
+
   // `auto`: a mode operates the panel, Auto or the AI. opening: what the engine is started with for the mode, beside the panel's own commands.
-  const view={get auto() { return auto || ai.on || remote; },plan,opening:()=>({dj:plan(),...ai.opening()}),take_over,follow,sent,heard,stopped,tasted,draw,songs};
+  const view={get auto() { return auto || ai.on || remote; },plan,opening:()=>({dj:plan(),...ai.opening()}),take_over,follow,sent,heard,stopped,tasted,draw,songs,coming};
   panel.seat(view);
 
   // older sessions could have a custom mix or an instrumental opening, even with a named style active. normalize both before the first Play.

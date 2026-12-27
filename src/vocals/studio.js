@@ -191,8 +191,9 @@ function key_steps(a,b) {
 // a hook not heard yet comes before any other, then the one heard longest ago.
 // between equals, another group of songs is better than the same one, whose verses are shared, and another singer than the one just heard, and a voice at home in the style than one that only passes through it. from: the track this one is mixed into (the "blend" stage).
 // a hook whose key is a neighbour of that track's then comes before one that is further away.
-function fresh_seed(s,heard,seed,from) {
-  const open=studio_choices(s);
+// ready: the voices that have arrived, as voice_ready below takes them. while the others are on their way the hook is one of these, if the style has any.
+function fresh_seed(s,heard,seed,from,ready) {
+  const open=studio_choices(s), some=!!ready && open.some(set=>ready.includes(set.group));
 
   if (s.vocal!=='Studio' || s.session_id || open.length<2) {
     return seed;
@@ -205,6 +206,10 @@ function fresh_seed(s,heard,seed,from) {
   let best=0, low=Infinity;
 
   open.forEach((set,i)=>{
+    if (some && !ready.includes(set.group)) {
+      return;
+    }
+
     const age=heard.indexOf(set.id), near=before.findIndex(other=>other.group===set.group);
     const sung=s.stages?.singers===false?-1:before.slice(0,2).findIndex(other=>other.singer.name===set.singer.name);
     const cost=(age<0?0:200-age)+(near<0?0:(5-near)*3)+(sung<0?0:26-13*sung)+(set.guest?4*(3-cast_fit(s,set)):0)+4*draw()+apart(set);
@@ -217,6 +222,35 @@ function fresh_seed(s,heard,seed,from) {
 
   while(studio_draw(s,open,seed)!==open[best]) draw();
   return seed;
+}
+
+// the voices are fetched while the music plays, a group of clips at a time, and a song sings from one group.
+// ready lists the groups that have arrived. without a list they are all here.
+function voice_ready(s,ready) { return !ready || s.vocal!=='Studio' || ready.includes(studio_set(s).group); }
+
+// the same song with a voice that is here, when its own has not arrived: a hook that suits the style if there is one, and not one of those just heard.
+// with no voice at all the song is left as it is.
+function ready_voice(s,ready,heard=[]) {
+  if (voice_ready(s,ready)) {
+    return s;
+  }
+
+  const here=set=>ready.includes(set.group), free={...s,session_id:''};
+  let open=studio_choices(free).filter(here);
+
+  if (!open.length) {
+    open=studio_sets(free).filter(here);
+    const fit=Math.max(...open.map(set=>cast_fit(s,set)));
+    open=open.filter(set=>cast_fit(s,set)===fit);
+  }
+
+  if (!open.length) {
+    return s;
+  }
+
+  const age=set=>heard.includes(set.id)?heard.indexOf(set.id):Infinity, oldest=Math.max(...open.map(age));
+  open=open.filter(set=>age(set)===oldest);
+  return {...s,session_id:open[studio_pick(s.seed,open.length)].id};
 }
 
 function studio_set(s) {

@@ -7,7 +7,7 @@ const {folders,read_source,clip_names}=require('#paths'), settings=require('#set
 // the page, every script and style it names and the sounds it fetches later, as they lie below src.
 function page_files() {
   const used=[...read_source('index.html').matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^":]+)"/g)].map(([,name])=>name);
-  return ['index.html',...new Set(used),...clip_names().map(name=>'clips/'+name)];
+  return ['index.html','404.html',...new Set(used),...clip_names().map(name=>'clips/'+name)];
 }
 
 function build_site() {

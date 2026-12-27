@@ -261,6 +261,15 @@ function jam_command(raw) {
     m.track_bars=raw.track_bars;
   }
 
+  // the host's list of voices that have arrived counts for everyone, so that all sing the same.
+  if (raw.ready===null) {
+    m.ready=null;
+
+  } else if (Array.isArray(raw.ready)) {
+    const groups=new Set(Object.keys(recording_map()).map(clip_group));
+    m.ready=[...groups].filter(name=>raw.ready.includes(name));
+  }
+
   if ('taste' in raw) {
     const taste=taste_check(raw.taste);
 
@@ -707,6 +716,7 @@ function jam_host(deck,name) {
 
         if (message.ask && Number.isInteger(message.seq)) {
           const wish=jam_command(message.ask);
+          delete wish.ready;
 
           if (wish.change && !wish.change.set) {
             delete wish.change;

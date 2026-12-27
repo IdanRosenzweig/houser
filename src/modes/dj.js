@@ -268,7 +268,8 @@ function dj_preset(s,name=s.base,mode='Journey') {
   return to;
 }
 
-function next_track(s,plan) {
+// ready: the voices that have arrived (voice_ready in studio.js).
+function next_track(s,plan,ready) {
   const to=dj_preset(s,plan.queue[0],plan.mode);
   delete to.taste;
 
@@ -279,7 +280,12 @@ function next_track(s,plan) {
   to.seed=(Math.imul(s.seed^0x3a4cb927,0x9e3779b1)+plan.salt)>>>0;
 
   if (whole_bank(s)) {
-    to.seed=fresh_seed({...to,stages:s.stages},plan.sung||[],to.seed,s);
+    to.seed=fresh_seed({...to,stages:s.stages},plan.sung||[],to.seed,s,ready);
+    const sung=ready_voice({...to,stages:s.stages},ready,plan.sung);
+
+    if (sung.session_id) {
+      to.session_id=sung.session_id;
+    }
 
   } else if (s.vocal==='Studio') {
     const last=studio_set(s).id;

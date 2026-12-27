@@ -241,7 +241,7 @@ function ai_view(panel) {
     key.value=c.key;
     remember.checked=keep;
     $('ai_models').replaceChildren(...preset.models.map(name=>new Option(name)));
-    model.placeholder=preset.api==='anthropic'?'claude-opus-5-5':'The name the server gives the model';
+    model.placeholder=preset.api==='anthropic'?ai_providers.Claude.model:'The name the server gives the model';
     $('ai_key_field').hidden=$('ai_remember_field').hidden=preset.key==='none';
     key.placeholder=preset.key==='optional'?'Leave empty if the server needs none':'';
     $('ai_about').textContent=preset.api==='anthropic'? 'Houser calls the Claude API from this page with your key, and the usage is billed to your Anthropic account. The key stays in this tab unless you tick the box. If Claude declines a request, another Claude model may answer it.': preset.key==='none' ? 'A model on this computer: nothing leaves it. The server must be running and must accept requests from this page (CORS).': 'Any server that speaks the OpenAI chat completions format, local or remote. Enter its address up to /v1.';

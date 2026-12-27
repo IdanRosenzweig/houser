@@ -190,7 +190,7 @@ test('every track a model can ask for plays',()=>{
 test('a question goes out in the format of the connection, and the key travels only in a header',()=>{
   const claude=ai_connection({provider:'Claude',key:'sk-test'});
   assert.equal(claude.endpoint,'https://api.anthropic.com');
-  assert.equal(claude.model,'claude-opus-5-5');
+  assert.equal(claude.model,'claude-opus-5-6');
   const sent=ai_request(claude,'SYSTEM','USER');
   assert.equal(sent.url,'https://api.anthropic.com/v1/messages');
   assert.equal(sent.headers['x-api-key'],'sk-test');

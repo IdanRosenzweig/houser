@@ -23,8 +23,34 @@
     }
 
     apply_theme();
+
+    // the popup in the page waits for the scripts. if one did not arrive or could not run, it says so instead of waiting for ever.
+    let broken=false;
+    const note_failure=()=>{ broken=true; };
+    addEventListener('error',note_failure,true);
+
+    addEventListener('load',()=>{
+      removeEventListener('error',note_failure,true);
+
+      if (broken) {
+        const popup=document.getElementById('loading');
+        document.getElementById('loading_title').textContent='Houser could not open';
+        document.getElementById('loading_text').textContent='Part of the page did not arrive, or this browser is too old for it. Reload the page, or try a current version of Chrome, Edge, Firefox or Safari.';
+        document.getElementById('loading_bar').hidden=true;
+        document.getElementById('loading_again').hidden=false;
+        document.querySelector('main').inert=true;
+        popup.classList.remove('opening');
+        popup.hidden=false;
+      }
+    });
   </script>
   <title>Houser · Live house generator</title>
+  <meta name="description" content="House music, written and played live in your browser. Pick from 12 styles, let Auto mix a set, or take over the mixer, drums, vocals and drops yourself.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Houser">
+  <meta property="og:title" content="Houser · Live house generator">
+  <meta property="og:description" content="House music, written and played live in your browser. Pick from 12 styles, let Auto mix a set, or take over the mixer, drums, vocals and drops yourself.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%235b34a8'/%3E%3Cpath d='M6 17v6M13 11v18M20 14v12M27 9v22M34 16v8' stroke='white' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="ui/style.css">
   <script defer src="music/presets.js"></script>
   <script defer src="modes/dj.js"></script>
@@ -63,6 +89,8 @@
     <h2 id="loading_title" role="status">Getting Houser ready</h2>
     <p id="loading_text">Opening the page</p>
     <progress id="loading_bar" aria-labelledby="loading_title" max="1"></progress>
+    <button type="button" class="primary" id="loading_again" onclick="location.reload()" hidden>Reload</button>
+    <noscript><p>Houser makes its music with JavaScript. Turn it on for this page and reload.</p></noscript>
   </div>
 </div>
 <main inert>
@@ -528,7 +556,7 @@
   <p>Custom recalls your last edit. The pencil jumps to Settings, the last panel of the control panel, where a change to any preset takes effect as you make it. Enter a seed there to reproduce the opening of a set.</p>
   <h3>Keep a take</h3>
   <p>Record captures your live moves before monitor volume and mute. Your recordings stay in a list until you close or refresh the page. Export → Timed track renders a WAV in seconds and follows the Auto DJ queue from a fresh start. Performance, Loop and multitrack MIDI stay in one style. Download before closing the dialog.</p>
-  <h3>Coming soon</h3>
+  <h3>Play together</h3>
   <p>Jam, in the box beside the player, lets several people play one set, each on their own Houser. Everyone hears the same music in sync. Press Start a jam and send someone the invite, or press Join a jam and paste the one you were sent. The host starts and stops the set and chooses what each person operates. No sound is sent, so your own voice takes and imported samples are heard only by you.</p>
 </dialog>
 <dialog id="jam_dialog" aria-labelledby="jam_title">
@@ -587,7 +615,7 @@
       <label id="seconds_field" hidden>Seconds<input type="number" id="seconds" value="30" min="5" max="300" step="0.01" required disabled></label>
       <label>Part<select id="part"><option value="mix">Current mix</option></select></label>
       <label id="level_field">Loudness<select id="level"><option value="">Style level</option><option value="-14">Streaming, about −14 LUFS</option></select></label>
-      <label id="sampleRate">Sample rate<select id="rate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></label>
+      <label id="rate_field">Sample rate<select id="rate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></label>
     </div>
     <p id="export_credit" hidden></p>
     <p id="export_status" role="status">Stereo · 24-bit WAV</p>

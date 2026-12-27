@@ -122,6 +122,8 @@ function read_body(request) {
 
     request.on('end',()=>resolve(text));
     request.on('error',reject);
+    // cut off, by the visitor or because it was too long.
+    request.on('close',()=>reject(new Error('the request ended early')));
   });
 }
 
