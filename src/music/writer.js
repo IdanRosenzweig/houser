@@ -133,7 +133,11 @@ function track_beat(s) {
         Acid:[[],[],[15],[7],[10]],
         Afro:[[],[],[15],[7],[10],[14]],
         Piano:[[],[],[15],[14]],
-        Coast:[[],[],[],[15],[7]]
+        Coast:[[],[],[],[15],[7]],
+        Disco:[[],[],[],[15]],
+        Latin:[[],[],[15],[7]],
+        Melodic:[[],[],[],[15]],
+        Bass:[[],[15],[7],[10],[7,15]]
       }[profile]||[[],[],[15],[7],[10]];
 
       kick=plain[0].slice();
@@ -146,7 +150,7 @@ function track_beat(s) {
     const clap_answer=row(clap,pick(ghosts));
     // hats: a cell for the strong beats, one for the weak ones and one that turns the second bar round. the third sixteenth of a beat is the open hat.
     const cells=[['0020','0030'],['0021','0031','1020','1030'],['1021','1031','0121'],['1121','1131']];
-    const busy={Deep:[0,1,1,1,2],Piano:[0,1,1,2],Coast:[0,0,1,1,2],Garage:[1,1,2,2],Acid:[1,1,2,3],Tech:[1,2,2,3],Afro:[1,2,2,3]}[profile]||[1,1,2];
+    const busy={Deep:[0,1,1,1,2],Piano:[0,1,1,2],Coast:[0,0,1,1,2],Garage:[1,1,2,2],Acid:[1,1,2,3],Tech:[1,2,2,3],Afro:[1,2,2,3],Disco:[2,2,3,3],Latin:[1,1,2],Melodic:[0,1,1],Bass:[1,1,2,2]}[profile]||[1,1,2];
     const strong=pick(cells[pick(busy)]), weak=pick([strong,pick(cells[pick(busy)])]), turn=pick([weak,pick(cells[pick(busy)]),'1021','0131']);
     const hats=Array.from(strong+weak+strong+weak,Number), hats_answer=Array.from(strong+weak+strong+turn,Number);
     // percussion: many phrases, scored for how far they lean off the beat and for falling where the hats and the ghost strokes leave a hole.
@@ -168,6 +172,20 @@ function track_beat(s) {
       }
 
       const on=r.map((v,i)=>v?i:-1).filter(i=>i>=0);
+
+      if (profile==='Latin') {
+        // the conga's marcha: a slap or two, then the two open tones that lead into the next beat.
+        const marcha=Array.from(pick(['0002001200020033','0012001200100033','0002003300020033','0102001200120033','0012003300020012']),Number);
+        r.forEach((_,q)=>{ r[q]=marcha[q]; });
+        on.length=0;
+
+        marcha.forEach((v,q)=>{
+          if (v) {
+            on.push(q);
+          }
+        });
+      }
+
       const crowd=on.filter(q=>q%4!==2 && hats[q]).length+on.filter(q=>clap_answer[q] || kick_answer[q]).length;
       const score=-Math.abs(song_push(on)/on.length-1.35)-.16*crowd+.5*dice();
 
@@ -437,13 +455,27 @@ function write_song(s,kit) {
   // -- bass: a line of the style's kind whose second bar answers the first.
   const lows=kit.bass.flat(), few=Math.min(...lows.map(l=>l.length)), many=Math.max(...lows.map(l=>l.length));
   const lean=mean(lows.map(l=>song_push(l)/l.length)), size=mean(lows.map(l=>l.length)), looped=s.bass_pattern==='Sequence';
-  const locked=s.bass_pattern==='Locked', on_kick=locked?-.4:['Bounce','Driving','Roll'].includes(s.bass_pattern)?.14:0;
+  const locked=['Locked','Octave'].includes(s.bass_pattern), firm=['Octave','Tumbao','Gallop'].includes(s.bass_pattern), on_kick=locked?-.4:['Bounce','Driving','Roll'].includes(s.bass_pattern)?.14:0;
 
   function bass_line() {
     const own=pick(kit.bass), call=vary(own[0],Math.floor(dice()*3),few,many);
 
     if (looped) {
       return [call,call];
+    }
+
+    // these are one figure, so only its light notes change.
+    if (firm) {
+      const spare={Octave:[3,7,11,15],Tumbao:[3,10,14],Gallop:[1,5,9,13]}[s.bass_pattern];
+
+      // one light note more or less, never one of the figure's own.
+      const touch=bar=>{
+        const q=pick(spare);
+        return bar.includes(q)?bar.filter(at=>at!==q):[...bar,q].sort((a,b)=>a-b);
+      };
+
+      const first=dice()<.5?own[0]:touch(own[0]);
+      return [first,dice()<.4?pick(kit.bass)[1]:touch(first)];
     }
 
     const tail=pick([own[1],pick(kit.bass)[1],vary(call,2,few,many)]).filter(q=>q>=8);
@@ -700,7 +732,7 @@ function write_drop(s,kit) {
     return [key,Math.abs(raw-key),bar.notes.some(x=>(x-key)%12===0)];
   }));
 
-  const calm=s.energy<46, sizes=calm?[3,4]:['Tech','Garage','Acid'].includes(s.profile)?[4,6]:[3,5];
+  const calm=s.energy<46, sizes=calm?[3,4]:['Tech','Garage','Acid','Bass'].includes(s.profile)?[4,6]:[3,5];
 
   // rhythms that house drops are made of, each moved about before it is used.
   const cells=[
@@ -822,7 +854,11 @@ function write_drop(s,kit) {
     Tech:['Saw','Pluck'],
     Acid:['Saw','Brass'],
     Afro:['Pluck','Wood','Brass'],
-    Coast:['Pluck','Glass','Saw']
+    Coast:['Pluck','Glass','Saw'],
+    Disco:['Strings','Saw','Brass'],
+    Latin:['Brass','Organ'],
+    Melodic:['Saw','Glass'],
+    Bass:['Saw','Brass']
   }[s.profile]||['Organ','Pluck','Saw']);
 
   return {bars,bass,layer};

@@ -22,11 +22,13 @@ function control_panel() {
   };
 
   function recover(object) {
-    if (!object || !Object.hasOwn(presets,object.base)) {
+    const base=style_name(object?.base);
+
+    if (!object || !Object.hasOwn(presets,base)) {
       return null;
     }
 
-    const config=dj_preset({seed:null},object.base,object.dj_mode);
+    const config=dj_preset({seed:null},base,mood_name(object.dj_mode));
     const delivery=config.delivery, taste=taste_check(object.taste);
 
     if (taste) {
@@ -436,7 +438,7 @@ function control_panel() {
   // every style is on the panel, the ones Auto visits in its sets included.
   for(const name of Object.keys(presets)) {
     const btn=document.createElement('button');
-    btn.innerHTML='<i>'+icon(name.includes('Beach')?'Beach':name.includes('Party')?'Party':presets[name].profile)+'</i>'+name;
+    btn.innerHTML='<i>'+style_icon(name)+'</i>'+name;
     btn.dataset.mode=name;
 
     btn.onclick=()=>{

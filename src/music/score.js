@@ -26,7 +26,15 @@ function make_score(initial, hit, apply, beat, preview=null) {
       [[0,2,3,4,6,7,10,12,13,15],[0,2,3,4,6,7,10,12,13,15]]
     ],
     // on the kick, with a higher answer or two between the beats.
-    Locked:[[[0,4,7,10,12],[0,4,7,10,12,15]],[[0,3,4,8,11,14],[0,3,4,8,11,13]],[[0,4,6,8,11,14],[0,4,6,8,10,14]],[[0,3,8,11,12],[0,3,8,10,12,14]]]
+    Locked:[[[0,4,7,10,12],[0,4,7,10,12,15]],[[0,3,4,8,11,14],[0,3,4,8,11,13]],[[0,4,6,8,11,14],[0,4,6,8,10,14]],[[0,3,8,11,12],[0,3,8,10,12,14]]],
+    // disco: the root on the beat and its octave between the beats.
+    Octave:[[[0,2,4,6,8,10,12,14],[0,2,4,6,8,10,12,14,15]],[[0,2,4,6,8,10,12,14],[0,2,4,6,7,10,12,14]],[[0,2,3,6,8,10,11,14],[0,2,3,6,8,10,12,14]]],
+    // latin: off the beat, and the last note is already the next chord's.
+    Tumbao:[[[6,12],[3,6,12]],[[3,6,12],[3,6,10,12]],[[0,6,12],[3,6,12]],[[3,6,12],[3,6,12]]],
+    // two or three sixteenths between every two kicks.
+    Gallop:[[[2,3,6,7,10,11,14,15],[2,3,6,7,10,11,14,15]],[[2,3,6,7,10,11,14],[2,3,6,7,10,11,13,14]],[[1,2,3,6,7,9,10,11,14,15],[1,2,3,6,7,9,10,11,14]]],
+    // a phrase and its answer, with room to speak in between.
+    Talk:[[[0,3,6,11,14],[2,3,6,8,11]],[[0,2,3,7,10],[0,2,3,6,10,13]],[[0,6,7,11],[0,3,6,7,10,14]],[[0,3,7,8,14],[0,3,7,10,12]]]
   };
 
   const riffs = {
@@ -45,7 +53,11 @@ function make_score(initial, hit, apply, beat, preview=null) {
     Garage:[[2,5,10,15],[1,6,11],[3,7,10,13]],
     Tech:[[3,10],[6,15],[1,11],[7,10,14]],
     Acid:[[2,11],[6,14],[3,10]],
-    Coast:[[0,7,10],[2,6,11,14],[0,6,10,13]]
+    Coast:[[0,7,10],[2,6,11,14],[0,6,10,13]],
+    Disco:[[2,3,6,10,11,14],[0,3,6,8,11,14],[2,6,7,10,14,15],[0,2,3,6,10,14]],
+    Latin:[[0,3,6,8,11,14],[0,3,5,8,11,13],[2,3,6,8,11,14],[0,3,6,9,11,14]],
+    Melodic:[[0,6,11],[0,10],[0,6]],
+    Bass:[[6,14],[3,11],[10,14]]
   };
 
   const palettes={Coastal:['Wood','Flute','Glass','Tines'], Club:['Brass','Organ','Saw','Pluck'],Mixed:['Wood','Glass','Brass','Tines','Organ','Flute','Saw','Pluck']};
@@ -375,8 +387,17 @@ function make_score(initial, hit, apply, beat, preview=null) {
     Garage:['rootless','shell'],
     Tech:['shell','quartal'],
     Acid:['shell'],
-    Coast:['rootless','shell']
+    Coast:['rootless','shell'],
+    Disco:['rootless','shell'],
+    Latin:['shell'],
+    Melodic:['shell','rootless'],
+    Bass:['shell']
   };
+
+  // bass lines whose intervals are the tune: they keep them before the drop too, and no weak note is changed.
+  const figured=()=>['Octave','Tumbao','Gallop','Talk'].includes(s.bass_pattern);
+  // the styles whose percussion is congas.
+  const congas=()=>['Afro','Coast','Latin'].includes(s.profile);
 
   function harmonise(result,last,state) {
     const major=['Major','Mixolydian'].includes(s.scale);
@@ -785,7 +806,25 @@ function make_score(initial, hit, apply, beat, preview=null) {
   function bass_notes(line,draw) {
     const choose=values=>values[Math.floor(draw()*values.length)];
 
+    const riff=s.bass_pattern==='Talk'?choose([[0,0,12,0,-2],[0,12,0,3,0],[0,0,3,0,-2],[0,0,7,0,10],[0,12,10,0,3]]):null;
+
     const sequence=line.map((pattern,b)=>pattern.map((pos,i)=>{
+      if (s.bass_pattern==='Octave') {
+        return {interval:pos%2 || pos%4===2?12:0,accent:pos%2===0,slide:false};
+      }
+
+      if (s.bass_pattern==='Tumbao') {
+        return {interval:pos===6?7:pos===10?12:0,accent:pos!==3 && pos!==10,slide:false};
+      }
+
+      if (s.bass_pattern==='Gallop') {
+        return {interval:b && pos===7 || i===pattern.length-1 && b && draw()<.5?12:0,accent:pos%4===2,slide:false};
+      }
+
+      if (riff) {
+        return {interval:riff[(i+2*b)%riff.length],accent:i===0 || pos%4===2,slide:false};
+      }
+
       const seq=s.bass_pattern==='Sequence', locked=s.bass_pattern==='Locked', strong=i===0 || pos%4===(locked?0:2);
 
       // identical first and second acid bars are varied through the filter.
@@ -1089,7 +1128,11 @@ function make_score(initial, hit, apply, beat, preview=null) {
       Coast:['Anthem','Slam','Drums'],
       Garage:['Stutter','Slam','Bassline'],
       Tech:['Bassline','Slam',Z?'Rolling':'Fake-out'],
-      Acid:['Slam','Rolling','Half-time']
+      Acid:['Slam','Rolling','Half-time'],
+      Disco:['Slam','Stutter','Anthem'],
+      Latin:['Anthem','Drums','Slam'],
+      Melodic:['Anthem','Slam','Rolling'],
+      Bass:['Bassline','Slam','Half-time']
     }[s.profile]||['Slam','Anthem','Bassline'];
 
     if (F) {
@@ -1621,7 +1664,7 @@ function make_score(initial, hit, apply, beat, preview=null) {
     const cut=head==='Fake-out' && !b;
     // what carries a long breakdown: the riff on the keys, the hand drums, the bass line under a closed filter, or pads and the hook's cell.
     // a style without a pad needs something else under the singer: its keys keep their rhythm, or the hand drums go on, or the bass line carries all of it and opens its filter through the build.
-    const usual=!long && !(section==='Break' && plan_of()?.keep==='routine' && !loop_bars)?'':{Piano:'keys',Garage:'keys',Afro:'drums',Coast:'drums',Tech:'bass',Acid:'bass'}[s.profile]||'pads';
+    const usual=!long && !(section==='Break' && plan_of()?.keep==='routine' && !loop_bars)?'':{Piano:'keys',Garage:'keys',Afro:'drums',Coast:'drums',Tech:'bass',Acid:'bass',Disco:'keys',Latin:'keys',Bass:'bass'}[s.profile]||'pads';
     const routine=!F || !quiet || has('pad',15)?usual:has('chords',40)?'keys':s.profile!=='Afro'?'bass':build?usual:'drums';
     // the harmony stage's own "has the drop happened": true in a loop and in a form that has no drop.
     const landed=!!loop_bars || !!plan_of()?.loop || section_order().indexOf('Drop')<0 || phrase>=section_order().indexOf('Drop');
@@ -1642,7 +1685,9 @@ function make_score(initial, hit, apply, beat, preview=null) {
     const gap=!D?'breath':drop_style()==='Stutter'?'figure':drop_style()==='Fake-out'?'breath':['breath','half','figure'][power()>.8?1+choice(11+groove,2):choice(11+groove,s.energy<46?2:3)];
     // with the "flow" stage the silence before a drop is always one beat.
     const gap_at=!Z && gap==='half'?8:12;
-    return {plan,opening,steady,form,swept,off,thin,gap,gap_at};
+    // filtered: a phrase whose whole loop starts behind a closed filter that opens up to its end.
+    const filtered=!!plan?.filter?.includes(section) && !mixin && !starting;
+    return {plan,opening,steady,form,swept,off,thin,gap,gap_at,filtered};
   }
 
   function arrange_song({written,mixing,b,bar,run,shape,bigger,opening,swept,mixin,plan,form,entry,long}) {
@@ -1817,7 +1862,11 @@ function make_score(initial, hit, apply, beat, preview=null) {
       Coast:['conga','kickout','run','hats'],
       Garage:['flam','hats','kickout','roll'],
       Tech:['roll','hats','kickout','flam'],
-      Acid:['roll','kickout','hats','flam']
+      Acid:['roll','kickout','hats','flam'],
+      Disco:['flam','hats','roll','kickout'],
+      Latin:['run','conga','flam','kickout'],
+      Melodic:['hats','kickout','roll','hats'],
+      Bass:['roll','flam','kickout','hats']
     }[s.profile];
 
     const kind=!D || !end || quiet ? null : fill || move ? 'roll' :fills[(choice(7,4)+vocal_state.turn+groove)%4];
@@ -1828,7 +1877,7 @@ function make_score(initial, hit, apply, beat, preview=null) {
   }
 
   // on every beat, tell the page what is heard.
-  function report_beat({p,mixing,mix_bars,local,mixin,b,bar,drop,wave,cut,run,shape,opening,swept,build,gap_at,entry,arrived,peak,long,bigger}) {
+  function report_beat({filtered,p,mixing,mix_bars,local,mixin,b,bar,drop,wave,cut,run,shape,opening,swept,build,gap_at,entry,arrived,peak,long,bigger}) {
     if (p%4===0) {
       // fader and FX moves change the reported mix without invalidating notes.
       if (config_dirty) {
@@ -1875,6 +1924,7 @@ function make_score(initial, hit, apply, beat, preview=null) {
           gap:build?gap_at:0,
           ...(Z?{flow:true}:null),
           ...(entry?{entry:come}:null),
+          ...(filtered?{filter:local/124}:null),
           wide:arrived && peak,
           ...(F?{long,bigger,mixin,...(mixin?{from:arriving.name}:null),energy:mixin?.3:Math.min(1,({Groove:.35,Hook:.55,Response:.5,Dub:.42,Break:.2,Build:.2+.7*(b-4)/3,Drop:1,Lift:.9}[section]??.5)+(groove%2?0:.08))}:null)
         }}:null)
@@ -1964,7 +2014,7 @@ function make_score(initial, hit, apply, beat, preview=null) {
   function read_tension({afro,drop,b,head}) {
     // the first build belongs to the style.
     // on a long set in one style, rotate the source of tension too, without rerolling the groove. 0 = drum roll, 1 = percussion exchange, 2 = climbing chord tones.
-    const turn_of=(groove-1+(afro || s.profile==='Coast'?1:s.profile==='Piano'?2:0))%3, flavour=turn_of===2 && !has('chords',15)?0:turn_of;
+    const turn_of=(groove-1+(congas()?1:s.profile==='Piano'?2:0))%3, flavour=turn_of===2 && !has('chords',15)?0:turn_of;
     const stripped=drop && b===0 && (!D || head==='Classic'), naked=stripped && !D;
     return {flavour,stripped,naked};
   }
@@ -2051,7 +2101,7 @@ function make_score(initial, hit, apply, beat, preview=null) {
       const pat=(G?percussion()[odd]:grid[3])[p];
 
       if (pat) {
-        const conga=afro||s.profile==='Coast', high=(p+odd)%3!==0;
+        const conga=congas(), high=(p+odd)%3!==0;
         hit(conga?(high?'HighConga':'LowConga'):'Rim',3,(conga?0.2:0.14)*[0,0.51,0.92,1.07][pat],high?0.36:-0.32,G?[0,0.51,0.92,1.07][pat]/.92:0,0,swing+.002,1+(high?0.015:-0.02));
       }
 
@@ -2168,7 +2218,7 @@ function make_score(initial, hit, apply, beat, preview=null) {
   }
 
   // shakers, hand drums and the small turns between them.
-  function play_percussion({naked,opening,b,off,p,afro,intensity,full,lift,clock,swing,odd,grid,thin,acid,tech,vel,E,roll,dub,soft,grown,head}) {
+  function play_percussion({peak:bell,naked,opening,b,off,p,afro,intensity,full,lift,clock,swing,odd,grid,thin,acid,tech,vel,E,roll,dub,soft,grown,head}) {
     if (!naked && !(opening && b<4) && !off('h') && !edited[2] && p%2 && (afro || (intensity>0.52 && (full || p%4===3)))) {
       if (G) {
         hit('Shaker',2,(p%4===3?0.158:0.100)*lift*(1+.04*wander(clock,50)),-0.46,p%4===3?1:.8,0,swing*(afro?1.3:.95)+0.003);
@@ -2181,8 +2231,9 @@ function make_score(initial, hit, apply, beat, preview=null) {
     const pat=G && !edited[3]?percussion()[odd][p]:grid[3][p];
 
     if (pat && !((thin || off('p')) && !edited[3]) && (!naked || edited[3] || p>=10)) {
-      const conga=afro||s.profile==='Coast';
-      const high=(p+odd)%3!==0;
+      const conga=congas();
+      // the marcha: the slaps are high, the two open tones before the next beat are low.
+      const high=s.profile==='Latin'?p%8<6:(p+odd)%3!==0;
       const drum=conga?(high?'HighConga':'LowConga') : acid?'Cowbell':(tech&&high?'Clave':'Rim');
 
       if (G) {
@@ -2201,6 +2252,21 @@ function make_score(initial, hit, apply, beat, preview=null) {
     if (afro && !off('p') && !edited[3] && b>=4 && E>0.48 && (p===2 || p===5 || p===10 || p===13)) {
       const offset=(p%8===2 ? 2/3 : 1/3)*15/s.bpm;
       hit('Shaker',3,(p%8===2?0.104:0.079)*variation(),0.43,0,0,offset,0.91);
+    }
+
+    if (s.profile==='Latin' && !edited[3] && !thin && !off('p') && !head) {
+      // the son clave over two bars, three strokes and two, and the bell on the beat once the band is in.
+      if ((odd?[4,8]:[0,6,12]).includes(p)) {
+        hit('Clave',3,.12*(.8+.28*E),-.42,0,0,swing+.002);
+      }
+
+      if (bell && (p%4===0 || p===10)) {
+        hit('Cowbell',3,(p%8===0?.075:.05)*(.8+.28*E),.46,0,0,swing+.002);
+      }
+    }
+
+    if (s.profile==='Disco' && !edited[1] && !thin && !off('h') && !dub && p%2 && p%4===3) {
+      hit('Tambourine',1,.075*(.8+.28*E),.4,0,0,swing+.003);
     }
 
     if (!edited[1] && s.profile==='Garage' && odd && p===11 && !roll && !dub && !thin) {
@@ -2241,7 +2307,7 @@ function make_score(initial, hit, apply, beat, preview=null) {
     }
 
     if (kind==='kickout' && !edited[3] && (p===13 || p===15 || big && (p===9 || p===11))) {
-      hit(afro||s.profile==='Coast'?'HighConga':tech?'Clave':'Rim',3,(p===15?.19:p===13?.13:.09)*soft,.3,0,0,swing+.004);
+      hit(congas()?'HighConga':tech?'Clave':'Rim',3,(p===15?.19:p===13?.13:.09)*soft,.3,0,0,swing+.004);
     }
 
     if (kind==='flam' && !edited[1] && (p>=14 || big && (p===10 || p===13))) {
@@ -2371,14 +2437,14 @@ function make_score(initial, hit, apply, beat, preview=null) {
     } else if (i>=0 && (!quiet || routine==='bass') && !(stripped && p<4) && !(end && p>12 && roll) && !(opening && b<4)) {
       const note=idea.sequence[odd][i];
       // the octave and fifth lifts are part of what the drop brings. an acid line is its intervals, so it keeps them and only stays darker.
-      let interval=D && !arrived && !steady && s.bass_pattern!=='Sequence' ? 0 : note.interval;
+      let interval=D && !arrived && !steady && s.bass_pattern!=='Sequence' && !figured() ? 0 : note.interval;
       const walks=H && s.bass_pattern!=='Sequence';
       const next_root=idea.bars[loop_bars===b+1 ? 0 : (b+1)%idea.bars.length].root;
       // a ghost: a short, soft note that leans on the one right after it.
       const ghost=walks && i>0 && pattern[i+1]===p+1 && !note.accent;
       let approach=false;
 
-      if (walks && i>0 && (landed || !D)) {
+      if (walks && !figured() && i>0 && (landed || !D)) {
         const spot=unit(720+groove,odd*16+p);
 
         if (tech) {
@@ -2421,7 +2487,10 @@ function make_score(initial, hit, apply, beat, preview=null) {
         midi--;
       }
 
-      if (!steady && (b===3 || b===7) && p>=14 && !note.slide && s.bass_pattern!=='Sequence') {
+      if (s.bass_pattern==='Tumbao' && p>=12) {
+        midi=next_root;
+
+      } else if (!steady && (b===3 || b===7) && p>=14 && !note.slide && s.bass_pattern!=='Sequence') {
         midi=next_root+(b===7?12:0);
 
       } else if (walks && i>0 && i===pattern.length-1 && p>=12 && next_root!==bar.root && unit(721+groove,steady?odd:b)<.75) {
@@ -2437,12 +2506,12 @@ function make_score(initial, hit, apply, beat, preview=null) {
       }
 
       const space=(pattern[i+1]??16)-p;
-      const gate=({Flowing:6,Roll:0.95,Sequence:1.48,Driving:1.55,Shuffle:1.66,Tresillo:2.55})[s.bass_pattern]|| (i%2?1.45:2.63);
+      const gate=({Flowing:6,Roll:0.95,Sequence:1.48,Driving:1.55,Shuffle:1.66,Tresillo:2.55,Octave:1.35,Tumbao:5.4,Gallop:.92,Talk:2.7})[s.bass_pattern]|| (i%2?1.45:2.63);
       const glide=i>0 && idea.sequence[odd][i-1].slide;
       let len=note.slide && s.low==='Acid'?space+0.52:Math.min(gate,space-0.08);
 
       // length by place: ghosts and off-sixteenths are short, a note before a rest is held into it.
-      if (walks && !['Flowing','Roll'].includes(s.bass_pattern)) {
+      if (walks && !figured() && !['Flowing','Roll'].includes(s.bass_pattern)) {
         len=ghost?.42:p%2 && !approach?Math.min(len,.78):space>=4?Math.max(len,Math.min(space-.3,3)):len;
       }
 
@@ -2451,7 +2520,7 @@ function make_score(initial, hit, apply, beat, preview=null) {
       const entry=opening?.62+.1*(b-4):routine==='bass'?.72:1;
       hit(s.low,4,(0.404+0.062*E)*(note.accent?1:0.83)*entry*(ghost?.5:1),0,midi,len,swing*(afro?0.67:1),bright-(ghost?.15:0),glide);
 
-    } else if (H && i<0 && landed && !quiet && !stripped && !(end && p>12 && roll) && !opening && p<15 && !['Sequence','Flowing','Roll'].includes(s.bass_pattern) && pattern.includes(p+1) && !pattern.some(q=>q<p && q>p-3) && unit(725+groove,odd*16+p)<.3) {
+    } else if (H && i<0 && landed && !quiet && !stripped && !(end && p>12 && roll) && !opening && p<15 && !figured() && !['Sequence','Flowing','Roll'].includes(s.bass_pattern) && pattern.includes(p+1) && !pattern.some(q=>q<p && q>p-3) && unit(725+groove,odd*16+p)<.3) {
       // a ghost note: a short, soft pick-up a sixteenth before a written note, the octave above it now and then.
       hit(s.low,4,(0.404+0.062*E)*.42,0,bar.root+(unit(726+groove,p)<.3?12:0),.42,swing*(afro?0.67:1),.2+.2*E,false);
 
@@ -2512,8 +2581,61 @@ function make_score(initial, hit, apply, beat, preview=null) {
     return {stab_touch,lead_touch,tightening,unison,at,own,under};
   }
 
+  // the arpeggio that is the chord part of melodic house: one note of the chord at a time over two bars, opening up through a breakdown and the build.
+  function play_arpeggio({p,odd,bar,b,off,stripped,thin,quiet,build,dub,under,E,swing,peak,end,roll,bigger}) {
+    if (off('s') || stripped || thin || end && roll && p>=12) {
+      return;
+    }
+
+    const kind=hash(760+groove,0)+(s.variants?.chords||0)*9, rhythm=['1101101101101101','1011011010110110','1110111011101110','1111111111111111'][kind%4];
+
+    if (rhythm[p]==='0') {
+      return;
+    }
+
+    const figure=[[0,2,3,1,4,3,2,5],[0,1,2,3,4,3,2,1],[3,0,2,4,1,3,5,2],[0,3,1,4,2,5,3,1]][(kind>>>3)%4];
+    const ladder=[...bar.notes,bar.notes[0]+12,bar.notes[1]+12], place=odd*16+p;
+    // the figure is eight notes long and the rhythm is not, so the tune comes round only after two bars.
+    const key=ladder[figure[(place+(place>>3))%8]], open=build?.35+.55*(b-4+p/16)/4:quiet?.16+.05*b:dub?.3:peak?.62:.44;
+    hit(s.keysound,5,.105*(p%4===0?1.1:p%2?.78:.92)*(quiet?.9:1)*(under?.78:1),p%2?.42:-.42,key,quiet?1.7:.95,swing+.002,open+.22*E);
+
+    // a second drop answers every off-beat note an octave up on the other side.
+    if (bigger && p%2===0 && key+12<=90) {
+      hit(s.keysound,5,.05*(under?.78:1),.6,key+12,.8,swing+.004,open+.3*E);
+    }
+  }
+
+  // the piano of latin house: octaves and the inner notes of the chord in turn, always between the beats of the bass.
+  function play_montuno({chord,ordinal,level,quiet,swing,intensity}) {
+    const figure=[[3,1,2,3,1,2],[3,2,1,3,2,3],[2,3,1,2,3,1]][hash(764+groove,0)%3];
+    const top=chord.notes[figure[ordinal%6]], octaves=ordinal%2===0;
+    const keys=octaves?[top,top+12>88?top-12:top+12]:chord.notes.slice(0,3);
+    keys.forEach((key,k)=>hit(s.keysound,5,level*(octaves?1.12:.8),(k-.8)*.3,key,quiet?2.1:octaves?1.7:1.05,swing+.002+k*.003,.5+.41*intensity));
+  }
+
   // the chord stabs.
-  function play_chords({own,at,p,off,signing,sign_bus,quiet,tightening,thin,opening,b,bar,steady,odd,shape,E,stripped,dub,end,roll,acid,tech,routine,stab_touch,local,under,unison,swing,intensity,bigger,head,arrived,peak}) {
+  function play_chords(now) {
+    if (s.profile==='Melodic') {
+      play_arpeggio(now);
+
+      if (!now.own) {
+        return;
+      }
+    }
+
+    // horns call over a drop that is only drums.
+    if (s.profile==='Latin' && now.head==='Drums' && (now.odd?[6,7,10]:[0,3]).includes(now.p)) {
+      for(const k of [1,2,3]) {
+        if (now.bar.notes[k]+12<=88) {
+          hit('Brass',5,.085+.02*power(),(k-2)*.4,now.bar.notes[k]+12,now.p===10 || now.p===3?2.6:.8,now.swing+.004,.6+.3*now.E);
+        }
+      }
+    }
+
+    play_stabs(now);
+  }
+
+  function play_stabs({filtered,own,at,p,off,signing,sign_bus,quiet,tightening,thin,opening,b,bar,steady,odd,shape,E,stripped,dub,end,roll,acid,tech,routine,stab_touch,local,under,unison,swing,intensity,bigger,head,arrived,peak}) {
     if (own) {
       at=p in own;
     }
@@ -2547,13 +2669,16 @@ function make_score(initial, hit, apply, beat, preview=null) {
       for(let k=0;k<4;k++) hit('Saw',5,.052+.03*power(),(k%2?1:-1)*(.35+.15*k),bar.notes[k],own[p],.004+.002*k,.5+.3*E);
     }
 
-    if (at && !stripped && !(dub && (odd || p>9)) && !(end && p>11 && roll) && !((acid||tech) && !quiet && !own && (b===1||b===4||b===5)) && !(!own && odd && p>=13 && b%4===1 && !steady)) {
-      const sustain=s.keysound==='Strings';
-      const length=own?own[p]:tightening?(b===6?1.98:0.85):routine==='keys'?2.6:quiet?6.5:sustain?4.65:(p%4===3?1.25:2.18+(1-E)*1.5);
+    if (at && !stripped && !(dub && !filtered && (odd || p>9)) && !(end && p>11 && roll) && !((acid||tech) && !quiet && !own && (b===1||b===4||b===5)) && !(!own && odd && p>=13 && b%4===1 && !steady)) {
+      const sustain=s.keysound==='Strings', chop=s.keysound==='Guitar';
+      const length=own?own[p]:tightening?(b===6?1.98:0.85):chop?(p%4===2?1.15:.6):routine==='keys'?2.6:quiet?6.5:sustain?4.65:(p%4===3?1.25:2.18+(1-E)*1.5);
       // the build's chops grow with the roll. the drop adds the lowest voice again an octave up, on top of the chord.
       const level=(s.keysound==='Piano'?0.153:tech?0.143:0.115)*(p%4===3?0.79:1)*stab_touch*(D && tightening?1+.6*(local-64)/59:1)*(own?1.05+.2*power():1)*(under && !own?.84:1);
 
-      if (H) {
+      if (s.profile==='Latin' && H && !own && !tightening) {
+        play_montuno({chord,ordinal:odd*idea.stab.length+Math.max(0,idea.stab.indexOf(p)),level,quiet,swing,intensity});
+
+      } else if (H) {
         // inside the chord the top note leads and the inner ones sit back.
         // over two bars the top voice moves by step and the hands split: some stabs are the right hand alone, a few only the left.
         const ordinal=odd*idea.stab.length+Math.max(0,idea.stab.indexOf(p)), figure=hash(710+groove,0);

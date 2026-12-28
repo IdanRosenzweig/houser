@@ -213,7 +213,7 @@
       <button id="auto_dj" aria-pressed="false" aria-controls="dj_modes dj_queue dj_interval dj_actions" title="An algorithm operates the control panel and mixes between styles every 30 seconds to 3 minutes">Auto</button>
       <button id="ai_dj" aria-pressed="false" aria-controls="ai_desk" title="An AI you connect operates the control panel: it decides what to play and how, and follows what you tell it">AI</button>
     </div>
-    <div id="dj_modes" hidden role="group" aria-label="Auto style" aria-describedby="dj_about"></div>
+    <div id="dj_modes" hidden role="group" aria-label="Mood: the place or event Auto plays for" aria-describedby="dj_about"><span title="The place or event Auto plays for">Mood</span></div>
     <p id="dj_about" hidden></p>
     <select id="dj_interval" hidden disabled aria-label="Time per style" title="Time per style">
       <option value="30">~30 sec</option>
@@ -304,7 +304,7 @@
   </section>
   <section class="presets" aria-labelledby="styles">
     <div class="style_head">
-      <h3 id="styles">Styles</h3>
+      <h3 id="styles" title="Kinds of house music">Styles</h3>
       <div id="arrive" role="group" aria-label="How a new style arrives">
         <button id="arrive_cut" aria-pressed="true" title="A new style starts on the next bar">Cut</button>
         <button id="arrive_mix" aria-pressed="false" title="A new style comes in under the one playing, the way Auto changes track">Mix</button>
@@ -524,19 +524,19 @@
   <p>In Manual you operate the panel. In Auto an algorithm does, mixing from style to style, and you can watch the controls move. In AI a model you connect does: it chooses each track and how it is set up. Anything a mode does you can do by hand. All 12 styles are on the panel, and with Mix chosen beside Styles a style you pick comes in under the one playing, as it does in Auto. With Cut it starts on the next bar. Length, under Custom, is how long you plan to stay on a track. Left Open, a track takes its time and its first drop comes at bar 17 to 41, depending on the style. Set to about a minute, the drop comes at bar 25 at the latest and the track ends on it. Half a minute is a groove and its hook, with no room for a drop. It counts from a track's first bar, on Play or when a style is mixed in, and it is the same thing as Auto's pace.</p>
   <p>To use AI, choose it in Mode and say where the model is: Claude with your Anthropic API key, a model on this computer in Ollama or LM Studio, or any server that speaks the OpenAI chat format. Test checks the connection. The page calls the model directly, and the key stays in this tab unless you ask Houser to remember it. Then write what you want, such as a hard party followed by a slow beach hour without many drops, and press Send. You can send a new brief at any time. The set list shows what is playing and what is lined up, with the model's reasons, and the log keeps what you asked and what it did. If the model is slow or away, the playing track runs on until it answers.</p>
   <h3>Mix a longer set</h3>
-  <p>Choose Auto and pick a set. A set is a style of DJ set: which of the 12 styles it visits, how fast, and how each one is dressed. The line beside the Mode selector describes the set you chose. Each new track gets a hook whose key fits the one playing, so the two blend while they overlap.</p>
+  <p>Choose Auto and pick a mood. The two lists answer different questions. A style is a kind of house music. A mood is the place or event you are playing for, and it decides which styles are played there, how fast, and how each one is dressed. The line beside the Mode selector describes the mood you chose. Each new track gets a hook whose key fits the one playing, so the two blend while they overlap.</p>
   <ul class="sets">
-    <li><b>Journey</b> visits all 12 styles, each at its own tempo and with its own sound. 112–132 BPM.</li>
-    <li><b>Beach</b> is daytime and unhurried: a soft kit, a wide and roomy mix, and long instrumental stretches between vocal lines. 112–118 BPM.</li>
-    <li><b>After Hours</b> is the end of the night: soft drums, sub bass and a dark tone, with long echoes and only an occasional vocal line. 118–123 BPM.</li>
-    <li><b>Sunset</b> sits between Beach and Party: warm keys and syncopated grooves, with the singer trading a hook and answering lines. 119–125 BPM.</li>
-    <li><b>Tribal</b> puts percussion up front: tresillo bass under wooden and flute leads, with a sung hook and a few spaced-out cuts. 120–126 BPM.</li>
-    <li><b>Jackin</b> is old-school house: the Jack kit with plenty of swing, organ bass and piano stabs, bright and dry. 123–128 BPM.</li>
-    <li><b>Vocal</b> is big-room vocal house: one sung hook leads each track over a tight swung beat, answered by stabs, piano or an organ riff. It visits five styles. 124–129 BPM.</li>
-    <li><b>Underground</b> is a dark club room: the Jack kit, rolling bass and dub echoes, with short sung lines and a few spaced-out cuts. 124–130 BPM.</li>
-    <li><b>Party</b> is peak time: a hard kit, heavy pumping and a form that keeps heading for the next big drop. 128–134 BPM.</li>
+    <li><b>All-Nighter</b> has room for everything: all 12 styles, each at its own tempo and with its own sound. 120–129 BPM.</li>
+    <li><b>Beach</b> is by the sea in the daytime: a soft kit, a wide and roomy mix, and long instrumental stretches between vocal lines. 112–118 BPM.</li>
+    <li><b>After Hours</b> is when the club has closed and a few people stay: soft drums, sub bass and a dark tone, with long echoes and only an occasional vocal line. 118–123 BPM.</li>
+    <li><b>Rooftop</b> is drinks above the city as the sun goes down: warm keys and syncopated grooves, with the singer trading a hook and answering lines. 119–125 BPM.</li>
+    <li><b>Carnival</b> is a street parade led by its drummers: percussion and tresillo bass under wooden and flute leads, with a sung hook and a few spaced-out cuts. 120–126 BPM.</li>
+    <li><b>Block Party</b> is speakers on the street: the Jack kit with plenty of swing, organ bass and piano stabs, bright and dry. 123–128 BPM.</li>
+    <li><b>Festival</b> is a main stage and a crowd that sings along: one sung hook leads each track over a tight swung beat, answered by stabs, piano or an organ riff. 124–129 BPM.</li>
+    <li><b>Club</b> is a dark room with a big sound system: the Jack kit, rolling bass and dub echoes, with short sung lines and a few spaced-out cuts. 124–130 BPM.</li>
+    <li><b>Party</b> is when everyone is dancing: a hard kit, heavy pumping and a form that keeps heading for the next big drop. 128–134 BPM.</li>
   </ul>
-  <p>Changing the set's style resets the queue. Auto keeps the current style if it fits and adapts its tempo and instruments on the next bar. Otherwise it picks a new opening style.</p>
+  <p>Changing the mood resets the queue. Auto keeps the current style if it fits and adapts its tempo and instruments on the next bar. Otherwise it picks a new opening style.</p>
   <p>Auto DJ changes styles every 30 seconds to 3 minutes. Choose one of six paces, from ~30 sec to ~180 sec, and use Up next to pick the next style, or shuffle the queue. A track's second drop is its biggest, and it takes a long track to get there: about half of them at ~150 sec, and three in four at ~180 sec. Mix next starts a four-bar transition. Hold pauses the countdown.</p>
   <p>Touching the control panel puts you back in Manual. Choose Auto again to restore the current style’s mix, clear channel mutes, solos and the filter, and restart the countdown. Choose Custom to recall your edits. Monitor volume, recording and view changes leave Auto DJ running.</p>
   <h3>Arrange the vocals</h3>
@@ -545,7 +545,7 @@
   <p>One hook carries each track. Hook repeats it with replies and verses from the same singer, and gives some passages back to the band. Sparse keeps only a line here and there. Chops leaves more room for the band and answers the hook now and then with two or three of its own syllables, tuned to the chords. Cut syllables are a rare accent in every phrasing, and never repeat fast. The voice rests through the build, then one line leads into the drop. To use your own words, choose My recording for a microphone take or audio file. Synth voice sings a line of up to five words from the word list.</p>
   <p>Press <kbd>V</kbd> or Cue hook during a set to call the full line on the next bar. Solo Voice in the mixer to hear it against silence. Select Voice in Composition to see the words and notes. WAV includes the performance. MIDI carries lyrics and notes or cues for a recording.</p>
   <h3>The singers</h3>
-  <p>Ten singers share 78 vocal sets. With Singer on Auto in the Vocals box they take turns, and each style has its own cast: a slow, open voice suits Relaxing Beach, a short, hard one Tech House. The better a voice suits the style, the more often you hear it. Choose a name to hear only that singer. The menu puts those who suit the style first.</p>
+  <p>Ten singers share 78 vocal sets. With Singer on Auto in the Vocals box they take turns, and each style has its own cast: a slow, open voice suits Melodic House, a short, hard one Tech House. The better a voice suits the style, the more often you hear it. Choose a name to hear only that singer. The menu puts those who suit the style first.</p>
   <p>Mandy Jones sings 46 sets, from the free <a href="https://producerspace.com/" target="_blank" rel="noopener">Producer Space</a> packs, and <a href="https://archive.org/details/tenletters-intothelightstems-reality" target="_blank" rel="noopener">ESARA</a> two. Theirs are under CC0 and need no credit.</p>
   <p>These singers ask for a credit when you publish a track with them. Under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>: <a href="https://archive.org/details/MONSIEUR_CORTEZ_feat._COREY_ANDREW_Holiday_accapella" target="_blank" rel="noopener">Corey Andrew</a>, <a href="https://archive.org/details/RAFA_Nature_to_me_accapella" target="_blank" rel="noopener">Rafa</a>, <a href="https://archive.org/details/living-room-floor-mike-vasas-full-song-multitrack" target="_blank" rel="noopener">Mike Vasas</a>, <a href="https://archive.org/details/FredyV_NotAlone_stems" target="_blank" rel="noopener">Fredy V</a>, <a href="https://archive.org/details/LeadMe_201402" target="_blank" rel="noopener">The DoneFors</a>, <a href="https://archive.org/details/UnderACoveredSky" target="_blank" rel="noopener">Janine Stoll</a> and <a href="https://archive.org/details/jamendo-157182" target="_blank" rel="noopener">GLM Nation</a>. Under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: <a href="https://zenodo.org/records/19683001" target="_blank" rel="noopener">Tom McKenzie</a>. Export shows the line to copy. If you record a live set, note who sang: the Vocals box names the singer.</p>
   <p>The piano, congas, shaker, tambourine and claves are recordings from the <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">Versilian Community Sample Library</a>, also under CC0. Houser synthesises the other instruments itself.</p>

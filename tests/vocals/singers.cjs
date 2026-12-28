@@ -15,7 +15,7 @@ function play(s,bars=112) {
   return events;
 }
 
-const guests=studio_sets(full('Beach',1)).filter(set=>set.guest);
+const guests=studio_sets(full('Tropical House',1)).filter(set=>set.guest);
 
 test('every style can draw several singers, and only Mandy Jones without the stage',()=>{
   for(const name of names) {
@@ -102,7 +102,7 @@ test('the new singers hold notes of the key their set is written in',()=>{
   }
 });
 
-function studio_root() { const {tonic,scale}=full('Beach',1); return tonic+(['Major','Mixolydian'].includes(scale)?9:0); }
+function studio_root() { const {tonic,scale}=full('Tropical House',1); return tonic+(['Major','Mixolydian'].includes(scale)?9:0); }
 
 test('a sung line leaves room, and no new hook sings more than Mandy Jones does',()=>{
   const share=s=>{
@@ -131,8 +131,8 @@ test('the marked last word lies inside its clip',()=>{
 });
 
 test('in Auto the singers take turns, with no hook twice in 24 tracks',()=>{
-  for(const mode of ['Journey','Sunset','Party','Beach']) {
-    let s=vocal_key(full('Beach',3)), plan=plan_set(s,{},{interval:90,mode});
+  for(const mode of ['All-Nighter','Rooftop','Party','Beach']) {
+    let s=vocal_key(full('Tropical House',3)), plan=plan_set(s,{},{interval:90,mode});
     const hooks=[], who=[];
 
     for(let i=0;i<24;i++) {

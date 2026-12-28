@@ -89,7 +89,7 @@ function make_voices(rate, bank, sound=false, acoustic=false) {
   const bass_partials={Velvet:.6,Pick:.5,Rubber:.5,Sub:.85,BassOrgan:.3,Acid:.22,FM:.3,M1:.3};
   // the "patches" stage's sounds carry their own shapes, with or without the "sound" stage.
   // the Reese is a bass with a filter: closed low, and opened a little by a hard note.
-  const added={Unison:['bright',1.3,1.0034,6500,9000,6,1,1],Rhodes:['bright',.7,1.0016,4500,9000,12,1.3,1],Reese:['upper',.35,1,380,520,3,1.15,1],FM:null,M1:null};
+  const added={Unison:['bright',1.3,1.0034,6500,9000,6,1,1],Rhodes:['bright',.7,1.0016,4500,9000,12,1.3,1],Reese:['upper',.35,1,380,520,3,1.15,1],FM:null,M1:null,Guitar:['bright',1,1.002,700,4200,9,.55,1],Growl:['upper',1.3,1,240,2900,1,.36,1]};
   let drift=0x1f123bb5, acid_run=0, acid_mean=.6;
 
   const patches={
@@ -122,7 +122,11 @@ function make_voices(rate, bank, sound=false, acoustic=false) {
     Rhodes:['tine','sine','pickup',1.0018,1,0.84,0.24,0.62,3,190,1.45,6,0.02],
     Reese: ['silk','silk','sine',1.0117,1,0.5,0.5,0.3,8,45,0.35,0.5,0],
     FM:    ['fm_body','sine','fm_bite',1,1,1.14,0.26,0.95,2,24,2.4,21,0],
-    M1:    ['sine','pipe','square',2,1,0.7,0.44,0.26,1.5,28,1.7,30,0.045]
+    M1:    ['sine','pipe','square',2,1,0.7,0.44,0.26,1.5,28,1.7,30,0.045],
+    // a damped guitar string through a wah pedal.
+    Guitar:['silk','square','hammer',1.002,2.003,0.6,0.2,0.55,1.2,38,6.5,26,0.09],
+    // a bass that opens and closes its mouth: saw and square through a resonant filter that moves once or twice a note, driven, over a plain sine.
+    Growl: ['saw','square','sine',1.003,1,0.62,0.4,0.8,4,34,0.3,0.3,0]
   };
 
   // allocate complete voices up front. keeping one object layout avoids changing the audio thread's hot loop as each new instrument comes in.
@@ -185,7 +189,9 @@ function make_voices(rate, bank, sound=false, acoustic=false) {
     fenv:0,
     ffall:1,
     k:1,
-    g:0
+    g:0,
+    mouth:0,
+    said:0
   }));
 
   const active=[];
@@ -373,6 +379,7 @@ function make_voices(rate, bank, sound=false, acoustic=false) {
     v.env_decay=Math.exp(-12/rate);
     v.d=null;
     v.cut=0;
+    v.mouth=0;
 
     if (!sound && !(name in added)) {
       return;
@@ -401,6 +408,13 @@ function make_voices(rate, bank, sound=false, acoustic=false) {
       v.ffall=Math.exp(-16*fall/rate);
       v.k=damping;
       v.g=0;
+
+      if (name==='Growl') {
+        // one opening to a short note, two to a long one.
+        v.said=0;
+        v.mouth=2*Math.PI/(step_frames*Math.max(1.1,gate>2.2?gate/2:gate));
+        v.fenv=0;
+      }
 
     } else if (upper) {
       v.d=wave('upper',freq*5*limit/4.6);
@@ -533,13 +547,18 @@ function make_voices(rate, bank, sound=false, acoustic=false) {
           if ((t&15)===0) {
             v.g=Math.min(.9,Math.PI/rate*(v.cut*(.45+1.1*tone)+v.sweep*v.fenv));
             v.fenv*=v.ffall;
+
+            if (v.mouth) {
+              v.said+=16*v.mouth;
+              v.fenv=.5-.5*Math.cos(v.said);
+            }
           }
 
           const band=(v.s1+v.g*(signal-v.s2))/(1+v.g*(v.g+v.k));
           const low=v.s2+v.g*band;
           v.s1=2*band-v.s1;
           v.s2=2*low-v.s2;
-          signal=low;
+          signal=v.mouth?.66*Math.tanh(2.2*low):low;
         }
 
         signal*=Math.min(1,t/v.attack);

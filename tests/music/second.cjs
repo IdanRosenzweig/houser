@@ -131,7 +131,7 @@ test('tracks mixed one into the next are in related keys, and no hook comes back
 });
 
 test('a hook a person pinned stays, whatever the key before it',()=>{
-  const from=full('Deep House',3), pinned={...configuration('Party'),stages:stages(stage_names),session_id:'putit'};
+  const from=full('Deep House',3), pinned={...configuration('Pop House'),stages:stages(stage_names),session_id:'putit'};
   assert.equal(fresh_seed(pinned,[],77,from),77);
-  assert.equal(ai_config(ai_track({style:'Party',hook:'putit'}),{seed:5,from}).session_id,'putit');
+  assert.equal(ai_config(ai_track({style:'Pop House',hook:'putit'}),{seed:5,from}).session_id,'putit');
 });

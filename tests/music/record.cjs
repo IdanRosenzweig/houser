@@ -121,7 +121,7 @@ test('the drop settings still decide, and so does the phrasing',()=>{
   assert(long.slice(at,at+32).every(name=>name==='Drop'));
   assert.notDeepEqual(play(full(21,{delivery:'Sparse'})).lines.map(e=>e.at),play(full(21)).lines.map(e=>e.at));
   // without the recorded singer the riff has the drop to itself.
-  const {sections,events}=play(full(21,{vocal:'Off'},stage_names,'Party')), drop=sections.indexOf('Drop');
+  const {sections,events}=play(full(21,{vocal:'Off'},stage_names,'Pop House')), drop=sections.indexOf('Drop');
   assert(events.some(e=>e.bus===6 && e.bar>=drop && e.bar<drop+8));
 });
 
@@ -163,8 +163,8 @@ test('each style drops in its own time',()=>{
   const first=(name,seed)=>runs(play(full(seed,{},stage_names,name),72).sections)[0]+1;
   const at=Object.fromEntries(Object.keys(presets).map(name=>[name,seeds.map(seed=>first(name,seed))]));
   for(const name of names) assert(at[name].every(bar=>[17,25,33,41].includes(bar)),name+' '+at[name]);
-  for(const name of ['Garage','Tech House','Hard Beach','Hard Party']) assert(Math.max(...at[name])<=25,name+' '+at[name]);
-  for(const name of ['Deep House','Afro House','Acid House','Relaxing Beach','Relaxing Party']) assert(Math.min(...at[name])>=33,name+' '+at[name]);
+  for(const name of ['Garage','Tech House','Bass House']) assert(Math.max(...at[name])<=25,name+' '+at[name]);
+  for(const name of ['Deep House','Afro House','Acid House','Melodic House']) assert(Math.min(...at[name])>=33,name+' '+at[name]);
 });
 
 test('no two styles are built alike',()=>{
@@ -227,7 +227,7 @@ test('the riff is hinted at, the silence is kept, and the kick is never lost for
 });
 
 test('mixed in, every style comes up under the other track',()=>{
-  for(const mode of ['Journey','Party','Beach','Underground','Vocal']) {
+  for(const mode of ['All-Nighter','Party','Beach','Club','Festival']) {
     for(const seed of [25,71]) {
       const events=[], beats=[];
       let at=0;

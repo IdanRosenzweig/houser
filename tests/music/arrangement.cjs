@@ -34,7 +34,7 @@ function play(initial,message) {
 }
 
 test('transposing a hook from A♭ to A keeps its contour across G♯5',()=>{
-  for(const [name,seed] of [['Beach',9],['Acid House',24]]) {
+  for(const [name,seed] of [['Tropical House',9],['Acid House',24]]) {
     const hook=tonic=>play({...config(name,seed),tonic}).hits.filter(h=>h.step>=128 && h.part==='lead').map(h=>h.note);
     const lower=hook(8);
     assert(lower.includes(80),name+' fixture no longer touches G♯5');

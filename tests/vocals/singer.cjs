@@ -68,7 +68,7 @@ test('one singer, one hook, one line at a time',()=>{
 });
 
 test('a full hook delivery answers itself, sings verses and leaves the band its turns',()=>{
-  for(const name of ['Deep House','Piano House','Garage','Party']) {
+  for(const name of ['Deep House','Piano House','Garage','Pop House']) {
     let hook=0, words=0, runs=0;
 
     for(const seed of [21,71,8123,60]) {
@@ -98,7 +98,7 @@ test('Sparse sings less than Hook, and Chops cuts more',()=>{
   for(const delivery of ['Sparse','Hook','Chops']) {
     const all=sum[delivery]={lines:0,cuts:0};
 
-    for(const name of ['Deep House','Afro House','Beach']) {
+    for(const name of ['Deep House','Afro House','Tropical House']) {
       for(const seed of [21,71,121,171]) {
         const {lines,cuts}=sing(full(name,seed,{delivery}),96);
         all.lines+=lines.length;
@@ -253,9 +253,9 @@ test('a style goes through all its hooks before one returns, by hand and in Auto
     }
   }
 
-  for(const mode of ['Journey','Beach','Party']) {
+  for(const mode of ['All-Nighter','Beach','Party']) {
     for(const seed of [3,71]) {
-      let s=vocal_key(full('Beach',seed)), plan=plan_set(s,{},{interval:90,mode});
+      let s=vocal_key(full('Tropical House',seed)), plan=plan_set(s,{},{interval:90,mode});
       const heard=[], singers=new Set();
 
       for(let i=0;i<20;i++) {
@@ -303,7 +303,7 @@ test('every clip names its singer and the terms',()=>{
   }
 
   assert.equal(Object.keys(map).length,291);
-  for(const set of studio_sets(full('Beach'))) assert(set.call.length && set.answer.length && set.verse.length>=2,set.id);
+  for(const set of studio_sets(full('Tropical House'))) assert(set.call.length && set.answer.length && set.verse.length>=2,set.id);
 });
 
 test('clips polished ahead by the page sound exactly as the engine would make them',()=>{
@@ -367,7 +367,7 @@ test('the singer sits out the parts of a track that are switched off, and only t
 });
 
 test('Hook only sings the hook and leaves its replies and verses to the band',()=>{
-  for(const name of ['Deep House','Piano House','Garage','Party']) {
+  for(const name of ['Deep House','Piano House','Garage','Pop House']) {
     for(const seed of [21,71]) {
       const config=voiced(name,seed,{lines:'Hook',second:false}), set=studio_set(vocal_key(config));
       // by recording: a hook may come back as its last words alone.
@@ -385,7 +385,7 @@ test('doubling, harmonies and the second hook each switch off alone',()=>{
   let partners=0, doubled=0, joined=0;
 
   // a spoken hook takes no harmony.
-  for(const name of ['Deep House','Piano House','Garage','Party']) {
+  for(const name of ['Deep House','Piano House','Garage','Pop House']) {
     const all=sing(full(name,21),112), count=(take,flag)=>take.lines.filter(e=>e.take[flag]).length;
     doubled+=count(all,'double');
     joined+=count(all,'harmony');
@@ -417,7 +417,7 @@ test('doubling, harmonies and the second hook each switch off alone',()=>{
 });
 
 test('the cut syllables and the echo follow their sliders, and nothing else moves',()=>{
-  for(const name of ['Deep House','Acid House','Hard Party']) {
+  for(const name of ['Deep House','Acid House','Bass House']) {
     const all=sing(full(name,25),96);
     assert(all.cuts.length>4,name+' has '+all.cuts.length+' cuts');
     const none=sing(voiced(name,25,{cuts:0}),96), half=sing(voiced(name,25,{cuts:50}),96), loud=sing(voiced(name,25,{cuts:150}),96);

@@ -53,7 +53,7 @@ function render_break(name,mask) {
 }
 
 test('a cued break resolves into an audible low-end return at the automatic drop',()=>{
-  for(const name of ['Deep House','Relaxing Beach','Tech House']) {
+  for(const name of ['Deep House','Melodic House','Tech House']) {
     const {frame,left,right}=render_break(name,511);
     // a two-pole 95 Hz low-pass on the mono sum distinguishes a bass return from a loud cymbal or a wide wash of effects.
     const alpha=1-Math.exp(-2*Math.PI*95/rate);

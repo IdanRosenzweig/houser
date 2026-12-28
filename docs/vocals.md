@@ -58,14 +58,14 @@ A voice does not suit every style, so each style has its own **cast**, in `casti
 | Garage | 38% | Corey Andrew, Mike Vasas | Fredy V | Tom McKenzie (*Let The Light In*), Tom McKenzie (*An Evening To Myself*) |
 | Acid House | 50% | – | Tom McKenzie (*Magistrates*) | Rafa, Mike Vasas |
 | Tech House | 33% | – | Tom McKenzie (*Magistrates*), Mike Vasas, Corey Andrew | Rafa, GLM Nation |
-| Relaxing Beach | 23% | Janine Stoll | ESARA, The DoneFors, Rafa | Tom McKenzie (*Take On The Seas*) |
-| Beach | 29% | – | ESARA, Corey Andrew, Rafa, Janine Stoll | Tom McKenzie (*Take On The Seas*), GLM Nation |
-| Hard Beach | 33% | GLM Nation | Corey Andrew, Rafa | Tom McKenzie (*Let The Light In*) |
-| Relaxing Party | 23% | Fredy V | Tom McKenzie (*An Evening To Myself*), Janine Stoll, The DoneFors | Tom McKenzie (*Take On The Seas*) |
-| Party | 40% | Corey Andrew, Tom McKenzie (*Let The Light In*) | Mike Vasas | Tom McKenzie (*Magistrates*) |
-| Hard Party | 40% | – | Tom McKenzie (*Magistrates*), Corey Andrew, Mike Vasas | – |
+| Tropical House | 29% | – | ESARA, Corey Andrew, Rafa, Janine Stoll | Tom McKenzie (*Take On The Seas*), GLM Nation |
+| Pop House | 40% | Corey Andrew, Tom McKenzie (*Let The Light In*) | Mike Vasas | Tom McKenzie (*Magistrates*) |
+| Disco House | 33% | Corey Andrew, Tom McKenzie (*Let The Light In*) | Mike Vasas, Fredy V | – |
+| Latin House | 33% | Rafa | Corey Andrew, The DoneFors | GLM Nation |
+| Melodic House | 14% | Janine Stoll | Tom McKenzie (*An Evening To Myself*), ESARA, Rafa, The DoneFors | Tom McKenzie (*Take On The Seas*) |
+| Bass House | 33% | Tom McKenzie (*Magistrates*) | Corey Andrew, Mike Vasas | GLM Nation |
 
-The numbers weigh four things that can be measured in each recording: how fast the words come, how long the notes are held, how bright the voice is, and how far its song has to be stretched to reach the style's tempo. No voice is slowed below 77% or sped up beyond 142%. What each style asks for follows house custom: open lines for Relaxing Beach, soul for Deep House, a belted chorus for Piano House, short dry lines for Tech House. The table is a judgement made without listening, so change a number if your ear disagrees.
+The numbers weigh four things that can be measured in each recording: how fast the words come, how long the notes are held, how bright the voice is, and how far its song has to be stretched to reach the style's tempo. No voice is slowed below 77% or sped up beyond 142%. What each style asks for follows house custom: open lines for Melodic House, soul for Deep House, a belted chorus for Piano House, short dry lines for Tech House. The table is a judgement made without listening, so change a number if your ear disagrees.
 
 **No line is drawn out.** A recording lasts two bars at most, and the longer it is, the faster its words have to come: 0.8 syllables a second at one bar, 1.7 at two. [The packer](../tools/sounds/recordings.py) leaves out every line that is longer or slower. Where a long line has a clear pause, its halves are used as short lines instead, such as *Wherever I go* and *Wherever I lay*.
 
@@ -104,7 +104,7 @@ The [arranger](../src/vocals/vocals.js) picks one hook for the track and builds 
 | Second half of a long drop | `VVVVHaR.` or `VVR.HaVV` | `H.R.H..c` |
 | Dub | `....t...` | `....c...` |
 
-Every style has scripts of its own for some sections (`say` in [presets.js](../src/music/presets.js)), and uses the ones above for the rest. In Garage, Piano House and Party the hook is also sung alone over the silent beat before a drop, and starts again with the band. Another phrasing in **Edit vocals** goes back to that delivery's own scripts.
+Every style has scripts of its own for some sections (`say` in [presets.js](../src/music/presets.js)), and uses the ones above for the rest. In Garage, Piano House, Pop House and Disco House the hook is also sung alone over the silent beat before a drop, and starts again with the band. Another phrasing in **Edit vocals** goes back to that delivery's own scripts.
 
 Cut syllables are an accent. The arranger used to play them in up to 45% of the bars of a style with Chops, often four or more to a bar with the same syllable twice in a row, and listeners heard a stutter. They now fall in under a tenth of the bars. [tests/vocals/cuts.cjs](../tests/vocals/cuts.cjs) holds the limits.
 
@@ -168,7 +168,7 @@ Select **Piano House**, enter seed **71** in Settings and choose *Lose Your Mind
 
 Over 144 bars of every style, a track now has about 12 different lines where it had 8 or 9, and its most-sung line comes 12 times where it came 18.
 
-During playback, turn on **Auto DJ → Journey**, choose **Hard Beach** in **Up next** and click **Mix next**. When the new track arrives, switch off Auto DJ, enter the same seed and select *Into the Night*. This set uses a more intimate delivery. Listen for the sung exchange at 15 and 19 seconds, then the long line over the breakdown at 46 seconds. Compare the spacing with the original 136 BPM take in the [source manifest](recordings.md). The words still sit on their original beats at 125 BPM.
+During playback, choose **Auto → All-Nighter**, pick **Latin House** in **Up next** and click **Mix next**. When the new track arrives, switch back to **Manual**, enter the same seed and select *Into the Night*. This set uses a more intimate delivery. Compare the spacing with the original 136 BPM take in the [source manifest](recordings.md). The words still sit on their original beats at 126 BPM.
 
 Repeat with **Sparse**, **Chops**, and a three-second recording of your own. Match playback levels. After each take, stop for ten seconds. Write down what you remember and tap where you expect the next answer. Ask another listener to repeat the line without seeing the words. A result that only works with the captions visible needs another performance or a different mix.
 

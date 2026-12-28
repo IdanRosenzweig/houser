@@ -306,7 +306,7 @@ function notes(name,o) {
       }
     },()=>{},info=>beats.push(info));
 
-    score.control({dj:core.plan_set(config,{},{interval:60,mode:'Journey'})});
+    score.control({dj:core.plan_set(config,{},{interval:60,mode:'All-Nighter'})});
     for(;step<120*16;step++) score.play_step();
     const change=beats.findIndex(b=>b.restored)>>2;
 

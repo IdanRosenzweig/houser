@@ -47,10 +47,10 @@ test('every style has its own mixer and its own sound',()=>{
 test('a style leaves out the parts its genre does without',()=>{
   const off=name=>channels.filter(c=>!presets[name].mix[c]);
   assert.deepEqual(off('Acid House'),['chords','lead','pad']);
-  for(const name of ['Tech House','Garage','Hard Beach']) assert.deepEqual(off(name),['lead','pad'],name);
-  assert.deepEqual(off('Hard Party'),['chords','pad']);
+  for(const name of ['Tech House','Garage','Bass House']) assert.deepEqual(off(name),['lead','pad'],name);
+  assert.deepEqual(off('Latin House'),['pad']);
   assert.deepEqual(off('Piano House'),['lead']);
-  assert.deepEqual(off('Party'),['pad']);
+  assert.deepEqual(off('Pop House'),['pad']);
 });
 
 test('a breakdown is always carried by a part that can be heard',()=>{
@@ -125,7 +125,7 @@ test('an Auto set that names a lead or chords for a style turns that part on',()
 test('in the whole engine every build climbs and every drop stands clear of it',()=>{
   const rate=16000, waves=make_bank(rate);
 
-  for(const name of ['Garage','Tech House','Acid House','Relaxing Beach','Party']) {
+  for(const name of ['Garage','Tech House','Acid House','Melodic House','Pop House']) {
     const config=full(name), sections=[], size=Math.round(rate*240/config.bpm), L=new Float32Array(size*60), R=new Float32Array(size*60);
 
     const engine=create_houser(rate,config,m=>{

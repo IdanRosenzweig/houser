@@ -42,7 +42,7 @@ test('there are three modes',()=>{
 
 test('the panel alone does not know about sets: a plan sent to it changes nothing',()=>{
   const config=settings('Deep House',25,stage_names);
-  const plan=plan_set(config,{},{interval:60,mode:'Journey'});
+  const plan=plan_set(config,{},{interval:60,mode:'All-Nighter'});
   const alone=run(config,56), sent=run(config,56,{replay:[{step:0,m:{dj:plan}},{step:32,m:{dj_skip:true}}]});
   assert.deepEqual(sent.hits,alone.hits);
   assert(sent.readout.every(dj=>dj===null));
@@ -52,8 +52,8 @@ test('the panel alone does not know about sets: a plan sent to it changes nothin
 for(const [label,on] of [['the full engine',stage_names],['the earlier sound',[]]]) {
   test('everything Auto plays can be played by hand: its commands replayed in Manual give the same music, '+label,()=>{
     for(const [name,seed,mode] of [
-      ['Deep House',25,'Journey'],['Party',9,'Party'],['Beach',40,'Beach'],
-      ['Deep House',12,'After Hours'],['Afro House',5,'Tribal'],['Garage',33,'Jackin']
+      ['Deep House',25,'All-Nighter'],['Pop House',9,'Party'],['Tropical House',40,'Beach'],
+      ['Deep House',12,'After Hours'],['Afro House',5,'Carnival'],['Garage',33,'Block Party']
     ]) {
       const config={...dj_preset({seed},name,mode),stages:stages(on)};
       const plan=plan_set(config,{},{interval:60,mode});
@@ -82,7 +82,7 @@ for(const [label,on] of [['the full engine',stage_names],['the earlier sound',[]
 }
 
 test('a style chosen by hand can cut in or be mixed in under the one playing',()=>{
-  const config=settings('Deep House',31,stage_names), next=settings('Hard Beach',31,stage_names);
+  const config=settings('Deep House',31,stage_names), next=settings('Latin House',31,stage_names);
 
   const arrive=change=>{
     const beats=[];
@@ -110,7 +110,7 @@ test('a style chosen by hand can cut in or be mixed in under the one playing',()
   assert.equal(mixed.stage.from,'Deep House');
   // the person who asked knows what they asked for. a mode asks to be told.
   assert.equal(mixed.restored,null);
-  assert.equal(echoed.restored.base,'Hard Beach');
+  assert.equal(echoed.restored.base,'Latin House');
 });
 
 test('a person can tell the panel how long a track will run, as Auto does',()=>{
@@ -186,7 +186,7 @@ test('the engine knows no mode: modes are seated at it from outside',()=>{
   const play=make=>{
     const reports=[];
     const engine=make(rate,structuredClone(config),info=>reports.push(info),bank);
-    engine.control({dj:plan_set(config,{},{interval:60,mode:'Journey'})});
+    engine.control({dj:plan_set(config,{},{interval:60,mode:'All-Nighter'})});
     const frames=Math.round(4*rate*240/config.bpm), L=new Float32Array(frames), R=new Float32Array(frames);
     engine.render(L,R);
     return {reports,L};
@@ -195,7 +195,7 @@ test('the engine knows no mode: modes are seated at it from outside',()=>{
   const bare=play(create_engine), seated=play(create_houser);
   assert(bare.reports.length>8);
   assert(bare.reports.every(info=>info.dj===null));
-  assert(seated.reports.every(info=>info.dj?.mode==='Journey'));
+  assert(seated.reports.every(info=>info.dj?.mode==='All-Nighter'));
   // the worklet and the export worker are built from this text.
   const source=processor_source();
   for(const name of ['function auto_mode(','function ai_mode(','function with_modes(','function create_engine(','function create_houser(']) assert(source.includes(name),name);

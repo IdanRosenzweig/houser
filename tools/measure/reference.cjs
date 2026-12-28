@@ -2,7 +2,7 @@
 
 // measures a finished track and a Houser style the same way, side by side: loudness, tone, punch, width, pumping, groove and arrangement.
 //
-//   node tools/measure/reference.cjs track.mp3 [more.wav ...] [--style "Party"] [--seeds 9,21,71] [--bars 104] [--json]
+//   node tools/measure/reference.cjs track.mp3 [more.wav ...] [--style "Pop House"] [--seeds 9,21,71] [--bars 104] [--json]
 //
 // the files are decoded with ffmpeg in memory.
 // nothing of them is kept, sent anywhere or built into Houser.
@@ -175,7 +175,7 @@ const args=process.argv.slice(2), option=(name,fallback)=>{
   return args.splice(i,2)[1];
 };
 
-const style=option('style','Party'), seeds=option('seeds','9,21,71').split(',').map(Number), bars=+option('bars',104);
+const style=option('style','Pop House'), seeds=option('seeds','9,21,71').split(',').map(Number), bars=+option('bars',104);
 const json=args.includes('--json'), files=args.filter(a=>!a.startsWith('--'));
 const rows=files.map(file=>({name:path.basename(file).replace(/\.\w+$/,'').slice(0,22),...(({L,R})=>study(L,R))(decode(file))}));
 

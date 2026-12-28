@@ -174,7 +174,7 @@ test('every clip is in the file its name says, and the page names none of these 
 
 test('an engine sings a line whose voice came after the start, and is silent until then',()=>{
   const {configuration,stages,stage_names,make_bank,create_houser,studio_bank,polish_voice,recording_marks}=core, rate=16000, marks=recording_marks();
-  const config={...configuration('Party'),seed:21,stages:stages(stage_names)}, clips={};
+  const config={...configuration('Pop House'),seed:21,stages:stages(stage_names)}, clips={};
   for(const [id,{left}] of Object.entries(studio_bank(config))) clips[id]={polished:polish_voice(left,marks[id][1])};
   const start=()=>create_houser(rate,config,()=>{},{...make_bank(rate,{}),recordings:{}});
 

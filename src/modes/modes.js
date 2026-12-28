@@ -4,7 +4,7 @@
 //
 //   Manual  a person sets every control. Nothing runs here for it.
 //   Auto    the algorithm below changes track for you, in one of the set
-//           styles in dj.js (Journey, Party, Beach, Sunset, Underground).
+//           styles in dj.js (All-Nighter, Beach, Rooftop, Club, Party).
 //   AI      a connected model chooses each track and how it is set up. The
 //           page asks it (ai.js) and the mode below plays its set list.
 //

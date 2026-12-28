@@ -20,7 +20,7 @@ function studio_sets(s) {
     const ids=clips([...new Set([...call,...answer,...tag,...bridge])]);
     // spoken lines have no key (root null).
     const shift=root===null?0:(key-root+18)%12-6;
-    const distance=(root===null?1.65:Math.abs(shift))+(profiles.includes(s.profile)?0:1.15);
+    const distance=(root===null?1.65:Math.abs(shift))+(suits_family({profiles},s.profile)?0:1.15);
 
     return {
       id,
@@ -109,6 +109,13 @@ function studio_sets(s) {
 // the whole engine sings from every set. the older ones keep the first of them.
 function whole_bank(s) { return ['vocalkey','vocals','form'].every(name=>s.stages?.[name]!==false); }
 
+// the vocal sets name the families of the first styles. a newer family sings what was recorded for its nearest relatives.
+function family_kin(profile) {
+  return {Disco:['Piano','Garage'],Latin:['Afro','Garage'],Melodic:['Deep','Coast'],Bass:['Tech','Acid']}[profile]||[profile];
+}
+
+function suits_family(set,profile) { return family_kin(profile).some(name=>set.profiles.includes(name)); }
+
 // which voices suit which style, from 1 (now and then) to 3 (at home).
 // someone who is not in a style's row does not sing in it by themselves.
 // the numbers weigh the pace of a singer's words, how long they hold a note, how bright they are and how far their song has to be stretched to the style's tempo.
@@ -121,12 +128,12 @@ function casting() {
     Garage: {hers:6,corey:3,vasas:3,fredy:2,light:1,eve:1},
     'Acid House': {hers:4,mag:2,rafa:1,vasas:1},
     'Tech House': {hers:4,mag:2,vasas:2,corey:2,rafa:1,wena:1},
-    'Relaxing Beach': {hers:3,esara:2,stoll:3,seas:1,lead:2,rafa:2},
-    Beach: {hers:4,esara:2,corey:2,rafa:2,seas:1,stoll:2,wena:1},
-    'Hard Beach': {hers:4,wena:3,corey:2,rafa:2,light:1},
-    'Relaxing Party': {hers:3,eve:2,fredy:3,stoll:2,lead:2,seas:1},
-    Party: {hers:6,corey:3,light:3,vasas:2,mag:1},
-    'Hard Party': {hers:4,mag:2,corey:2,vasas:2}
+    'Tropical House': {hers:4,esara:2,corey:2,rafa:2,seas:1,stoll:2,wena:1},
+    'Pop House': {hers:6,corey:3,light:3,vasas:2,mag:1},
+    'Disco House': {hers:5,light:3,corey:3,vasas:2,fredy:2},
+    'Latin House': {hers:4,rafa:3,corey:2,lead:2,wena:1},
+    'Melodic House': {hers:2,stoll:3,eve:2,esara:2,rafa:2,lead:2,seas:1},
+    'Bass House': {hers:4,mag:3,corey:2,vasas:2,wena:1}
   };
 }
 
@@ -154,8 +161,8 @@ function studio_choices(s) {
     own=own.filter(set=>cast_fit(s,set));
   }
 
-  if (own.some(set=>set.profiles.includes(s.profile))) {
-    own=own.filter(set=>set.profiles.includes(s.profile));
+  if (own.some(set=>suits_family(set,s.profile))) {
+    own=own.filter(set=>suits_family(set,s.profile));
   }
 
   const fixed=s.tonic!==presets[s.base]?.tonic || s.scale!==presets[s.base]?.scale;

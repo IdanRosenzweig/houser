@@ -69,10 +69,10 @@ test('a style that was clear already sounds exactly as before',()=>{
 });
 
 test('the filters do not depend on the block size and stay finite through a change of style',()=>{
-  const config=vocal_key({...configuration('Hard Party'),seed:5,stages:stages(stage_names)}), control={change:{config,id:2,restart:true}};
-  const a=render('Party',stage_names,{bars:6,control:null}), b=render('Party',stage_names,{bars:6,block:333});
+  const config=vocal_key({...configuration('Bass House'),seed:5,stages:stages(stage_names)}), control={change:{config,id:2,restart:true}};
+  const a=render('Pop House',stage_names,{bars:6,control:null}), b=render('Pop House',stage_names,{bars:6,block:333});
   assert.deepEqual(a.L,b.L);
-  const moved=render('Party',stage_names,{bars:8,control}).L;
+  const moved=render('Pop House',stage_names,{bars:8,control}).L;
   let peak=0;
   for(const x of moved) { assert(Number.isFinite(x)); peak=Math.max(peak,Math.abs(x)); }
   assert(peak>.1 && peak<1);

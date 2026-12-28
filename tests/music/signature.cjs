@@ -140,7 +140,7 @@ test('the note display draws the riff that plays',()=>{
 test('the build starts near the breakdown and rises to a drop that stands above it',()=>{
   const rate=16000, bank=make_bank(rate);
 
-  for(const name of ['Deep House','Garage','Piano House','Relaxing Beach','Hard Party']) {
+  for(const name of ['Deep House','Garage','Piano House','Melodic House','Bass House']) {
     const levels=on=>{
       const config=full(name,71,{},on), {drop,beats}=play(config,80), n=Math.round(rate*240/config.bpm), L=new Float32Array(n*(drop+4)), R=new Float32Array(L.length);
       const engine=create_houser(rate,config,()=>{},bank), build=beats.findIndex(b=>b.section==='Build');

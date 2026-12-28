@@ -53,15 +53,15 @@ Object.assign(cases,{
   'Deep House / seed 71 / uneven blocks':{name:'Deep House',seed:71,bars:24,block:1009},
   'Piano House / seed 71 / 44.1 kHz':{name:'Piano House',seed:71,bars:24,rate:44100},
   'Tech House / seed 5 / filter and solo':{name:'Tech House',seed:5,bars:24,control:{filter:-38,mask:0b101110111}},
-  'Deep House / seed 25 / Auto DJ':{name:'Deep House',seed:25,bars:96,control:{dj:{interval:90,mode:'Journey'}}},
-  'Party / seed 9 / Auto DJ Party':{name:'Party',seed:9,bars:96,control:{dj:{interval:90,mode:'Party'}}}
+  'Deep House / seed 25 / Auto DJ':{name:'Deep House',seed:25,bars:96,control:{dj:{interval:90,mode:'All-Nighter'}}},
+  'Pop House / seed 9 / Auto DJ Party':{name:'Pop House',seed:9,bars:96,control:{dj:{interval:90,mode:'Party'}}}
 });
 
 for(const name of Object.keys(presets)) cases[name+' / seed 21 / 64 bars / full engine']={name,seed:21,bars:64,full:true};
 
 Object.assign(cases,{
   'Garage / seed 71 / uneven blocks / full engine':{name:'Garage',seed:71,bars:24,block:1009,full:true},
-  'Deep House / seed 25 / Auto DJ / full engine':{name:'Deep House',seed:25,bars:112,control:{dj:{interval:90,mode:'Journey'}},full:true}
+  'Deep House / seed 25 / Auto DJ / full engine':{name:'Deep House',seed:25,bars:112,control:{dj:{interval:90,mode:'All-Nighter'}},full:true}
 });
 
 const write=process.argv.includes('--write');

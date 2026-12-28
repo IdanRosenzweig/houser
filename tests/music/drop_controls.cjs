@@ -55,7 +55,7 @@ test('every kind of drop is described and plays its own notes in every style',()
 });
 
 test('each kind of drop does what its description says',()=>{
-  for(const name of ['Deep House','Garage','Piano House','Hard Party']) {
+  for(const name of ['Deep House','Garage','Piano House','Bass House']) {
     const take=drop_style=>{ const p=play(settings(name,31,{drop_style}),64); return {...p,at:p.starts[0]}; };
     const kicks=e=>/Kick$/.test(e.name), chords=e=>e.bus===5, lead=e=>e.bus===6;
     let d=take('Classic');
@@ -111,7 +111,7 @@ test('length, build-up and how often shape the form',()=>{
 
 test('the countdown names the next drop and the bar it lands on',()=>{
   for(const values of [{},{drop_every:'Rare'},{drop_every:'Constant',drop_bars:'4'},{drop_bars:'32',drop_build:'24'}]) {
-    for(const name of ['Garage','Beach']) {
+    for(const name of ['Garage','Tropical House']) {
       const p=play(settings(name,8,values),200), last=p.starts.at(-1);
 
       for(let b=0;b<last;b++) {
@@ -153,7 +153,7 @@ test('the controls work while it plays, and the note display follows them',()=>{
     [90*16]:{live:{drop_every:'Constant',drop_bars:'32',drop_style:'Rolling'}}
   };
 
-  for(const name of ['Garage','Piano House','Relaxing Beach']) {
+  for(const name of ['Garage','Piano House','Melodic House']) {
     const p=play(settings(name,23),160,cues);
 
     for(let i=0;i<20;i++) {
@@ -170,7 +170,7 @@ test('the controls work while it plays, and the note display follows them',()=>{
 test('strength sets how far a drop stands above what comes before it',()=>{
   const rate=16000, bank=make_bank(rate);
 
-  for(const name of ['Deep House','Garage','Hard Party']) {
+  for(const name of ['Deep House','Garage','Bass House']) {
     const lift=drop_power=>{
       const config=settings(name,21,{drop_power,drop_style:'Slam'}), sections=[], bars=play(config,72).starts[0]+6;
 

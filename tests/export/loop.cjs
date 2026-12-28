@@ -89,7 +89,7 @@ async function check_loop(rate,bars,mode,mask,filter) {
 }
 
 function test_current_groove() {
-  const config={...configuration('Beach'),seed:4,variants:{lead:2,bass:1,chords:1}};
+  const config={...configuration('Tropical House'),seed:4,variants:{lead:2,bass:1,chords:1}};
   let idea;
   const live=make_score(config,sink,sink,info=>{idea=info.loop_idea;});
   live.play_step();

@@ -101,7 +101,7 @@ test('only the recorded instruments change, and with the stage off none do',()=>
 test('the busiest piano styles never run out of voices, live or in an export',async ()=>{
   const slow=16000, small=make_bank(slow,{},true);
 
-  for(const name of ['Piano House','Party']) {
+  for(const name of ['Piano House','Pop House']) {
     for(const seed of [5,21,71]) {
       const config=vocal_key({...configuration(name),seed,stages:stages(stage_names)}), engine=create_houser(slow,config,()=>{},small);
       const L=new Float32Array(4096), R=new Float32Array(4096);

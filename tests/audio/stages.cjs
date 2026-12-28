@@ -11,7 +11,7 @@ test('in the tools and tests a config starts with every part of the upgrade off,
 
   for(const name in presets) {
     assert.deepEqual(configuration(name).stages,off,name);
-    assert.deepEqual(dj_preset({seed:3},name,'Journey').stages,off,name+' in Auto DJ');
+    assert.deepEqual(dj_preset({seed:3},name,'All-Nighter').stages,off,name+' in Auto DJ');
   }
 
   // two configs must not share one switch object.
@@ -19,7 +19,7 @@ test('in the tools and tests a config starts with every part of the upgrade off,
   a.stages.drop=true;
   assert.equal(b.stages.drop,false);
   const opening={...configuration('Deep House'),seed:25};
-  assert.deepEqual(next_track(opening,plan_set(opening,{interval:60,mode:'Journey'})).stages,off);
+  assert.deepEqual(next_track(opening,plan_set(opening,{interval:60,mode:'All-Nighter'})).stages,off);
 });
 
 test('the engine plays every part of the upgrade unless a config marks one off',()=>{
@@ -31,7 +31,7 @@ test('the engine plays every part of the upgrade unless a config marks one off',
 
   for(const name in presets) {
     assert.deepEqual(app.configuration(name).stages,all,name);
-    assert.deepEqual(app.dj_preset({seed:3},name,'Journey').stages,all,name+' in Auto DJ');
+    assert.deepEqual(app.dj_preset({seed:3},name,'All-Nighter').stages,all,name+' in Auto DJ');
   }
 
   assert.deepEqual(app.stages(),all);
@@ -87,7 +87,7 @@ test('the worklet source alone plays an Auto DJ set with every switch on',()=>{
   for(const name of ['Deep House','Tech House']) {
     const config={...configuration(name),seed:71,stages:stages(stage_names)};
     const node=new Processor({processorOptions:{config,bank:core.make_bank(rate,core.studio_bank(),true)}});
-    node.port.onmessage({data:{dj:plan_set(config,{},{interval:60,mode:'Journey'})}});
+    node.port.onmessage({data:{dj:plan_set(config,{},{interval:60,mode:'All-Nighter'})}});
     const L=new Float32Array(128), R=new Float32Array(128), frames=Math.round(66*rate*240/config.bpm);
     let changed=false, sound=0;
 
@@ -118,7 +118,7 @@ test('a live engine that opens with Auto\'s plan keeps its first track to the pa
   Function('sampleRate','registerProcessor','AudioWorkletProcessor','currentTime',processor_source())(rate,(_,ctor)=>{Processor=ctor;},AudioWorkletProcessor,0);
   const config={...configuration('Deep House'),seed:25,stages:stages(stage_names)}, bars=core.set_bars(config.bpm,30);
   assert.equal(bars,16);
-  const node=new Processor({processorOptions:{config,bank:core.make_bank(rate,core.studio_bank(config),true),opening:{mask:511,filter:0,dj:plan_set(config,{},{interval:30,mode:'Journey'})}}});
+  const node=new Processor({processorOptions:{config,bank:core.make_bank(rate,core.studio_bank(config),true),opening:{mask:511,filter:0,dj:plan_set(config,{},{interval:30,mode:'All-Nighter'})}}});
   const L=new Float32Array(128), R=new Float32Array(128), sections=new Set();
   let changed=0;
 
@@ -267,7 +267,7 @@ test('drop stage: every phrase that keeps its drums ends with a fill, calm prese
 });
 
 test('drop stage: Auto DJ never mixes over a drop, and the note display still matches',()=>{
-  for(const mode of ['Journey','Party','Beach','Underground']) {
+  for(const mode of ['All-Nighter','Party','Beach','Club']) {
     for(const seed of [96,97,98]) {
       const config={...dj_preset({seed},Object.keys(presets)[seed%4],mode),seed,stages:stages(['drop'])};
       const bars=play(config,96,{dj:{interval:60,mode}}), label=mode+' seed '+seed;
@@ -302,7 +302,7 @@ test('drop stage: Auto DJ never mixes over a drop, and the note display still ma
 test('drop stage: the audio opens under the drop and the build climbs to it',()=>{
   const rate=16000, bank=make_bank(rate);
 
-  for(const name of ['Deep House','Relaxing Beach','Hard Party']) {
+  for(const name of ['Deep House','Melodic House','Bass House']) {
     // one mixer for all three, so that the test is about the form.
     const config={...drop_on(name,21),mix:{kick:88,clap:80,hats:76,perc:74,bass:85,chords:82,lead:76,pad:68,voice:83}}, sections=[];
 
@@ -342,7 +342,7 @@ test('master stage: every style has a loudness target and a measured gain',()=>{
   assert.deepEqual(Object.keys(loudness),Object.keys(presets));
 
   for(const [name,[target,gain]] of Object.entries(loudness)) {
-    assert(target===({'Relaxing Beach':-12,'Beach':-12,'Relaxing Party':-12}[name]??target) && target>=-12 && target<=-10,name);
+    assert(target===({'Tropical House':-12}[name]??target) && target>=-12 && target<=-10,name);
     assert(Number.isFinite(gain) && gain>-6 && gain<12,name+' gain '+gain);
   }
 });
@@ -405,7 +405,7 @@ test('master stage: louder and denser under the ceiling, bass in the middle, sam
     return {L,R,frames,engine};
   }
 
-  for(const name of ['Deep House','Hard Party','Relaxing Beach']) {
+  for(const name of ['Deep House','Bass House','Melodic House']) {
     const bars=12, on=take(master_on(name,21),bars), off=take({...configuration(name),seed:21},bars);
     assert.deepEqual(take(master_on(name,21),bars,[1,7,128,333,64]).L,on.L,name+' depends on the block size');
     let peak=0, power_on=0, power_off=0, fourth_on=0, fourth_off=0;
@@ -961,13 +961,13 @@ test('space stage: with the output chain on, chord peaks are clipped on their ow
       return count;
     };
 
-    assert(outside('Deep House')+outside('Garage')+outside('Relaxing Party')>0);
+    assert(outside('Deep House')+outside('Garage')+outside('Disco House')>0);
   });
 
   test('harmony stage: stabs are shaped, some chords arrive early, and the bass walks',()=>{
     let pushed=0, changes=0, shaped=0, stabs=0, other=0, bass_notes=0, ghosts=0;
 
-    for(const name of ['Deep House','Piano House','Garage','Party','Beach']) {
+    for(const name of ['Deep House','Piano House','Garage','Pop House','Tropical House']) {
       for(const seed of [3,21,50]) {
         const {events,beats}=record(on(name,seed,['drop']),96);
         const by_step=new Map();
@@ -1034,7 +1034,7 @@ test('space stage: with the output chain on, chord peaks are clipped on their ow
   });
 
   test('harmony stage: the hook starts as a cell, grows at the drop, and repeats with one change',()=>{
-    for(const name of ['Deep House','Piano House','Beach','Party']) {
+    for(const name of ['Deep House','Piano House','Tropical House','Pop House']) {
       for(const seed of [5,21]) {
         const {events,beats}=record({...on(name,seed,['drop']),drop_style:'Classic'},96);
         const drop=beats.findIndex(b=>b.section==='Drop')/4, hook_at=beats.findIndex(b=>b.section==='Hook')/4;
@@ -1153,7 +1153,7 @@ test('space stage: with the output chain on, chord peaks are clipped on their ow
     for(const delivery of ['Hook','Chops','Sparse']) {
       let landed=0, drops=0, thin=0, doubled=0;
 
-      for(const name of ['Deep House','Piano House','Garage','Tech House','Beach','Party']) {
+      for(const name of ['Deep House','Piano House','Garage','Tech House','Tropical House','Pop House']) {
         for(const seed of [2,21,60]) {
           const config=on(name,seed,['drop'],{delivery}), {events,beats}=record(config,64);
           const drop=beats.findIndex(b=>b.section==='Drop')>>2;
@@ -1348,9 +1348,9 @@ test('space stage: with the output chain on, chord peaks are clipped on their ow
   });
 
   test('form stage: an Auto DJ change brings the new track in under the old one',()=>{
-    const plan={interval:60,mode:'Journey'};
+    const plan={interval:60,mode:'All-Nighter'};
 
-    for(const name of ['Deep House','Tech House','Beach']) {
+    for(const name of ['Deep House','Tech House','Tropical House']) {
       const config=on(name,71,['drop']), {events,beats,bar}=record(config,120,plan);
       const change=beats.findIndex(b=>b.restored)>>2;
       assert(change>=32 && change%8===0,name+' changed at bar '+change);
@@ -1396,7 +1396,7 @@ test('space stage: with the output chain on, chord peaks are clipped on their ow
         }
       },bank);
 
-      engine.control({dj:plan_set(s,{},{interval:60,mode:'Journey'}),mask});
+      engine.control({dj:plan_set(s,{},{interval:60,mode:'All-Nighter'}),mask});
       const L=[], R=[], marks=[];
 
       for(let k=0;change<0 || bars<change+18;k++) {

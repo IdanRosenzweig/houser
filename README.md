@@ -2,13 +2,13 @@
 
 [Open the player](src/index.html) · [House music field guide](docs/README.md) · [Listening lab](docs/lab.md) · [Generator comparison](docs/comparison.md)
 
-Houser generates a continuous local stereo set in the browser. Press Play to start Deep House. Everything that makes the music is on one **control panel**, and a **mode** decides who operates it. In **Manual** you do: choose any of the 12 styles under **Styles**, from Deep House to Hard Party. In **Auto** an algorithm does, mixing through a Party, Beach, Sunset or Underground set or a full Journey through all 12 styles. Houser synthesizes its instruments locally and arranges built-in vocal recordings by ten singers. You can sing a line or load your own vocal and drum hits. No account, microphone or build step is required.
+Houser generates a continuous local stereo set in the browser. Press Play to start Deep House. Everything that makes the music is on one **control panel**, and a **mode** decides who operates it. In **Manual** you do: choose any of the 12 styles under **Styles**, from Deep House to Bass House. In **Auto** an algorithm does, mixing for a mood you pick, such as a beach, a club or a party, or an all-nighter through all 12 styles. Houser synthesizes its instruments locally and arranges built-in vocal recordings by ten singers. You can sing a line or load your own vocal and drum hits. No account, microphone or build step is required.
 
 To start it, double-click the file for your system in the [deploy](deploy) folder or run `npm start`: see [Run and deploy](#run-and-deploy). Opening [src/index.html](src/index.html) directly works too. Keep the device awake. A suspended tab may interrupt playback.
 
 For a portable copy, run `npm run build`. The generated `dist/houser.html` includes the audio bank, scripts and stylesheet. Open that file in a browser without a server. The page opens without fetching or preparing any sound. The first Play fetches and unpacks the instruments and the voices of the first song ([loading.js](src/audio/loading.js)), and a popup shows how far it has come. The other voices follow in the background while the music plays. A new song only gets a voice that has arrived: Auto and AI pick from those that are here, and a singer you choose by hand comes in once their voice is ready, with the music playing on until then. If the connection fails, Houser goes on with the voices it has and keeps trying for the rest. An export or a vocal preview fetches what it needs. Later ones start at once. The Markdown guide stays in the source project.
 
-To reproduce the two single-style demos, choose **Piano House** in Styles. For **Hard Beach**, choose it in Styles as well. For either track, enter seed **71** in Settings and export **40 bars** at **48 kHz** with the preset mix. In **Edit vocals**, choose *Lose Your Mind* for **Piano House** or *Into the Night* for **Hard Beach**. Use **Hook** phrasing. Both run at 125 BPM. Compare how the singer answers the piano around 15 seconds and fills the breakdown at 46 seconds. Switch Vocals off to hear the same backing alone.
+To hear one style on its own, choose **Piano House** in Styles, enter seed **71** in Settings and export **40 bars** at **48 kHz** with the preset mix. In **Edit vocals**, choose *Lose Your Mind* and use **Hook** phrasing. Listen to how the singer and the piano answer each other. Switch Vocals off to hear the same backing alone.
 
 ## Play a set
 
@@ -41,12 +41,12 @@ A **mode** decides who operates the panel. It makes no music itself.
 | Mode | Who operates the panel |
 | --- | --- |
 | **Manual** | You. |
-| **Auto** | An algorithm that changes track for you. It has eight styles of set, from Beach to Party. |
+| **Auto** | An algorithm that changes track for you. It plays for one of nine moods, from Beach to Party. |
 | **AI** | A model you connect, Claude or any other, local or remote. It chooses each track and how it is set up, and follows a brief you write. See [AI DJ](#ai-dj). |
 
 Whatever a mode does, you can do in Manual, because a mode can only send the panel the commands the page sends for you:
 
-- Every style Auto visits is in **Styles**, and each set's version of a style differs only in panel settings (tempo, kit, phrasing, the sound sliders, fader levels).
+- Every style Auto visits is in **Styles**, and each mood's version of a style differs only in panel settings (tempo, kit, phrasing, the sound sliders, fader levels).
 - **Cut / Mix** beside Styles chooses how a style you pick arrives. **Cut** starts it on the next bar. **Mix** starts it from its first bar under the one playing, which is the change Auto makes.
 - **Length**, under Custom, is how long you plan to stay on a track: **Open**, or one of Auto's six paces from **~30 sec** to **~180 sec**. Left open, a track takes its time and its first drop comes at bar 17 to 41, depending on the style and the seed. Told it will run about a minute, it has its drop by bar 25 and ends on it. A second, bigger drop needs about 150 seconds or more. Half a minute is a groove and its hook, with no room for a drop. It counts from a track's first bar, on Play or when a style is mixed in, and exports follow it. While Auto runs, the control shows Auto's pace, which is the same setting.
 - While Auto or the AI runs, the panel shows who is at the controls and its faders, sliders and style follow each change. Touch any control and you are back in Manual.
@@ -55,7 +55,7 @@ In the code the panel is the [score](src/music/score.js) and the [engine](src/au
 
 ## Drops and Auto DJ
 
-Every preset builds to a drop. Listen for the kick and bass to pull out, the rhythm to tighten, then one beat of silence before both land together. The singer may carry a line across that beat. In Journey, Deep House lands its first drop at bar 25, about 47 seconds in. The other original presets land at bar 33. Use **Live cues** above Record to add a fill or cue a breakdown yourself. Leave **Auto DJ** off to keep exploring new grooves in the same style.
+Every preset builds to a drop. Listen for the kick and bass to pull out, the rhythm to tighten, then one beat of silence before both land together. The singer may carry a line across that beat. In All-Nighter, Deep House lands its first drop at bar 25, about 47 seconds in. The other original presets land at bar 33. Use **Live cues** above Record to add a fill or cue a breakdown yourself. Leave **Auto DJ** off to keep exploring new grooves in the same style.
 
 Each groove also has a **signature riff**, written for its drop. You hear one quiet bar of it before the breakdown. It returns softly under the breakdown, opens up through the build and lands with the kick, doubled by a second sound. In a style whose lead is turned down it plays on the chords, and in Acid House in the bass line. A track's sections come in one of five orders, picked by the seed.
 
@@ -74,23 +74,25 @@ The line beside the heading counts down to the next drop and names its kind. A l
 
 The **Mode** selector directly below the player has three modes: **Manual**, **Auto** and **AI**. Choose **Auto** to turn on Auto DJ, or **AI** to hand the panel to a model you connect ([AI DJ](#ai-dj)).
 
-With Auto on, choose one of nine sets and a pace of **~30**, **~60**, **~90**, **~120**, **~150** or **~180 sec** per track. Houser remembers both when storage is available. The clock counts musical bars, so each time is rounded to the nearest eight-bar phrase. From ~60 sec up, each track gets room for a drop before the next style arrives. At ~30 sec a track is sixteen bars: it arrives, plays its hook and hands over.
+With Auto on, choose one of nine moods and a pace of **~30**, **~60**, **~90**, **~120**, **~150** or **~180 sec** per track. Houser remembers both when storage is available. The clock counts musical bars, so each time is rounded to the nearest eight-bar phrase. From ~60 sec up, each track gets room for a drop before the next style arrives. At ~30 sec a track is sixteen bars: it arrives, plays its hook and hands over.
 
-| Mode | BPM | What to listen for |
+| Mood | BPM | What to listen for |
 | --- | --- | --- |
-| Journey (default) | 112–132 | All 12 styles, each at its own tempo and with its own sound |
+| All-Nighter (default) | 120–129 | All 12 styles, each at its own tempo and with its own sound |
 | Beach | 112–118 | Soft drums, longer gaps between sung lines and a wide stereo field |
 | After Hours | 118–123 | Soft drums, sub bass and a dark tone, long echoes and only an occasional vocal line |
-| Sunset | 119–125 | Warm keys, syncopated bass and sung calls and replies |
-| Tribal | 120–126 | Percussion up front, tresillo bass, wooden and flute leads, a sung hook with a few cuts |
-| Jackin | 123–128 | The Jack kit with plenty of swing, organ bass and piano stabs, bright and dry |
-| Vocal | 124–129 | One big sung hook a track, a tight swung beat, stabs and an organ riff in reply |
-| Underground | 124–130 | Rolling bass, dub echoes and short sung lines |
+| Rooftop | 119–125 | Warm keys, syncopated bass and sung calls and replies |
+| Carnival | 120–126 | Percussion up front, tresillo bass, wooden and flute leads, a sung hook with a few cuts |
+| Block Party | 123–128 | The Jack kit with plenty of swing, organ bass and piano stabs, bright and dry |
+| Festival | 124–129 | One big sung hook a track, a tight swung beat, stabs and an organ riff in reply |
+| Club | 124–130 | Rolling bass, dub echoes and short sung lines |
 | Party | 128–134 | Hard kicks, stronger pumping, rising energy and big drops |
 
-A set is three things: which styles it visits (five or six of the 12, or all of them in Journey), a tempo range narrow enough to mix inside, and a shared sound laid over each style (the kit, the form, how often the singer comes in, and a few sliders). All of it is panel settings, so any set's version of a style can be dialled in by hand. The sets are defined in [dj.js](src/modes/dj.js), and the page shows the description of the one you chose beside the Mode selector.
+**Styles and moods answer different questions.** A style is a kind of house music, such as Garage or Latin House. A mood is the place or event the set is played for, such as a beach or a festival. The same style can turn up in several moods, dressed for each.
 
-Changing mode starts a new queue. If the current style fits, the DJ plays its version for that mode. Otherwise it chooses a compatible opening track. Live changes take effect on the next bar. To hear the same style two ways, start on Piano House and switch between Party and Beach. Listen to the bass rhythm, the drum attack and how often the singer enters. Timed WAV exports follow the selected mode and queue.
+A mood is three things: which styles are played there (five or six of the 12, or all of them in All-Nighter), a tempo range narrow enough to mix inside, and a shared sound laid over each style (the kit, the form, how often the singer comes in, and a few sliders). All of it is panel settings, so any mood's version of a style can be dialled in by hand. The moods are defined in [dj.js](src/modes/dj.js), and the page shows the description of the one you chose beside the Mode selector.
+
+Changing the mood starts a new queue. If the current style fits, the DJ plays its version for that mood. Otherwise it chooses a compatible opening track. Live changes take effect on the next bar. To hear the same style two ways, start on Piano House and switch between Party and Beach. Listen to the bass rhythm, the drum attack and how often the singer enters. Timed WAV exports follow the selected mood and queue.
 
 **Manual** is selected when Auto DJ is off. The queue and its controls stay hidden until you choose **Auto**. Choosing it again starts a fresh countdown.
 
@@ -102,7 +104,7 @@ Editing the mix, sound, drums, samples, remix, vocals or settings switches playb
 - **Mix next** starts a four-bar transition on the next bar. The tempo glides towards the incoming track as its percussion takes over. **Hold** pauses the countdown. **Next** and **Hard next** change the groove within the current style.
 - Each track gets a fresh seed, instruments and writing. The singer changes hooks between tracks. The incoming preset sets the vocal phrasing.
 
-To hear the [three-drop demo](docs/arrangement.md#follow-three-drops-in-houser), start with Auto DJ off, choose **Deep House** and set seed **25**. Turn on Auto DJ in **Journey** at **~60 sec**. The queue should begin with Piano House and Acid House. Use **Export → Timed track** at **185.60 seconds** and **48 kHz** with the preset mix.
+To hear the [three-drop demo](docs/arrangement.md#follow-three-drops-in-houser), start with Auto DJ off, choose **Deep House** and set seed **25**. Turn on Auto DJ in **All-Nighter** at **~60 sec**. The queue should begin with Piano House and Acid House. Use **Export → Timed track** at **185.60 seconds** and **48 kHz** with the preset mix.
 
 ## AI DJ
 
@@ -322,11 +324,11 @@ The music upgrade in [fable_plan.md](research/fable_plan.md) was built in 13 par
 | `singers` | Nine more singers beside Mandy Jones and a cast for each style, who take turns from track to track |
 
 - `node tools/measure/fingerprint.cjs` renders a fixed set of cases and compares a hash of every output sample with [tools/measure/fingerprint.json](tools/measure/fingerprint.json). Some cases are the engine as the app plays it and the rest are the sound before the upgrade, every part off. Run it after an engine refactor: the output must be identical. The hashes belong to one Node release. After a deliberate change in sound, record a new reference with `--write`.
-- `node tools/measure/scorecard.cjs` measures the frozen panel (13 presets, seeds 21, 71 and 8123, 96 bars): loudness, the build and drop, spectrum, stem balance, writing habits and render cost. Add `--stages` with the parts to render with (all 18 for the engine as the app plays it) and `--against tools/measure/scorecard_baseline.json` to see the change from the sound before the upgrade. It needs FFmpeg and takes a few minutes.
+- `node tools/measure/scorecard.cjs` measures the frozen panel (every style, seeds 21, 71 and 8123, 96 bars): loudness, the build and drop, spectrum, stem balance, writing habits and render cost. Add `--stages` with the parts to render with (all 18 for the engine as the app plays it) and `--against tools/measure/scorecard_baseline.json` to see the change from the sound before the upgrade. It needs FFmpeg and takes a few minutes.
 - `node tools/measure/panel.cjs --stages drop,master` writes blind, loudness-matched X and Y pairs of the same seeds to `dist/panel/`, with a key file to open after you have chosen.
 
 - `node tools/measure/loudness.cjs --write` measures the gain into the output chain that brings each style to its loudness target and stores it in the table in [presets.js](src/music/presets.js). Run it after any change to what the mix sends to the chain. It measures the engine as the app plays it.
-- `node tools/measure/reference.cjs track.mp3 --style "Party"` measures a finished track and a Houser style side by side: loudness, punch, width and tone. The file stays on your computer and nothing of it is kept.
+- `node tools/measure/reference.cjs track.mp3 --style "Pop House"` measures a finished track and a Houser style side by side: loudness, punch, width and tone. The file stays on your computer and nothing of it is kept.
 - `node tools/measure/balance.cjs` measures each part of a style against its kick and prints the fader that would bring it to the target in that file. Run it after changing an instrument or a style, then run `loudness.cjs`.
 - `node tools/sounds/instruments.cjs downloads` fetches the piano and percussion recordings and rebuilds [instruments.js](src/sounds/instruments.js), [their clips](src/clips/instrument_clips.js) and [their source list](docs/instruments.md). It needs curl and ffmpeg.
 - `python3 tools/sounds/recordings.py downloads` fetches the vocal recordings, cuts the lines of the nine other singers, and rebuilds [recordings.js](src/sounds/recordings.js) (the timing map), the voices in [src/clips](src/clips) and [the source list](docs/recordings.md). It needs curl and ffmpeg. Run `annotate.cjs` after it.

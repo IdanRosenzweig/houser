@@ -11,16 +11,16 @@ function mode_view(panel) {
   const next=$('dj_next'), shuffle=$('dj_shuffle'), skip=$('dj_skip'), time=$('dj_time');
   const icons=queue.querySelectorAll('.dj_icon');
   const styles=$('dj_modes'), about=$('dj_about');
-  const symbols={Journey:'landscape',Beach:'Beach','After Hours':'Deep',Sunset:'sun',Tribal:'Afro',Jackin:'Garage',Vocal:'Piano',Underground:'moon',Party:'Party'};
+  const symbols={'All-Nighter':'moon',Beach:'beach','After Hours':'clock',Rooftop:'rooftop',Carnival:'carnival','Block Party':'bunting',Festival:'tent',Club:'glass',Party:'party'};
 
   const saved_dj=read_setting(storage+'-dj');
-  const saved_mode=read_setting(storage+'-dj-mode');
+  const saved_mode=mood_name(read_setting(storage+'-dj-mode'));
   const saved_pace=track_length(saved_dj||read_setting(storage+'-pace'));
   // `auto`: Auto is at the panel.
-  // `dj`: its plan, the style of set, the pace and the queue.
+  // `dj`: its plan, the mood, the pace and the queue.
   // `skip_pending`: Mix next was pressed and Auto has not begun the mix yet.
   let auto=!!track_length(saved_dj), planned_seed, skip_pending=false;
-  let dj={mode:Object.hasOwn(dj_modes,saved_mode)?saved_mode:'Journey',interval:saved_pace||90};
+  let dj={mode:Object.hasOwn(dj_modes,saved_mode)?saved_mode:'All-Nighter',interval:saved_pace||90};
   const plan=()=>auto?dj:null;
   const ai=ai_view(panel);
   // `remote`: in a jam, the AI of someone else is at the panel.
@@ -42,9 +42,9 @@ function mode_view(panel) {
       skip_pending=false;
 
       if (opening) {
-        // Auto sits down, or changes the style of its set.
-        // move the panel to the set's version of the style *before* planning.
-        // a new set may need a different base, and the queue must start from the sound we play.
+        // Auto sits down, or changes its mood.
+        // move the panel to the mood's version of the style *before* planning.
+        // a new mood may need a different base, and the queue must start from the sound we play.
         const mode=action.mode||dj.mode, original=panel.settings;
         const config=dj_preset(original,original.base,mode);
         const restart=!!action.mode || config.base!==original.base || config.dj_mode!==original.dj_mode;
@@ -226,7 +226,7 @@ function mode_view(panel) {
 
     styles.hidden=about.hidden=pace.hidden=queue.hidden=$('dj_actions').hidden=!enabled;
 
-    for(const button of styles.children) {
+    for(const button of styles.querySelectorAll('button')) {
       press(button,button.dataset.dj_mode===mode);
       button.disabled=!enabled||busy||mixing;
     }
@@ -262,8 +262,7 @@ function mode_view(panel) {
         return;
       }
 
-      const symbol=name.includes('Beach')?'Beach':name.includes('Party')?'Party':presets[name].profile;
-      icons[i].innerHTML=icon(symbol);
+      icons[i].innerHTML=style_icon(name);
 
       if (i) {
         icons[i].nextElementSibling.textContent=name;

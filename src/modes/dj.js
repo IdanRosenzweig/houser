@@ -2,22 +2,23 @@
 
 // the planning half of the Auto mode (modes.js): which styles a set visits, in what order, and for how long.
 // nothing here makes sound.
-// each style of set has its own versions of the tracks.
+// each mood has its own versions of the tracks.
 // a version differs from the factory preset only in control-panel settings, so a person can dial it in by hand, and the presets themselves stay as they are.
 // `description` is the short label, `about` the explanation the page shows.
 // the order is the order of the buttons: the whole bank first, then the sets from slowest to fastest.
+// a mood says where the set is played: a place or an event. what kind of music it is stays with the styles.
 const dj_modes={
-  Journey:{
-    description:'All 12 styles · 112–132 BPM',
-    about:'Every style in turn, each at its own tempo and with its own sound. The widest set, from Relaxing Beach at 112 BPM to Hard Party at 132.'
+  'All-Nighter':{
+    description:'All 12 styles · 120–129 BPM',
+    about:'One long night with room for everything. All 12 styles in turn, each at its own tempo and with its own sound, from Afro House at 120 BPM to Tech House at 129.'
   },
   Beach:{
     description:'Soft drums and spacious hooks · 112–118 BPM',
-    about:'Daytime and unhurried. A soft kit and a wide, roomy mix, with long instrumental stretches between the vocal lines. Five styles at 112–118 BPM.',
+    about:'By the sea in the daytime, unhurried. A soft kit and a wide, roomy mix, with long instrumental stretches between the vocal lines. Five styles at 112–118 BPM.',
     sound:{kit:'Soft',delivery:'Sparse',pump:29,space:53,width:79,tone:41,drop_power:40},
     tracks:{
-      'Relaxing Beach':{bpm:112,energy:24,tone:34,pump:24},
-      'Beach':{bpm:116,energy:36,low:'Velvet',melody:'Lyrical'},
+      'Melodic House':{bpm:112,energy:34,low:'Velvet',tone:36,pump:26,mix:{lead:34}},
+      'Tropical House':{bpm:116,energy:36,low:'Velvet',melody:'Lyrical'},
       'Deep House':{bpm:114,energy:32,bass_pattern:'Flowing',instrument:'Flute'},
       'Afro House':{bpm:118,energy:45,echo:38},
       'Piano House':{bpm:117,energy:40,low:'Velvet',instrument:'Glass',melody:'Echoes',swing:18,mix:{kick:78,clap:36,hats:28,bass:44,chords:76,lead:34,pad:44}}
@@ -25,67 +26,69 @@ const dj_modes={
   },
   'After Hours':{
     description:'Deep, dark and sparse · 118–123 BPM',
-    about:'The end of the night. Soft drums, sub bass and a dark tone, with long echoes and only an occasional vocal line. Five styles at 118–123 BPM.',
+    about:'The club has closed and a few people stay. Soft drums, sub bass and a dark tone, with long echoes and only an occasional vocal line. Five styles at 118–123 BPM.',
     sound:{kit:'Soft',delivery:'Sparse',pump:38,space:50,echo:46,tone:38,width:74,drop_power:55},
     tracks:{
       'Deep House':{bpm:120,energy:50,low:'Sub',bass_pattern:'Roll'},
-      'Relaxing Party':{bpm:118,energy:44,instrument:'Glass'},
+      'Melodic House':{bpm:118,energy:50,instrument:'Glass'},
       'Acid House':{bpm:122,energy:57},
       'Tech House':{bpm:123,energy:60,keysound:'Organ',mix:{kick:88,chords:44}},
       'Garage':{bpm:121,energy:54,low:'Sub',keysound:'Tines',swing:24}
     }
   },
-  Sunset:{
+  Rooftop:{
     description:'Warm keys and syncopated grooves · 119–125 BPM',
-    about:'Between Beach and Party. Warm keys and syncopated grooves, with the singer trading a hook and answering lines. Five styles at 119–125 BPM.',
+    about:'Drinks above the city as the sun goes down. Warm keys and syncopated grooves, with the singer trading a hook and answering lines. Six styles at 119–125 BPM.',
     sound:{delivery:'Hook',pump:46,space:44,tone:57,drop_power:65},
     tracks:{
       'Afro House':{bpm:122,energy:65,keysound:'Piano'},
-      'Beach':{bpm:119,energy:52,instrument:'Wood'},
+      'Tropical House':{bpm:119,energy:52,instrument:'Wood'},
+      'Latin House':{bpm:123,energy:66,instrument:'Glass'},
       'Deep House':{bpm:121,energy:59,instrument:'Coastal',scale:'Dorian'},
       'Garage':{bpm:125,energy:69,keysound:'Tines',swing:30},
       'Piano House':{bpm:124,energy:70,low:'Rubber'}
     }
   },
-  Tribal:{
+  Carnival:{
     description:'Percussion up front and tresillo bass · 120–126 BPM',
-    about:'Percussion up front. Tresillo bass lines under wooden and flute leads, a wide mix, and a sung hook with a few spaced-out cuts. Five styles at 120–126 BPM.',
+    about:'A street parade led by its drummers. Tresillo bass lines under wooden and flute leads, a wide mix, and a sung hook with a few spaced-out cuts. Five styles at 120–126 BPM.',
     sound:{delivery:'Chops',pump:46,space:46,echo:42,tone:56,width:80,drop_power:75},
     tracks:{
       'Afro House':{bpm:122,energy:68,mix:{perc:85}},
-      'Hard Beach':{bpm:126,energy:80,bass_pattern:'Tresillo',mix:{lead:50}},
+      'Latin House':{bpm:126,energy:80,bass_pattern:'Tresillo',mix:{perc:96}},
       'Tech House':{bpm:125,energy:78,low:'Rubber',bass_pattern:'Tresillo',keysound:'Strings',instrument:'Wood',mix:{perc:88,chords:40,lead:48}},
       'Deep House':{bpm:120,energy:62,low:'Rubber',bass_pattern:'Tresillo',instrument:'Flute',melody:'Chants',mix:{perc:80,lead:50}},
-      'Beach':{bpm:121,energy:60,kit:'Soft',low:'Rubber',bass_pattern:'Tresillo',instrument:'Wood',mix:{perc:70}}
+      'Tropical House':{bpm:121,energy:60,kit:'Soft',low:'Rubber',bass_pattern:'Tresillo',instrument:'Wood',mix:{perc:70}}
     }
   },
-  Jackin:{
+  'Block Party':{
     description:'Swing, organ bass and piano stabs · 123–128 BPM',
-    about:'Old-school house. The Jack kit with plenty of swing, organ bass and piano stabs, bright and dry, with full sung hooks. Five styles at 123–128 BPM.',
+    about:'Speakers on the street and the whole neighbourhood out. The Jack kit with plenty of swing, organ bass and piano stabs, bright and dry, with full sung hooks. Six styles at 123–128 BPM.',
     sound:{kit:'Jack',delivery:'Hook',pump:44,space:26,echo:24,tone:64,drop_power:75},
     tracks:{
       'Piano House':{bpm:125,energy:78,low:'Organ',swing:24},
       'Garage':{bpm:127,energy:76,keysound:'Piano'},
       'Acid House':{bpm:126,energy:74,keysound:'Piano',swing:20,mix:{chords:52}},
       'Deep House':{bpm:123,energy:66,low:'Organ',bass_pattern:'Shuffle',keysound:'Stab',swing:28},
-      'Party':{bpm:128,energy:80,low:'Organ',keysound:'Stab',instrument:'Organ',swing:22}
+      'Disco House':{bpm:124,energy:76,swing:18},
+      'Pop House':{bpm:128,energy:80,low:'Organ',keysound:'Stab',instrument:'Organ',swing:22}
     }
   },
-  Vocal:{
+  Festival:{
     description:'Big sung hooks, stabs and organ · 124–129 BPM',
-    about:'Vocal house for a big room. One sung hook leads each track over a tight swung beat, with stabs, piano or an organ riff in reply. Five styles at 124–129 BPM.',
+    about:'A main stage and a crowd that sings along. One sung hook leads each track over a tight swung beat, with stabs, piano or an organ riff in reply. Five styles at 124–129 BPM.',
     sound:{delivery:'Hook',pump:60,space:26,echo:20,tone:65,drop_power:85},
     tracks:{
       'Garage':{bpm:129,energy:82,swing:26},
       'Tech House':{bpm:127,energy:82,swing:22},
       'Piano House':{bpm:126,energy:80,low:'Organ',swing:20},
-      'Party':{bpm:128,energy:84,keysound:'Stab',instrument:'Organ',swing:20},
+      'Pop House':{bpm:128,energy:84,keysound:'Stab',instrument:'Organ',swing:20},
       'Deep House':{bpm:124,energy:72,low:'Organ',keysound:'Stab',instrument:'Organ',swing:26}
     }
   },
-  Underground:{
+  Club:{
     description:'Rolling bass and dub echoes · 124–130 BPM',
-    about:'A dark club room. The Jack kit, rolling bass and dub echoes, with short sung lines and a few spaced-out cuts. Five styles at 124–130 BPM.',
+    about:'A dark room with a big sound system. The Jack kit, rolling bass and dub echoes, with short sung lines and a few spaced-out cuts. Five styles at 124–130 BPM.',
     sound:{kit:'Jack',delivery:'Chops',echo:49,space:30,tone:54,drop_power:80},
     tracks:{
       'Acid House':{bpm:128,energy:80,tone:67},
@@ -97,18 +100,25 @@ const dj_modes={
   },
   Party:{
     description:'Hard kicks and big drops · 128–134 BPM',
-    about:'Peak time. A hard kit, heavy pumping and a form that keeps heading for the next big drop. Six styles at 128–134 BPM.',
+    about:'Everyone is dancing and nobody wants a rest. A hard kit, heavy pumping and a form that keeps heading for the next big drop. Six styles at 128–134 BPM.',
     sound:{kit:'Hard',pump:74,space:24,drop_power:95},
     tracks:{
-      'Hard Party':{bpm:134,energy:96,pump:80},
+      'Bass House':{bpm:134,energy:96,pump:80},
       'Tech House':{bpm:132,energy:92,tone:76},
       'Acid House':{bpm:131,energy:90,tone:79,delivery:'Chops'},
       'Garage':{bpm:133,energy:88,swing:27,pump:62},
       'Piano House':{bpm:128,energy:83,low:'Organ',bass_pattern:'Driving'},
-      'Party':{bpm:130,energy:87,keysound:'Stab',instrument:'Piano'}
+      'Pop House':{bpm:130,energy:87,keysound:'Stab',instrument:'Piano'}
     }
   }
 };
+
+// moods that were named after a kind of music, or after nothing you could go to, and what they are called now.
+const renamed_moods={Journey:'All-Nighter',Sunset:'Rooftop',Tribal:'Carnival',Jackin:'Block Party',Vocal:'Festival',Underground:'Club'};
+
+function mood_name(name) {
+  return Object.hasOwn(renamed_moods,name)?renamed_moods[name]:name;
+}
 
 function dj_names(mode) {
   return Object.keys(dj_modes[mode]?.tracks||presets);
@@ -142,7 +152,7 @@ function plan_set(s,previous={},action={}) {
   }
 
   const selected=action.mode??previous.mode;
-  const mode=Object.hasOwn(dj_modes,selected)?selected:'Journey';
+  const mode=Object.hasOwn(dj_modes,selected)?selected:'All-Nighter';
   const names=dj_names(mode);
   // the hooks sung so far, the latest first, so the set does not repeat one.
   let sung=action.sung||previous.sung;
@@ -239,7 +249,7 @@ function plan_set(s,previous={},action={}) {
 }
 
 // the DJ chooses a recorded hook and the style's phrasing from the very first bar. an instrumental, pinned or personal vocal is a manual choice.
-function dj_preset(s,name=s.base,mode='Journey') {
+function dj_preset(s,name=s.base,mode='All-Nighter') {
   const variant=dj_modes[mode];
 
   if (variant?.tracks && !Object.hasOwn(variant.tracks,name)) {

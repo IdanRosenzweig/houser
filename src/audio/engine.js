@@ -962,7 +962,7 @@ function create_engine(rate, initial, report, bank, host=panel=>panel) {
         vocoder.chord(info.notes);
       }
 
-      robot_target=current.vocal!=='Studio' ? 1 : info.section==='Dub' ? .85 : info.section!=='Response' ? 0 :!V || ['Tech','Acid'].includes(current.profile) ? .85 : 0;
+      robot_target=current.vocal!=='Studio' ? 1 : info.section==='Dub' ? .85 : info.section!=='Response' ? 0 :!V || ['Tech','Acid','Bass'].includes(current.profile) ? .85 : 0;
     }
 
     sweep=stage && build ? 1-Math.exp(-2*Math.PI*70*1.09**(u-16)/rate) : 0;
@@ -975,7 +975,7 @@ function create_engine(rate, initial, report, bank, host=panel=>panel) {
       sweep_l=sweep_r=0;
     }
 
-    const hz=info.section==='Break' ? stage?.full!==undefined?3400*(stage.long?.975:.93)**u:3400*0.87**u :info.section==='Build' ? stage?.full!==undefined?1070*1.17**(u-16):420*1.25**(u-16) :stage?.entry!==undefined ? 700*2**(4.6*stage.entry) :stage?.opening ? 520*1.115**u : 0;
+    const hz=info.section==='Break' ? stage?.full!==undefined?3400*(stage.long?.975:.93)**u:3400*0.87**u :info.section==='Build' ? stage?.full!==undefined?1070*1.17**(u-16):420*1.25**(u-16) :stage?.entry!==undefined ? 700*2**(4.6*stage.entry) :stage?.opening ? 520*1.115**u :stage?.filter!==undefined ? 340*2**(5.2*stage.filter) : 0;
     colour_target=hz?1-Math.exp(-2*Math.PI*hz/rate):1;
     near_target=stage?.entry!==undefined ? 10**(-.7*Math.max(0,1-stage.entry/.6)) : 1;
 
@@ -1807,7 +1807,7 @@ function install_processor() {
 }
 
 function processor_source() {
-  return dj_source()+[recording_map,recording_singers,recording_marks,recording_pitch,studio_sets,casting,cast_fit,studio_choices,whole_bank,studio_pick,studio_draw,key_steps,fresh_seed,voice_ready,ready_voice,studio_set,vocal_key,studio_player,voice_words,hook_book,vocal_role,studio_line,vocal_plan,vocal_data,vocal_journey,hook_tail,vocal_cuts,vocal_accents,record_script,vocal_script,voice_controls,vocal_theme,vocal_song,polish_voice,voice_harmony,voice_harmonist,make_singer,drum_pattern,song_dice,song_push,song_traits,song_taste,track_beat,played_beat,song_lines,song_fit,write_song,write_drop,write_over,make_score,auto_mode,ai_mode,with_modes,make_voices,make_space,make_room,make_plate,make_throw,make_chorus,make_master,make_vocoder,create_engine,create_houser].map(fn=>fn.toString()).join('\n')+'\n('+install_processor.toString()+')()';
+  return dj_source()+[recording_map,recording_singers,recording_marks,recording_pitch,studio_sets,casting,family_kin,suits_family,cast_fit,studio_choices,whole_bank,studio_pick,studio_draw,key_steps,fresh_seed,voice_ready,ready_voice,studio_set,vocal_key,studio_player,voice_words,hook_book,vocal_role,studio_line,vocal_plan,vocal_data,vocal_journey,hook_tail,vocal_cuts,vocal_accents,record_script,vocal_script,voice_controls,vocal_theme,vocal_song,polish_voice,voice_harmony,voice_harmonist,make_singer,drum_pattern,song_dice,song_push,song_traits,song_taste,track_beat,played_beat,song_lines,song_fit,write_song,write_drop,write_over,make_score,auto_mode,ai_mode,with_modes,make_voices,make_space,make_room,make_plate,make_throw,make_chorus,make_master,make_vocoder,create_engine,create_houser].map(fn=>fn.toString()).join('\n')+'\n('+install_processor.toString()+')()';
 }
 
 // variants: also build the extra takes of hats, claps, shaker and congas that the groove rotates through.

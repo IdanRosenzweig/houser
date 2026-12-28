@@ -21,12 +21,12 @@ const targets={
   'Garage':        [ -9,  -7, -15,   0,   -6, null,null,  -6],
   'Acid House':    [ -9,  -7, -16,   2, null, null,null, -10],
   'Tech House':    [-10,  -6, -10,  -1,  -14, null,null,  -9],
-  'Relaxing Beach':[-16, -15, -11,  -5,    0,   -4,  -2,  -6],
-  'Beach':         [-13, -12, -10,  -5,   -6,   -1, -14,  -7.5],
-  'Hard Beach':    [-10,  -9,  -3,  -4,  -12, null,null, -10],
-  'Relaxing Party':[-13, -11, -18,  -4,   -1,  -14,  -9,  -5.5],
-  'Party':         [ -9,  -9, -17,  -5,   -5,   -6,null,  -6],
-  'Hard Party':    [ -8,  -6, -16, 0.5, null,   -6,null,  -9]
+  'Tropical House':         [-13, -12, -10,  -5,   -6,   -1, -14,  -7.5],
+  'Pop House':         [ -9,  -9, -17,  -5,   -5,   -6,null,  -6],
+  'Disco House':   [-10,  -8, -17,  -2,   -5,   -9, -14,  -7],
+  'Latin House':   [-12, -10,  -4,  -4,   -3,  -10,null,  -7],
+  'Melodic House': [-14, -11, -17,  -2,   -5,   -9,  -8,  -6.5],
+  'Bass House':    [ -9,  -8, -15, 1.5,  -13, null,null,  -9]
 };
 
 const parts=core.channels, names=option('presets',Object.keys(core.presets).join(',')).split(',');

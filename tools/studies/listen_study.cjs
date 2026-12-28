@@ -73,7 +73,7 @@ function low_end() {
     return (xs[(xs.length-1)>>1]+xs[xs.length>>1])/2;
   };
 
-  for(const name of ['Relaxing Beach','Relaxing Party']) {
+  for(const name of ['Afro House','Melodic House']) {
     const rows=[];
 
     for(let seed=0;seed<96;seed++) {
@@ -140,7 +140,7 @@ function compare(output) {
     ['Garage',21,9,4,31,interlock],
     ['Deep House',77,9,8,511,replies],
     ['Acid House',21,1,8,31,acid],
-    ['Relaxing Party',1,1,4,17,soft_kick],
+    ['Melodic House',1,1,4,17,soft_kick],
     ['Piano House',71,25,16,511,contrast]
   ];
 

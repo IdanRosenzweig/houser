@@ -127,12 +127,12 @@ const ai_styles={
   'Garage':'organ bass, shuffled hats, short stabs and a singer',
   'Acid House':'drums and a 303 line that never stops, with a voice passing through',
   'Tech House':'kick, bass and tops, with a stab now and then',
-  'Relaxing Beach':'pads and keys carry it; the drums only keep time',
-  'Beach':'a tune on mallets and flute in front of light drums',
-  'Hard Beach':'a wall of percussion, with brass hits for punctuation',
-  'Relaxing Party':'electric piano, a soft sub and a singer up front',
-  'Party':'the vocal leads, and the piano and a synth answer',
-  'Hard Party':'the bass is the riff and a saw lead cuts through; no chords'
+  'Tropical House':'a tune on mallets and flute in front of light drums',
+  'Pop House':'the vocal leads, and the piano and a synth answer',
+  'Disco House':'octave bass, wah guitar and horns in a loop that opens through a filter',
+  'Latin House':'a piano montuno, congas and clave over a syncopated bass',
+  'Melodic House':'a rolling arpeggio over long pads, with long breakdowns; emotional',
+  'Bass House':'a growling, talking bass is the riff over hard drums; few chords'
 };
 
 // the names a model uses for the controls, as the page labels them, and the parameters they set.
@@ -169,12 +169,14 @@ const ai_voice_parts=['Groove','Hook','Break','Build','Drop'];
 
 function ai_guide() {
   const list=id=>ai_options(id).join(', ');
-  const styles=Object.entries(presets).map(([name,p])=>'  '+name+': '+p.bpm+' BPM, energy '+p.energy+', '+p.kit+' kit, voice family '+p.profile+', voices that suit it: '+[...new Set(studio_sets({}).filter(set=>cast_fit({base:name},set)).map(set=>set.singer.name))].join(', ')+'. '+(ai_styles[name]||'')).join('\n');
+  const styles=Object.entries(presets).map(([name,p])=>'  '+name+': '+p.bpm+' BPM, energy '+p.energy+', '+p.kit+' kit, voice family '+family_kin(p.profile).join(' or ')+', voices that suit it: '+[...new Set(studio_sets({}).filter(set=>cast_fit({base:name},set)).map(set=>set.singer.name))].join(', ')+'. '+(ai_styles[name]||'')).join('\n');
   const hooks=studio_sets({}).map(set=>set.id+' "'+set.title+'" ['+set.profiles.join(' ')+'], '+set.singer.name).join('; ');
 
   return `You are the DJ of Houser, a house music generator that runs in a web browser. Houser composes and plays every track itself. You choose which track comes next and how it is set up on Houser's control panel. Houser then mixes from the playing track into yours over four bars, at the right moment. You are asked again whenever the set list runs short or the listener says something.
 
 Follow the listener's brief: its order ("first this, then that"), its durations and what it rules out. With no brief, shape a set of your own: start somewhere, build, release, and do not play the same style twice in a row.
+
+A style is a kind of house music. A place or an event in the brief, such as a beach, a club or a party, is a mood and not a style: choose the styles, energy, tempo and drops that suit it.
 
 Answer with one JSON object and nothing else:
 {"say":"...","plan":"...","now":false,"tracks":[{"style":"...","seconds":90,"why":"..."}]}
@@ -306,7 +308,7 @@ function ai_track(raw,problems=[]) {
     return null;
   }
 
-  const style=ai_pick(Object.keys(presets),raw.style);
+  const style=ai_pick(Object.keys(presets),raw.style)||style_name(ai_pick(Object.keys(renamed_styles),raw.style));
 
   if (!style) {
     problems.push('there is no style '+JSON.stringify(raw.style??null));

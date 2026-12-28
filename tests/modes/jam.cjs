@@ -185,9 +185,9 @@ test('every config and command the page sends passes the check a jam makes, unch
   const configs=[
     ...Object.keys(presets).map((name,i)=>settings(name,i+1)),
     ...Object.keys(dj_modes).flatMap(mode=>dj_names(mode).map(name=>({...dj_preset({seed:9,manual_seed:false},name,mode),stages:stages(stage_names)}))),
-    {...ai_config(ai_track({style:'Hard Party',tempo:140,levels:{kick:0},voice_rests:['Drop'],voice_lines:'Hook',hook:'putit',drops:'Rare'}),{seed:5}),stages:stages(stage_names)},
+    {...ai_config(ai_track({style:'Bass House',tempo:140,levels:{kick:0},voice_rests:['Drop'],voice_lines:'Hook',hook:'putit',drops:'Rare'}),{seed:5}),stages:stages(stage_names)},
     {
-      ...settings('Beach',3),
+      ...settings('Tropical House',3),
       mode:'Custom',
       grid:Array.from({length:4},()=>Array(16).fill(2)),
       vocal:'Take',
@@ -208,26 +208,26 @@ test('every config and command the page sends passes the check a jam makes, unch
     same(config,jam_command({change:clone(change)}).change.config,config.base);
   }
 
-  const dj=plan_set(settings('Party',4),{},{interval:60,mode:'Party'});
+  const dj=plan_set(settings('Pop House',4),{},{interval:60,mode:'Party'});
 
   for(const m of [
     {hold:true},{move:true},{fill:true},{jump:'Drop'},{back:true,id:3},{hard_next:true},{vocal_cue:false},{dj_skip:true},{dj},{dj:null},{ai:null},
-    {mask:5,parts:[0,5]},{filter:-40},{live:{energy:40,mix:configuration('Beach').mix}},{live:{grid:null}},{track_bars:16},
-    {ai:{queue:[{id:2,config:settings('Beach',6),bars:24}],current:1,bars:32,now:true}}
+    {mask:5,parts:[0,5]},{filter:-40},{live:{energy:40,mix:configuration('Tropical House').mix}},{live:{grid:null}},{track_bars:16},
+    {ai:{queue:[{id:2,config:settings('Tropical House',6),bars:24}],current:1,bars:32,now:true}}
   ]) assert.deepEqual(jam_command(clone(m)),clone(m));
 });
 
 test('what a stranger sends cannot reach the engine unless Houser knows it',()=>{
   assert.equal(jam_config({base:'__proto__',seed:1}),null);
-  assert.equal(jam_config({base:'Beach'}),null);
-  const odd=jam_config({...settings('Beach',1),bpm:9000,kit:'<img src=x>',loop_bars:4,audition:true,mix:{kick:1e9,bass:20},hook:'<b>',session_id:'nobody',constructor:1,grid:[[1]]});
-  assert.equal(odd.bpm,presets.Beach.bpm);
-  assert.equal(odd.kit,presets.Beach.kit);
-  assert.equal(odd.mix.kick,presets.Beach.mix.kick);
+  assert.equal(jam_config({base:'Tropical House'}),null);
+  const odd=jam_config({...settings('Tropical House',1),bpm:9000,kit:'<img src=x>',loop_bars:4,audition:true,mix:{kick:1e9,bass:20},hook:'<b>',session_id:'nobody',constructor:1,grid:[[1]]});
+  assert.equal(odd.bpm,presets['Tropical House'].bpm);
+  assert.equal(odd.kit,presets['Tropical House'].kit);
+  assert.equal(odd.mix.kick,presets['Tropical House'].mix.kick);
   assert.equal(odd.mix.bass,20);
   assert.equal(odd.hook,'');
   assert(!('loop_bars' in odd) && !('audition' in odd) && !Object.hasOwn(odd,'constructor'));
-  assert.deepEqual(jam_command({take:{},sample:{id:'Kick'},record:true,jam:{keep:true},live:{base:'Party',seed:3,bpm:'fast'},jump:'Groove',mask:9999,filter:.5,hold:'yes',change:{restart:true}}),{});
+  assert.deepEqual(jam_command({take:{},sample:{id:'Kick'},record:true,jam:{keep:true},live:{base:'Pop House',seed:3,bpm:'fast'},jump:'Groove',mask:9999,filter:.5,hold:'yes',change:{restart:true}}),{});
   assert.deepEqual(jam_command(null),{});
   assert.deepEqual(jam_command({dj:{mode:'Rave',interval:60}}),{});
   assert.deepEqual(jam_command({ai:{queue:[{id:1,bars:9999,config:{}}]}}).ai,{queue:[]});
@@ -256,7 +256,7 @@ test('a request says what was changed and nothing else, so two people do not und
 
 test('a seat may operate its own part of the panel and no other',()=>{
   assert.deepEqual(Object.keys(jam_parts),['All','Beat','Voice','Style','Listen']);
-  const base=settings('Deep House',7), whole={change:jam_ask({change:{config:settings('Party',8),restart:true}},base).change,mask:511,filter:0,vocal_cue:false};
+  const base=settings('Deep House',7), whole={change:jam_ask({change:{config:settings('Pop House',8),restart:true}},base).change,mask:511,filter:0,vocal_cue:false};
   assert.deepEqual(jam_allow('All',whole),{m:whole,denied:[]});
   assert.deepEqual(jam_allow('Style',whole),{m:whole,denied:[]});
   assert(!jam_allow('Beat',whole).m.change);
@@ -306,8 +306,8 @@ test('a guest who joins late plays the same notes as the host, at the same time'
   w.run(9);
   host.engine.control({live:{energy:80}});
   w.run(3);
-  host.engine.control({change:{config:settings('Party',4),restart:true,id:++host.revision,mix:true,track_bars:32}});
-  host.jam.play(jam_reduce(host.jam.known,{change:{config:settings('Party',4),id:1}}));
+  host.engine.control({change:{config:settings('Pop House',4),restart:true,id:++host.revision,mix:true,track_bars:32}});
+  host.jam.play(jam_reduce(host.jam.known,{change:{config:settings('Pop House',4),id:1}}));
   w.run(5);
   const guest=w.join(host,{skew:.0002,ahead:-3000,wait:45});
   w.run(3);
@@ -321,7 +321,7 @@ test('a guest who joins late plays the same notes as the host, at the same time'
   assert(worst<15,'at most '+worst.toFixed(1)+' ms apart');
   assert(guest.sound>0);
   assert.equal(guest.starts,1);
-  assert.equal(guest.jam.known.config.base,'Party');
+  assert.equal(guest.jam.known.config.base,'Pop House');
 });
 
 test('what anyone does reaches every engine on the same step',()=>{
@@ -369,7 +369,7 @@ test('what anyone does reaches every engine on the same step',()=>{
 
 test('Auto runs in every engine alike, and so does the AI\'s set list',()=>{
   const w=world();
-  const config={...dj_preset({seed:25,manual_seed:false},'Party','Party'),stages:stages(stage_names)};
+  const config={...dj_preset({seed:25,manual_seed:false},'Pop House','Party'),stages:stages(stage_names)};
   const host=w.host(config,{mask:511,filter:0,dj:plan_set(config,{},{interval:30,mode:'Party'})});
   host.begin();
   w.run(20);
@@ -384,11 +384,11 @@ test('Auto runs in every engine alike, and so does the AI\'s set list',()=>{
   // a guest hands the panel to a model of theirs. when they leave, it goes too.
   const track=(id,style)=>({id,bars:16,config:{...ai_config(ai_track({style}),{seed:id}),stages:stages(stage_names)}});
   guest.jam.send({dj:null},host.jam.known.config);
-  guest.jam.send({ai:{queue:[track(1,'Beach'),track(2,'Garage')]}},host.jam.known.config);
+  guest.jam.send({ai:{queue:[track(1,'Tropical House'),track(2,'Garage')]}},host.jam.known.config);
   w.run(12);
   assert.equal(host.last.dj.ai,true);
   assert.equal(host.last.dj.current,1);
-  assert.equal(host.jam.known.config.base,'Beach');
+  assert.equal(host.jam.known.config.base,'Tropical House');
   together(host,guest);
   guest.jam.leave();
   guest.gone=true;
@@ -478,7 +478,7 @@ test('the host starts and stops the set, and leaving leaves the music on',()=>{
   assert.equal(guest.engine,null);
   host.beats.clear();
   guest.beats.clear();
-  host.config=settings('Beach',8);
+  host.config=settings('Tropical House',8);
   host.play(host.config,{mask:511,filter:0,jam:{keep:true}});
   host.jam.play(jam_start(clone(host.config)));
   w.run(5);
@@ -521,7 +521,7 @@ test('a jam has room for so many, and only for Housers that compose alike',()=>{
 
 test('without a jam the engine is as it was: the log changes no sample',()=>{
   const play=opening=>{
-    const engine=create_houser(rate,settings('Party',3),()=>{},bank), L=new Float32Array(rate*6), R=new Float32Array(rate*6);
+    const engine=create_houser(rate,settings('Pop House',3),()=>{},bank), L=new Float32Array(rate*6), R=new Float32Array(rate*6);
     engine.control({mask:511,filter:0,...opening});
     engine.render(L.subarray(0,rate*2),R.subarray(0,rate*2));
     engine.control({live:{energy:90}});

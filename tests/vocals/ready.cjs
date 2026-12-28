@@ -60,7 +60,7 @@ test('Auto goes on with the voices it has, and takes the others in as they arriv
     return have[id];
   }});
 
-  const heard=[], config={...configuration('Party'),stages,seed:4,session_id:studio_sets({...configuration('Party'),stages}).find(set=>set.group==='ab_124').id};
+  const heard=[], config={...configuration('Pop House'),stages,seed:4,session_id:studio_sets({...configuration('Pop House'),stages}).find(set=>set.group==='ab_124').id};
 
   const engine=create_houser(rate,config,m=>{
     if (m.restored) {
@@ -84,7 +84,7 @@ test('Auto goes on with the voices it has, and takes the others in as they arriv
 });
 
 test('a change that names a voice still on its way lands with another, and the page is told',()=>{
-  const rate=8000, reports=[], s={...configuration('Beach'),stages,seed:3}, sets=studio_sets(s);
+  const rate=8000, reports=[], s={...configuration('Tropical House'),stages,seed:3}, sets=studio_sets(s);
   const engine=create_houser(rate,{...s,session_id:sets.find(set=>set.group==='seas').id},m=>reports.push(m),make_bank(rate));
   engine.control({ready:['seas']});
   engine.control({change:{config:{...s,session_id:sets.find(set=>set.group==='wena').id},id:7,restart:true}});

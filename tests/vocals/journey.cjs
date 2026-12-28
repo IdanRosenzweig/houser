@@ -93,14 +93,14 @@ test('some hooks come back once as their last words, after a drop and never as a
 });
 
 test('switched off in the Vocals box, she sings as she did before',()=>{
-  for(const name of ['Party','Garage','Deep House']) assert.deepEqual(play(name,21,stage_names,{voice:{journey:false}}),play(name,21,without),name);
+  for(const name of ['Pop House','Garage','Deep House']) assert.deepEqual(play(name,21,stage_names,{voice:{journey:false}}),play(name,21,without),name);
 });
 
 // the voice alone, rendered. wide: side against mid, in dB.
 const rate=24000, bank=make_bank(rate);
 
 function render(on,from,to,more) {
-  const config=vocal_key({...configuration('Party'),seed:21,stages:stages(on),...more}), bar=rate*240/config.bpm, n=Math.round(bar*to);
+  const config=vocal_key({...configuration('Pop House'),seed:21,stages:stages(on),...more}), bar=rate*240/config.bpm, n=Math.round(bar*to);
   const engine=create_houser(rate,config,()=>{},bank), L=new Float32Array(n), R=new Float32Array(n);
   engine.control({mask:256});
   for(let at=0;at<n;at+=128) engine.render(L.subarray(at,Math.min(n,at+128)),R.subarray(at,Math.min(n,at+128)));

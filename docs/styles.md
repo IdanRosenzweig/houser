@@ -121,14 +121,14 @@ The mixers come from production guides to each genre, read in December 2026. Tho
 | Garage | Organ bass, voice, shuffled hats | Short stabs | Lead, pad | [Attack](https://www.attackmagazine.com/technique/beat-dissected/jersey-garage/) |
 | Acid House | The 303, drums | A cut-up voice | Chords, lead, pad | [Attack on Armando](https://www.attackmagazine.com/technique/beat-dissected/armando-acid-house/) |
 | Tech House | Kick, bass, hats | A sparse stab, percussion, vocal cuts | Lead, pad | [A 2024 survey of producers](https://arxiv.org/html/2409.06690v3), [Attack](https://www.attackmagazine.com/technique/beat-dissected/naughty-tech-house/) |
-| Relaxing Beach | Pads, keys | Soft drums, flute | | [Recording Arts](https://recordingarts.com/record/evolution-of-house-music/ibiza-house/) |
-| Beach | Mallet and flute lead | Light drums, chords | | [Splice](https://splice.com/blog/tips-to-for-producing-tropical-house) |
-| Hard Beach | Percussion, bass | Brass hits, vocal cuts | Lead, pad | [Tribal house](https://en.wikipedia.org/wiki/Tribal_house) |
-| Relaxing Party | Voice, electric piano | Pad, a soft sub | | [Soulful house](https://www.melodigging.com/genre/soulful-house) |
-| Party | Voice, piano, synth | Bass | Pad | [EDMProd](https://www.edmprod.com/how-to-make-pop-house/) |
-| Hard Party | Bass, saw lead, drums | Vocal cuts | Chords, pad | [EDMProd](https://www.edmprod.com/how-to-make-bass-house/) |
+| Tropical House | Mallet and flute lead | Light drums, chords | | [Splice](https://splice.com/blog/tips-to-for-producing-tropical-house) |
+| Pop House | Voice, piano, synth | Bass | Pad | [EDMProd](https://www.edmprod.com/how-to-make-pop-house/) |
+| Disco House | Octave bass, clipped guitar chords | Brass, open hats, tambourine, strings | | [MusicRadar](https://www.musicradar.com/how-to/how-to-produce-a-funky-french-house-track) |
+| Latin House | Piano montuno, congas, clave, cowbell | A plucked bass that runs ahead of the beat, flute | Pad | [DJ Mag on Louie Vega](https://djmag.com/features/louie-vega-masters-at-work-nuyorican-soul-interview) |
+| Melodic House | Rolling plucked chords, a held lead | Galloping sub bass, soft drums, wide pads | | [DJ Mag on Sasha and John Digweed](https://djmag.com/content/11-moments-defined-sasha-john-digweed) |
+| Bass House | A growling bass that talks, hard drums | Short stabs, vocal cuts | Lead, pad | [EDMProd](https://www.edmprod.com/how-to-make-bass-house/) |
 
-Some of this is thin or disputed. The two relaxed styles and Hard Beach rest on general descriptions. Native Instruments' acid and tech house guides do add a simple lead. That Garage has no pad or lead is read from what the tutorials leave out.
+Some of this is thin or disputed. Latin House and Melodic House rest on accounts of the music and its makers, and not on production guides. Native Instruments' acid and tech house guides do add a simple lead. That Garage has no pad or lead is read from what the tutorials leave out.
 
 ### Two records mapped bar by bar
 
@@ -152,7 +152,7 @@ They were also mapped by the level of each frequency band, and by how closely ea
 - A stretch of bare bass and drums between the drops.
 - In *Free Your Mind* the middle of the mix thins out for the second half of the drop.
 
-Houser had a style built directly on this map, Vocal House, for a short time in December 2026. It has been removed. What it taught stays in the [structures of the other styles](arrangement.md#how-each-style-is-built): Garage, Acid House, Tech House, Hard Beach and Hard Party loop two bars, and in Garage, Piano House and Party the hook is sung over the silence before the drop. No note, word or sound of either record is in Houser.
+Houser had a style built directly on this map, Vocal House, for a short time in December 2026. It has been removed. What it taught stays in the [structures of the other styles](arrangement.md#how-each-style-is-built): Garage, Acid House, Tech House, Disco House and Bass House loop two bars, and in Garage, Piano House, Pop House and Disco House the hook is sung over the silence before the drop. No note, word or sound of either record is in Houser.
 
 ## Try the comparisons in Houser
 

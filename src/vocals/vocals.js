@@ -181,7 +181,11 @@ function hook_book(profile,seed) {
     Garage:['say my name','move with me','can you feel it','keep me up'],
     Afro:['feel the heat','let love in','we rise as one','when the sun comes up'],
     Tech:['turn it up','bass down low','just one more','make it move'],
-    Acid:['lose track of time','let it go','lights down low','we own the night']
+    Acid:['lose track of time','let it go','lights down low','we own the night'],
+    Disco:['dance all night long','feel so good','turn the lights on','give it to me'],
+    Latin:['come and dance','feel the drop','turn the heat up','move it to me'],
+    Melodic:['reach for the stars','long way from home','hold on to me','lost in the night'],
+    Bass:['drop it low','feel the bass','here we go','take it down']
   };
 
   if (!profile) {

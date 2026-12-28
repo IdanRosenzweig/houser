@@ -25,13 +25,13 @@ test('the guide names every style and every choice on the panel, so it cannot fa
 });
 
 test('an answer is read however the model wraps it',()=>{
-  const plain='{"say":"a","tracks":[{"style":"Beach"}]}';
+  const plain='{"say":"a","tracks":[{"style":"Tropical House"}]}';
 
   for(const text of [
     plain,'```json\n'+plain+'\n```','Sure, here is the plan:\n'+plain+'\nEnjoy!',
     '<think>The listener wants {calm} music.</think>\n'+plain,'```\n'+plain+'\n```'
   ]) {
-    assert.deepEqual(ai_decision(text).tracks.map(track=>track.style),['Beach'],text);
+    assert.deepEqual(ai_decision(text).tracks.map(track=>track.style),['Tropical House'],text);
   }
 
   // a lone track is a list of one.
@@ -46,7 +46,7 @@ test('a track is checked: names are matched, numbers are kept in range and mista
   const problems=[];
 
   const track=ai_track({
-    style:'hard  party',
+    style:'bass  house',
     seconds:200,
     tempo:'160',
     energy:-5,
@@ -68,7 +68,7 @@ test('a track is checked: names are matched, numbers are kept in range and mista
     why:'  peak   time  '
   },problems);
 
-  assert.equal(track.style,'Hard Party');
+  assert.equal(track.style,'Bass House');
   assert.equal(track.seconds,180);
 
   assert.deepEqual(track.set,{
@@ -94,14 +94,16 @@ test('a track is checked: names are matched, numbers are kept in range and mista
   // what the model is shown of its own track is what was understood.
   assert.equal(track.asked.kit,undefined);
   assert.equal(track.asked.key,'B♭');
-  assert.equal(ai_track({style:'Beach'}).seconds,90);
-  assert.equal(ai_track({style:'Beach',seconds:44}).seconds,30);
+  assert.equal(ai_track({style:'Tropical House'}).seconds,90);
+  // a model that answers with a place gets the style that used to have its name.
+  assert.equal(ai_track({style:'beach'}).style,'Tropical House');
+  assert.equal(ai_track({style:'Tropical House',seconds:44}).seconds,30);
 
   for(const [name,tonic] of [['C',0],['c#',1],['Db',1],['E♭',3],['F sharp',6],['A flat minor',8],['B',11],['Cb',11]]) {
-    assert.equal(ai_track({style:'Beach',key:name}).set.tonic,tonic,name);
+    assert.equal(ai_track({style:'Tropical House',key:name}).set.tonic,tonic,name);
   }
 
-  assert.equal(ai_track({style:'Beach',vocals:'off',hook:'putit'}).hook,undefined);
+  assert.equal(ai_track({style:'Tropical House',vocals:'off',hook:'putit'}).hook,undefined);
   assert.equal(ai_track(null),null);
 });
 
@@ -134,8 +136,8 @@ test('a track becomes the config a person would make: the style, with what the m
   const sung=[];
 
   for(let i=0;i<12;i++) {
-    const config={...ai_config(ai_track({style:'Party'}),{seed:1000+i,sung}),stages:stages(stage_names)};
-    const fresh=ai_config({...ai_track({style:'Party'}),set:{}},{seed:1000+i,sung});
+    const config={...ai_config(ai_track({style:'Pop House'}),{seed:1000+i,sung}),stages:stages(stage_names)};
+    const fresh=ai_config({...ai_track({style:'Pop House'}),set:{}},{seed:1000+i,sung});
     assert.equal(config.seed,fresh.seed);
     sung.unshift(studio_set({...config,seed:config.seed}).id);
   }
@@ -273,11 +275,11 @@ function run(config,bars,messages,{replay=[]}={}) {
 
 test('the AI mode plays a set list: each track for its bars, mixed into the next on a bar line',()=>{
   const opening=entry(1,{style:'Deep House',seconds:30});
-  const queue=[entry(2,{style:'Hard Party',seconds:30,drops:'None'}),entry(3,{style:'Beach',seconds:60,vocals:'off'})];
+  const queue=[entry(2,{style:'Bass House',seconds:30,drops:'None'}),entry(3,{style:'Tropical House',seconds:60,vocals:'off'})];
   const played=run(opening.config,100,[[0,{ai:{queue,current:1,bars:opening.bars}}]]);
   assert.equal(opening.bars,16);
   assert.deepEqual(played.changes.map(entry=>entry.step/16),[16,32]);
-  assert.deepEqual(played.changes.map(entry=>entry.m.change.config.base),['Hard Party','Beach']);
+  assert.deepEqual(played.changes.map(entry=>entry.m.change.config.base),['Bass House','Tropical House']);
 
   for(const {m} of played.changes) {
     assert.deepEqual(Object.keys(m.change).sort(),['config','echo','id','mix','restart','track_bars']);
@@ -292,7 +294,7 @@ test('the AI mode plays a set list: each track for its bars, mixed into the next
   assert.deepEqual([...new Set(played.log.flatMap(entry=>Object.keys(entry.m)))].sort(),['ahead','ai','change','track_bars']);
   const at=bar=>played.readout[bar*4];
   assert.deepEqual([at(0).current,at(15).current,at(16).current,at(32).current],[1,1,2,3]);
-  assert.deepEqual(at(0).queue,['Hard Party','Beach']);
+  assert.deepEqual(at(0).queue,['Bass House','Tropical House']);
   assert.deepEqual(at(16).ids,[3]);
   assert.equal(at(0).beats_left,64);
   assert.equal(at(15).beats_left,4);
@@ -301,7 +303,7 @@ test('the AI mode plays a set list: each track for its bars, mixed into the next
   const arrival=played.beats.find(info=>info.step===16*16);
   assert.equal(arrival.stage.mixin,true);
   assert.equal(arrival.stage.from,'Deep House');
-  assert.equal(arrival.restored.base,'Hard Party');
+  assert.equal(arrival.restored.base,'Bass House');
   // replayed by hand at a panel with no mode at it, the commands give the same music.
   const manual=run(opening.config,100,null,{replay:played.log});
   assert.deepEqual(manual.hits,played.hits);
@@ -332,7 +334,7 @@ test('with nothing on the list the track runs on, and a late answer comes in fou
 
 test('a new list replaces the old one, can cut in at once, and never plays a track twice',()=>{
   const opening=entry(1,{style:'Deep House',seconds:120});
-  const first=[entry(2,{style:'Beach'}),entry(3,{style:'Party'})];
+  const first=[entry(2,{style:'Tropical House'}),entry(3,{style:'Pop House'})];
   const second=[entry(4,{style:'Tech House',seconds:30}),entry(5,{style:'Acid House',seconds:30})];
   // the listener changes the brief at bar 10, and the model answers "now".
   const cut=run(opening.config,60,[[0,{ai:{queue:first,current:1,bars:opening.bars}}],[10*16+3,{ai:{queue:second,now:true}}]]);
@@ -342,7 +344,7 @@ test('a new list replaces the old one, can cut in at once, and never plays a tra
   assert.deepEqual(kept.changes.map(entry=>[entry.step/16,entry.m.change.config.base]),[[opening.bars,'Tech House']]);
   // a list that was sent before the page heard track 2 begin still has it. it is skipped.
   const stale=run(entry(1,{style:'Deep House',seconds:30}).config,60,[[0,{ai:{queue:first.map(track=>({...track,bars:16})),current:1,bars:16}}],[16*16+2,{ai:{queue:[...first,...second].map(track=>({...track,bars:16}))}}]]);
-  assert.deepEqual(stale.changes.map(entry=>entry.m.change.config.base),['Beach','Party','Tech House']);
+  assert.deepEqual(stale.changes.map(entry=>entry.m.change.config.base),['Tropical House','Pop House','Tech House']);
   // mix next brings the next track in over four bars.
   const skipped=run(opening.config,40,[[0,{ai:{queue:first,current:1,bars:opening.bars}}],[8*16,{dj_skip:true}]]);
   assert.equal(skipped.changes[0].step/16,12);
@@ -354,7 +356,7 @@ test('a new list replaces the old one, can cut in at once, and never plays a tra
 
 test('Auto and the AI do not share the panel: the one that is sent last operates it',()=>{
   const opening=entry(1,{style:'Deep House',seconds:30});
-  const queue=[entry(2,{style:'Beach',seconds:30})];
+  const queue=[entry(2,{style:'Tropical House',seconds:30})];
   const plan=plan_set(opening.config,{},{interval:30,mode:'Party'});
   const played=run(opening.config,40,[[0,{ai:{queue,current:1,bars:16}}],[4*16,{dj:plan}]]);
   assert(played.readout.slice(5*4).every(dj=>dj.mode==='Party' && !dj.ai));
@@ -382,7 +384,7 @@ function scripted(answers) {
         reject(next);
 
       } else {
-        resolve(typeof next==='function'?next(user):next??answer([{style:'Deep House'},{style:'Beach'}]));
+        resolve(typeof next==='function'?next(user):next??answer([{style:'Deep House'},{style:'Tropical House'}]));
       }
     }));
 
@@ -410,8 +412,8 @@ function conduct(answers) {
 
 test('the conductor asks for the opening tracks, then for more as the list runs short',async()=>{
   const {conductor,model,log,sent,pass}=conduct([
-    answer([{style:'Hard Party',seconds:60,why:'start hard'},{style:'Tech House'}]),
-    answer([{style:'Garage'},{style:'Beach'}],{plan:'Cooling down now.'})
+    answer([{style:'Bass House',seconds:60,why:'start hard'},{style:'Tech House'}]),
+    answer([{style:'Garage'},{style:'Tropical House'}],{plan:'Cooling down now.'})
   ]);
 
   conductor.need();
@@ -421,7 +423,7 @@ test('the conductor asks for the opening tracks, then for more as the list runs 
   assert.equal(model.calls[0].system,ai_guide());
   assert.match(model.calls[0].user,/Listener's brief: none/);
   assert.match(model.calls[0].user,/Choose the tracks that open the set/);
-  assert.deepEqual(conductor.state.upcoming.map(track=>track.style),['Hard Party','Tech House']);
+  assert.deepEqual(conductor.state.upcoming.map(track=>track.style),['Bass House','Tech House']);
   assert.deepEqual(sent,[{now:false,ids:[1,2]}]);
   assert.deepEqual(log,[['ai','Here we go.']]);
   conductor.need();
@@ -429,7 +431,7 @@ test('the conductor asks for the opening tracks, then for more as the list runs 
   // the engine begins track 1. one is left, so the conductor asks for more.
   assert.equal(conductor.started(1),true);
   assert.equal(conductor.started(99),false);
-  assert.deepEqual(log.at(-1),['track','Hard Party · 132 BPM · 60 s. start hard']);
+  assert.deepEqual(log.at(-1),['track','Bass House · 128 BPM · 60 s. start hard']);
   pass(40000);
   conductor.hear({seconds:20});
   conductor.need();
@@ -437,22 +439,22 @@ test('the conductor asks for the opening tracks, then for more as the list runs 
   assert.equal(model.calls.length,2);
   const question=model.calls[1].user;
   assert.match(question,/Your notes from last time: Phase one\./);
-  assert.match(question,/Playing now: \{"style":"Hard Party","seconds":60,"why":"start hard"/);
+  assert.match(question,/Playing now: \{"style":"Bass House","seconds":60,"why":"start hard"/);
   assert.match(question,/about 20 seconds before its planned end/);
   assert.match(question,/Queued after it: \{"style":"Tech House".*They stay/);
   assert.match(question,/Choose the tracks that follow/);
-  assert.deepEqual(conductor.state.upcoming.map(track=>track.style),['Tech House','Garage','Beach']);
+  assert.deepEqual(conductor.state.upcoming.map(track=>track.style),['Tech House','Garage','Tropical House']);
   assert.equal(conductor.state.notes,'Cooling down now.');
   // the next track begins, and the one before it is history, with how long it ran.
   conductor.started(2);
-  assert.deepEqual(conductor.state.played.map(track=>[track.style,track.ran]),[['Hard Party',40]]);
+  assert.deepEqual(conductor.state.played.map(track=>[track.style,track.ran]),[['Bass House',40]]);
   assert.equal(conductor.state.playing.style,'Tech House');
 });
 
 test('the listener\'s brief reaches the model, replaces the list and can cut in at once',async()=>{
   const {conductor,model,sent,log}=conduct([
     answer([{style:'Deep House'},{style:'Garage'}]),
-    question=>answer([{style:'Relaxing Beach',drops:'None'},{style:'Beach',drops:'Rare'}],{now:true,say:'Cooling it down.'})
+    question=>answer([{style:'Melodic House',drops:'None'},{style:'Tropical House',drops:'Rare'}],{now:true,say:'Cooling it down.'})
   ]);
 
   conductor.need();
@@ -464,11 +466,11 @@ test('the listener\'s brief reaches the model, replaces the list and can cut in 
   assert.match(model.calls[1].user,/Listener's brief: "a calm beach hour, without many drops"/);
   assert.match(model.calls[1].user,/Queued after it: .*"Garage".*Your answer replaces them/);
   assert.match(model.calls[1].user,/The listener has just changed the brief/);
-  assert.deepEqual(conductor.state.upcoming.map(track=>[track.style,track.config.drop_every]),[['Relaxing Beach','None'],['Beach','Rare']]);
+  assert.deepEqual(conductor.state.upcoming.map(track=>[track.style,track.config.drop_every]),[['Melodic House','None'],['Tropical House','Rare']]);
   assert.deepEqual(sent.at(-1),{now:true,ids:[3,4]});
   assert.deepEqual(log.filter(([kind])=>kind!=='track'),[['ai','Here we go.'],['you','a calm beach hour, without many drops'],['ai','Cooling it down.']]);
   // a second brief while the first is still being answered: the first answer is dropped.
-  const twice=conduct([answer([{style:'Party'}]),answer([{style:'Acid House'},{style:'Tech House'}])]);
+  const twice=conduct([answer([{style:'Pop House'}]),answer([{style:'Acid House'},{style:'Tech House'}])]);
   twice.conductor.say('party');
   twice.conductor.say('acid');
   await twice.model.settle();
@@ -478,12 +480,12 @@ test('the listener\'s brief reaches the model, replaces the list and can cut in 
 });
 
 test('an answer that cannot be played is sent back once with what was wrong',async()=>{
-  const {conductor,model,log}=conduct(['I think some trance would be nice.',answer([{style:'Party'},{style:'Garage'}])]);
+  const {conductor,model,log}=conduct(['I think some trance would be nice.',answer([{style:'Pop House'},{style:'Garage'}])]);
   conductor.need();
   await model.settle();
   assert.equal(model.calls.length,2);
   assert.match(model.calls[1].user,/Your last reply could not be used: there is no JSON object in it\. It began "I think some trance/);
-  assert.deepEqual(conductor.state.upcoming.map(track=>track.style),['Party','Garage']);
+  assert.deepEqual(conductor.state.upcoming.map(track=>track.style),['Pop House','Garage']);
   assert.equal(conductor.state.error,'');
   // twice wrong is a failure the listener is told about.
   const bad=conduct(['{"tracks":[{"style":"Trance"}]}','{"tracks":[]}']);
@@ -517,19 +519,19 @@ test('a model that cannot be reached is asked again after a pause, three times a
   await model.settle();
   assert.equal(model.calls.length,4);
   // a brief that failed is still owed its answer, with tracks lined up or not.
-  const owed=conduct([answer([{style:'Party'},{style:'Garage'},{style:'Beach'}]),down(),answer([{style:'Tech House'},{style:'Acid House'}])]);
+  const owed=conduct([answer([{style:'Pop House'},{style:'Garage'},{style:'Tropical House'}]),down(),answer([{style:'Tech House'},{style:'Acid House'}])]);
   owed.conductor.need();
   await owed.model.settle();
   owed.conductor.started(1);
   owed.conductor.say('harder');
   await owed.model.settle();
-  assert.deepEqual(owed.conductor.state.upcoming.map(track=>track.style),['Garage','Beach'],'the list stays while the model is away');
+  assert.deepEqual(owed.conductor.state.upcoming.map(track=>track.style),['Garage','Tropical House'],'the list stays while the model is away');
   owed.conductor.retry();
   await owed.model.settle();
   assert.match(owed.model.calls[2].user,/Listener's brief: "harder"[\s\S]*The listener has just changed the brief/);
   assert.deepEqual(owed.conductor.state.upcoming.map(track=>track.style),['Tech House','Acid House']);
   // a track that began while its list was being replaced is still the one playing.
-  const raced=conduct([answer([{style:'Party'},{style:'Garage'}]),answer([{style:'Beach'},{style:'Deep House'}])]);
+  const raced=conduct([answer([{style:'Pop House'},{style:'Garage'}]),answer([{style:'Tropical House'},{style:'Deep House'}])]);
   raced.conductor.need();
   await raced.model.settle();
   raced.conductor.started(1);
@@ -537,18 +539,18 @@ test('a model that cannot be reached is asked again after a pause, three times a
   await raced.model.settle();
   assert.equal(raced.conductor.started(2),true);
   assert.equal(raced.conductor.state.playing.style,'Garage');
-  assert.deepEqual(raced.conductor.state.upcoming.map(track=>track.style),['Beach','Deep House']);
+  assert.deepEqual(raced.conductor.state.upcoming.map(track=>track.style),['Tropical House','Deep House']);
 });
 
 test('stopping keeps the list, and leaving ends the question that was out',async()=>{
-  const {conductor,model}=conduct([answer([{style:'Party'},{style:'Garage'},{style:'Beach'}]),answer([{style:'Deep House'}])]);
+  const {conductor,model}=conduct([answer([{style:'Pop House'},{style:'Garage'},{style:'Tropical House'}]),answer([{style:'Deep House'}])]);
   conductor.need();
   await model.settle();
   conductor.started(1);
   conductor.paused();
   assert.equal(conductor.state.playing,null);
-  assert.deepEqual(conductor.state.played.map(track=>track.style),['Party']);
-  assert.deepEqual(conductor.state.upcoming.map(track=>track.style),['Garage','Beach']);
+  assert.deepEqual(conductor.state.played.map(track=>track.style),['Pop House']);
+  assert.deepEqual(conductor.state.upcoming.map(track=>track.style),['Garage','Tropical House']);
   conductor.started(2);
   conductor.need();
   assert.equal(conductor.state.busy,true);
@@ -565,13 +567,13 @@ test('a question tells the model where the set stands',()=>{
   assert.match(opening,/a track you did not choose \(Deep House, 122 BPM\)/);
   assert.match(ai_question({reason:'start'}),/Nothing is playing\. Your first track opens the set/);
   const played=Array.from({length:15},(_,i)=>track(Object.keys(presets)[i%12]));
-  const later=ai_question({brief:'hard party, then the beach',notes:'Party phase, two more.',played,playing:track('Hard Party'),left:-3,reason:'more'});
+  const later=ai_question({brief:'hard party, then the beach',notes:'Party phase, two more.',played,playing:track('Bass House'),left:-3,reason:'more'});
   assert.match(later,/Played so far, oldest first \(15 tracks, about 24 min\)/);
   assert.equal(later.split('\n').filter(line=>/^\d+\. \{/.test(line)).length,12);
   assert.match(later,/^4\. /m);
   assert.match(later,/^15\. /m);
   assert.match(later,/It has passed its planned end and runs on until your next track/);
   // a hook Houser picked is named, so the model knows what was sung.
-  const heard=ai_question({played:[{...track('Party'),heard:{style:'Party',seconds:90,hook_sung:'Take Me Higher'}}]});
+  const heard=ai_question({played:[{...track('Pop House'),heard:{style:'Pop House',seconds:90,hook_sung:'Take Me Higher'}}]});
   assert.match(heard,/"hook_sung":"Take Me Higher"/);
 });

@@ -21,7 +21,18 @@ function taste_check(raw) {
 }
 
 function taste_votes(raw) {
-  return (Array.isArray(raw)?raw:[]).filter(vote=>vote && typeof vote.key==='string' && typeof vote.up==='boolean' && Object.hasOwn(presets,vote.base) && vote.traits && typeof vote.traits==='object').map(vote=>{ const {at,...rest}=vote;return Number.isFinite(at) && Math.abs(at)<8e15?vote:rest; }).slice(0,200);
+  // a vote given when its style had another name counts for the style as it is called now.
+  const now=vote=>{
+    const base=style_name(vote?.base);
+
+    if (base===vote?.base || typeof vote.key!=='string') {
+      return vote;
+    }
+
+    return {...vote,base,key:vote.key.replace(JSON.stringify(vote.base),JSON.stringify(base))};
+  };
+
+  return (Array.isArray(raw)?raw:[]).map(now).filter(vote=>vote && typeof vote.key==='string' && typeof vote.up==='boolean' && Object.hasOwn(presets,vote.base) && vote.traits && typeof vote.traits==='object').map(vote=>{ const {at,...rest}=vote;return Number.isFinite(at) && Math.abs(at)<8e15?vote:rest; }).slice(0,200);
 }
 
 // the parts of the playing groove that the writer wrote. a row drawn by hand and a line from Remix are your own work and say nothing about the writer.

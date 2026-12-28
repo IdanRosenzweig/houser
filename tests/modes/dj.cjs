@@ -2,7 +2,7 @@
 
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {track_lengths,configuration,presets,choices,dj_modes,plan_set,set_bars,dj_names,dj_preset,next_track,studio_set,make_score,with_modes,composition_bars,make_bank,create_houser,create_engine}=require('#core');
+const {renamed_styles,style_name,renamed_moods,mood_name,track_lengths,configuration,presets,choices,dj_modes,plan_set,set_bars,dj_names,dj_preset,next_track,studio_set,make_score,with_modes,composition_bars,make_bank,create_houser,create_engine}=require('#core');
 
 const config=(name='Deep House')=>({...configuration(name),seed:71});
 
@@ -127,7 +127,7 @@ test('Auto DJ restores the recorded singer after vocal edits on a named style',(
 test('each incoming style uses its own faders even if the outgoing track had manual levels',()=>{
   const s={...config(),mode:'Custom',vocal:'Off',manual_seed:true};
   for(const id in s.mix) s.mix[id]=0;
-  const plan=plan_set(s,{},{interval:60,next:'Hard Party'});
+  const plan=plan_set(s,{},{interval:60,next:'Bass House'});
   const live=deck(s,plan);
 
   for(const name of plan.queue) {
@@ -144,14 +144,14 @@ test('each incoming style uses its own faders even if the outgoing track had man
 
 test('Mix next on the same beat as an Auto DJ restore survives a tempo and key reset',()=>{
   const custom={...config(),mode:'Custom',bpm:109,tonic:2};
-  const live=deck(custom), plan=plan_set(custom,{},{interval:90,next:'Hard Party'});
+  const live=deck(custom), plan=plan_set(custom,{},{interval:90,next:'Bass House'});
   live.bar();
   live.control({dj:plan,change:{config:dj_preset(custom),id:1,restart:false}});
   live.control({dj_skip:true});
   for(let i=0;i<4;i++) assert(live.bar().info.dj.mixing);
   const next=live.bar();
-  assert.equal(next.sound.mode,'Hard Party');
-  assert.deepEqual(next.sound.mix,presets['Hard Party'].mix);
+  assert.equal(next.sound.mode,'Bass House');
+  assert.deepEqual(next.sound.mix,presets['Bass House'].mix);
 });
 
 test('the advertised styles arrive on time with fresh seeds and distinct recorded hooks',()=>{
@@ -204,21 +204,39 @@ test('the advertised styles arrive on time with fresh seeds and distinct recorde
   assert.deepEqual(run(),run());
 });
 
+test('a style is a kind of music and a mood is a place or an event, and no name is both',()=>{
+  const styles=Object.keys(presets), moods=Object.keys(dj_modes);
+  assert(styles.every(name=>name==='Garage' || name.endsWith(' House')),styles.join());
+  assert(!moods.some(name=>styles.includes(name) || /house|garage/i.test(name)),moods.join());
+
+  // what was saved under an earlier name still opens.
+  for(const [names,now,known] of [[renamed_styles,style_name,styles],[renamed_moods,mood_name,moods]]) {
+    for(const [old,name] of Object.entries(names)) {
+      assert(!known.includes(old) && known.includes(name),old);
+      assert.equal(now(old),name);
+    }
+
+    for(const name of known) assert.equal(now(name),name);
+    assert.equal(now('toString'),'toString');
+    assert.equal(now(undefined),undefined);
+  }
+});
+
 test('each DJ mode plays complete tours within its own tempo and energy range',()=>{
   const ranges={
-    Journey:[112,132],
+    'All-Nighter':[112,132],
     Party:[128,134],
     Beach:[112,118],
-    Sunset:[119,125],
-    Underground:[124,130],
+    Rooftop:[119,125],
+    Club:[124,130],
     'After Hours':[118,123],
-    Tribal:[120,126],
-    Jackin:[123,128],
-    Vocal:[124,129]
+    Carnival:[120,126],
+    'Block Party':[123,128],
+    Festival:[124,129]
   };
 
   assert.deepEqual(Object.keys(ranges).sort(),Object.keys(dj_modes).sort());
-  assert.deepEqual([...dj_names('Journey')].sort(),Object.keys(presets).sort());
+  assert.deepEqual([...dj_names('All-Nighter')].sort(),Object.keys(presets).sort());
 
   for(const [mode,[low,high]] of Object.entries(ranges)) {
     for(const seed of [0,21,71]) {
@@ -319,7 +337,7 @@ test('changing DJ mode live replaces the queue and mixes into the advertised sou
   live.bar();
   let id=0;
 
-  for(const mode of ['Party','Beach','Sunset','Underground','After Hours','Tribal','Jackin']) {
+  for(const mode of ['Party','Beach','Rooftop','Club','After Hours','Carnival','Block Party']) {
     const names=dj_names(mode);
     s=dj_preset(s,s.base,mode);
     plan=plan_set(s,plan,{mode});
@@ -373,8 +391,8 @@ test('a queued style edit or shuffle leaves the playing groove intact and Hold f
   const live=deck(s,plan), fixed=deck(s);
   const shuffled=plan_set(s,plan,{shuffle:true});
   assert.notEqual(shuffled.queue[0],plan.queue[0]);
-  const edited=plan_set(s,shuffled,{next:'Hard Party'});
-  assert.equal(edited.queue[0],'Hard Party');
+  const edited=plan_set(s,shuffled,{next:'Bass House'});
+  assert.equal(edited.queue[0],'Bass House');
 
   for(let i=0;i<6;i++) {
     if (i===2) {
@@ -397,7 +415,7 @@ test('a queued style edit or shuffle leaves the playing groove intact and Hold f
     const {info,sound}=live.bar();
     assert.equal(sound.base,s.base);
     assert.equal(info.dj.beats_left,paused);
-    assert.equal(info.dj.queue[0],'Hard Party');
+    assert.equal(info.dj.queue[0],'Bass House');
   }
 
   live.control({hold:false});
@@ -405,7 +423,7 @@ test('a queued style edit or shuffle leaves the playing groove intact and Hold f
 });
 
 test('Mix next glides into the selected tempo over four bars and Composition replays the transition',()=>{
-  for(const target of ['Hard Party','Relaxing Beach']) {
+  for(const target of ['Bass House','Tropical House']) {
     const s=config(), to=presets[target], plan=plan_set(s,{},{interval:120,next:target});
     const live=deck(s,plan);
     const phrase=Array.from({length:4},live.bar);
@@ -434,7 +452,7 @@ test('Mix next glides into the selected tempo over four bars and Composition rep
 });
 
 test('disabling Auto DJ during a mix cancels the handoff and restores the current tempo',()=>{
-  const s=config(),live=deck(s,plan_set(s,{},{interval:60,next:'Hard Party'}));
+  const s=config(),live=deck(s,plan_set(s,{},{interval:60,next:'Bass House'}));
   live.bar();
   live.control({dj_skip:true});
   assert(live.bar().info.dj.mixing);
@@ -449,13 +467,13 @@ test('disabling Auto DJ during a mix cancels the handoff and restores the curren
 });
 
 test('the audio engine plays the reported tempo glide to within one sample',()=>{
-  const s=config('Relaxing Beach'),rate=16000,beats=[];
+  const s=config('Melodic House'),rate=16000,beats=[];
   const engine=create_houser(rate,s,info=>beats.push(info),make_bank(rate));
-  engine.control({dj:plan_set(s,{},{interval:90,next:'Hard Party'}),dj_skip:true});
+  engine.control({dj:plan_set(s,{},{interval:90,next:'Bass House'}),dj_skip:true});
   const l=new Float32Array(rate*10),r=l.slice();
   engine.render(l,r);
   assert(beats.length>18);
-  assert.equal(beats[16].score_state.config.base,'Hard Party');
+  assert.equal(beats[16].score_state.config.base,'Bass House');
   let seconds=0;
 
   for(const b of beats) {

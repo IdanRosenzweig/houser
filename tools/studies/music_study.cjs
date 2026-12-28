@@ -5,7 +5,7 @@ const {make_score,dj_names,dj_preset,dj_modes,recording_map}=require('#core');
 const clips=recording_map();
 const onset=(s,e)=>e.at+e.lag*s.bpm/15;
 
-function capture(name,seed,bars=40,mode='Journey') {
+function capture(name,seed,bars=40,mode='All-Nighter') {
   const s=dj_preset({seed},name,mode), events=[], beats=[];
   let at=0;
 
@@ -178,7 +178,7 @@ function soft_kick({events}) {
   return events.map(e=>e.bus===4 && e.note===31 && kicks.has(e.at) && !e.lag && !e.slide && (e.name==='Velvet' || e.name==='Sub')?{...e,lag:.004}:e);
 }
 
-function audit(seeds=96,mode='Journey') {
+function audit(seeds=96,mode='All-Nighter') {
   const totals={openings:0,break_copies:0,return_copies:0,empty_leads:0,forms:{},vocals:{}};
   const details=[];
 
@@ -253,7 +253,7 @@ function audit(seeds=96,mode='Journey') {
 }
 
 if (require.main===module) {
-  const modes=process.argv.includes('--all')?Object.keys(dj_modes):['Journey'];
+  const modes=process.argv.includes('--all')?Object.keys(dj_modes):['All-Nighter'];
   console.log(JSON.stringify(modes.map(mode=>audit(96,mode)),null,2));
 }
 

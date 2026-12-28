@@ -49,7 +49,7 @@ test('no style picks a drop that stops the music, and the player still can',()=>
 test('the band holds its level, falls silent for one beat, and the drop lands',()=>{
   const rate=16000, bank=make_bank(rate);
 
-  for(const name of ['Deep House','Beach','Piano House','Garage','Acid House','Hard Party','Relaxing Party']) {
+  for(const name of ['Deep House','Tropical House','Piano House','Garage','Acid House','Bass House','Disco House']) {
     const last=on=>{
       const config=full(name,71,on), drop=play(config,72).bars.findIndex(b=>b.section==='Drop'), beat=rate*60/config.bpm;
       const engine=create_houser(rate,config,()=>{},bank), L=new Float32Array(Math.round(beat*(drop*4+4))), R=new Float32Array(L.length);
@@ -68,7 +68,7 @@ test('the band holds its level, falls silent for one beat, and the drop lands',(
 });
 
 test('a track that is mixed in brings its parts up over eight bars',()=>{
-  for(const mode of ['Journey','Party','Beach','Underground']) {
+  for(const mode of ['All-Nighter','Party','Beach','Club']) {
     for(const seed of [25,71]) {
       const cue={dj:{interval:60,mode}}, label=mode+' '+seed;
       // side by side in the shared forms. tests/music/record.cjs has the styles' own.
@@ -102,14 +102,14 @@ test('a track that is mixed in brings its parts up over eight bars',()=>{
 });
 
 test('a cut, or the first track of a set, starts at full level',()=>{
-  const {bars}=play(full('Party',21),24);
+  const {bars}=play(full('Pop House',21),24);
   assert(bars.every(b=>b.stage.entry===undefined));
-  const {beats}=play(set('Party',21),20,{dj:{interval:60,mode:'Party'}});
+  const {beats}=play(set('Pop House',21),20,{dj:{interval:60,mode:'Party'}});
   assert(beats.every(b=>b.stage.entry===undefined));
 });
 
 test('the note display draws the entrance that plays',()=>{
-  const {events,beats}=play(set('Journey',25),48,{dj:{interval:60,mode:'Journey'}});
+  const {events,beats}=play(set('All-Nighter',25),48,{dj:{interval:60,mode:'All-Nighter'}});
   const at=beats.findIndex(b=>b.stage?.entry===0)/4;
   assert(at>0 && at%8===0);
   const drawn=composition_bars(configuration(),beats[at*4+4]).map(b=>b.events.filter(e=>e.bus<8).map(e=>[e.step,e.name,e.note,e.level]));

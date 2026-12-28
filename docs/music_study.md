@@ -4,7 +4,7 @@
 
 **Start by changing who carries the hook.** In every one of the 3,168 openings tested, the first four bars of the breakdown reused the exact lead pitches, rhythmic positions and note lengths from the first four bars of the hook. The drums leave and the mix changes, but the lead keeps telling the same story. The biggest opportunity I hear is to let the listener miss the riff, then recognize it when it returns.
 
-These are offline experiments against revision `36c8cd4`. The live player still uses the original score. No outside record was sampled for the comparisons. The singing comes from [Houser’s existing Mandy Jones recordings](recordings.md).
+These are offline experiments against revision `36c8cd4`. Two of the styles they measured, Relaxing Beach and Relaxing Party, were removed later. The names in the tables are those of the time: Journey, Sunset and Underground are now All-Nighter, Rooftop and Club. The live player still uses the original score. No outside record was sampled for the comparisons. The singing comes from [Houser’s existing Mandy Jones recordings](recordings.md).
 
 ## Hear the changes
 

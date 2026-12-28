@@ -7,9 +7,9 @@ const keys = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const choices = {
   scale: ['Minor','Major','Dorian','Mixolydian','Phrygian'],
   kit: ['Classic','Soft','Hard','Jack'],
-  low: ['Velvet','Organ','Rubber','Acid','Sub','Pick'],
-  bass_pattern: ['Bounce','Flowing','Driving','Shuffle','Roll','Tresillo','Sequence','Locked'],
-  keysound: ['Tines','Piano','Organ','Stab','Strings','Brass'],
+  low: ['Velvet','Organ','Rubber','Acid','Sub','Pick','Growl'],
+  bass_pattern: ['Bounce','Flowing','Driving','Shuffle','Roll','Tresillo','Sequence','Locked','Octave','Tumbao','Gallop','Talk'],
+  keysound: ['Tines','Piano','Organ','Stab','Strings','Brass','Guitar','Pluck'],
   harmony: ['Soul','Vamp','Parallel','Pedal','Journey'],
   instrument: ['Glass','Wood','Flute','Brass','Organ','Saw','Pluck','Tines','Piano','Coastal','Club','Mixed'],
   melody: ['Syncopated','Lyrical','Chants','Echoes'],
@@ -75,7 +75,7 @@ function preset(profile,bpm,tonic,scale,kit,low,bass_pattern,keysound,harmony,in
     session_id:'',
     hook:'',
     delivery,
-    timbre:profile==='Coast'||profile==='Piano'?'Air':profile==='Tech'||profile==='Acid'?'Low':'Clear',
+    timbre:['Coast','Piano','Melodic'].includes(profile)?'Air':['Tech','Acid','Bass'].includes(profile)?'Low':'Clear',
     take_pitch:0,
     seed:null,
     mix:Object.fromEntries(channels.map((k,i)=>[k,mix[i]]))
@@ -95,18 +95,18 @@ const presets = {
   'Acid House':preset('Acid',126,9,'Minor','Jack','Acid','Sequence','Organ','Vamp','Brass','Echoes','Dub','Chops',[75,7,16,38,20,60,30],[92,86,80,32,74,0,0,0,80]),
   // kick, bass and tops, with a stab now and then.
   'Tech House':preset('Tech',129,6,'Phrygian','Hard','Sub','Roll','Stab','Vamp','Pluck','Chants','Drops','Chops',[86,16,14,24,74,54,42],[96,67,76,60,80,31,0,0,78]),
-  // pads and keys carry it. the drums only keep time.
-  'Relaxing Beach':preset('Coast',112,0,'Major','Soft','Velvet','Flowing','Tines','Journey','Flute','Lyrical','Drift','Sparse',[22,19,70,46,14,32,86],[66,17,23,28,31,70,46,82,29]),
   // a tune on mallets and flute in front of light drums.
-  'Beach':preset('Coast',120,9,'Major','Classic','Pick','Bounce','Tines','Journey','Coastal','Syncopated','Auto','Hook',[45,10,52,32,44,62,80],[78,36,36,38,38,44,90,31,50]),
-  // a wall of percussion. brass hits for punctuation, no lead and no pad.
-  'Hard Beach':preset('Afro',125,2,'Dorian','Hard','Rubber','Driving','Brass','Pedal','Wood','Syncopated','Drops','Chops',[84,14,22,20,36,60,62],[94,90,55,100,54,38,0,0,44]),
-  // electric piano, a soft sub and a singer up front.
-  'Relaxing Party':preset('Deep',118,7,'Dorian','Soft','Sub','Flowing','Tines','Soul','Organ','Lyrical','Drift','Hook',[42,20,46,22,26,44,64],[78,29,39,22,43,80,17,54,57]),
+  'Tropical House':preset('Coast',120,9,'Major','Classic','Pick','Bounce','Tines','Journey','Coastal','Syncopated','Auto','Hook',[45,10,52,32,44,62,80],[78,36,36,38,38,44,90,31,50]),
   // the vocal leads, the piano and a synth answer. no pad.
-  'Party':preset('Piano',126,5,'Minor','Classic','Organ','Bounce','Piano','Soul','Club','Syncopated','Auto','Hook',[80,14,32,18,62,74,70],[92,75,50,31,48,40,79,0,68]),
-  // the bass is the riff and a saw lead cuts through. no chords, no pad.
-  'Hard Party':preset('Tech',132,3,'Minor','Hard','Rubber','Driving','Stab','Parallel','Saw','Chants','Drops','Chops',[96,6,13,16,56,84,46],[98,96,80,27,96,0,83,0,70])
+  'Pop House':preset('Piano',126,5,'Minor','Classic','Organ','Bounce','Piano','Soul','Club','Syncopated','Auto','Hook',[80,14,32,18,62,74,70],[92,75,50,31,48,40,79,0,68]),
+  // a sampled disco loop: octave bass, wah guitar and horns behind a filter that opens.
+  'Disco House':preset('Disco',124,4,'Minor','Classic','Rubber','Octave','Guitar','Journey','Brass','Syncopated','Auto','Hook',[74,12,22,12,78,66,84],[90,49,60,34,40,70,26,22,54]),
+  // a piano montuno over congas and a bass that reaches the next chord first.
+  'Latin House':preset('Latin',126,7,'Dorian','Jack','Pick','Tumbao','Piano','Soul','Flute','Syncopated','Auto','Hook',[76,12,30,22,40,66,72],[88,40,38,88,46,54,22,0,52]),
+  // an arpeggio over long pads and a rolling bass, with one long tune on top.
+  'Melodic House':preset('Melodic',122,9,'Minor','Soft','Sub','Gallop','Pluck','Pedal','Saw','Lyrical','Auto','Hook',[60,5,56,46,58,54,88],[90,21,30,24,51,50,17,50,44]),
+  // the growling bass is the riff. everything else makes room for it.
+  'Bass House':preset('Bass',128,5,'Phrygian','Hard','Growl','Talk','Stab','Vamp','Pluck','Chants','Drops','Chops',[90,10,16,20,64,66,50],[98,76,55,29,75,22,0,0,62])
 };
 
 // one switch per stage of the music upgrade in fable_plan.md.
@@ -125,9 +125,18 @@ const presets = {
 //           second half
 //   loop    2: chords, bass and stabs come round every two bars
 //   keep    what goes on in a breakdown: the hats, or the style's own routine
+//   filter  sections whose loop starts behind a closed filter and opens up
 //   alone   the hook is sung over the silence and starts again with the band
 //   say     the singer's scripts (vocals.js), [short hook, long hook]. A
 //           section that is not named keeps the shared ones
+// a style is a kind of house music. where a set is played is a mood, in dj.js.
+// two styles used to carry the name of a place. what a person saved under it still opens.
+const renamed_styles={Beach:'Tropical House',Party:'Pop House'};
+
+function style_name(name) {
+  return Object.hasOwn(renamed_styles,name)?renamed_styles[name]:name;
+}
+
 const plans={
   'Deep House':{
     grow:['over','strings'],
@@ -225,20 +234,7 @@ const plans={
     out:{Dub:['s'],Response:['s','']},
     say:{Hook:['...H..HR','...H..R.'],Drop:['...R..HR','...H....'],Drop2:['H...c..R','....H...'],Lift:['..RH...H','...H....']}
   },
-  'Relaxing Beach':{
-    grow:['over'],
-    keep:'routine',
-    turn:'',
-    forms:[
-      {open:['kcbhpl','kcbl','kcl','kc'],order:['Groove','Hook','Response','Break','Drop','Lift','Dub','Response','Break','Break','Drop','Lift']},
-      {open:['kcbhps','kcbs','kc','kc'],order:['Groove','Dub','Hook','Response','Break','Drop','Lift','Hook','Dub','Break','Drop','Lift']},
-      {open:['kcbhpl','kcbhl','kcl','c'],order:['Groove','Response','Hook','Break','Drop','Lift','Response','Dub','Break','Break','Drop','Lift']}
-    ],
-    again:['Groove','Response','Hook','Break','Break','Drop','Lift','Dub'],
-    out:{Response:['kc','c'],Dub:['s']},
-    say:{}
-  },
-  'Beach':{
+  'Tropical House':{
     grow:['rise','over'],
     keep:'routine',
     turn:'K',
@@ -251,32 +247,7 @@ const plans={
     out:{Response:['l'],Dub:['b']},
     say:{Break:['H.V.R.V.','V...H...'],Drop:['H.....R.','H...R...'],Drop2:['H.R.H.R.','H...H...'],Lift:['H.R.H...','H...R...']}
   },
-  'Hard Beach':{
-    grow:['drums','rise'],
-    loop:2,
-    turn:'hps',
-    forms:[
-      {open:['bsc','bs','b',''],order:['Groove','Break','Drop','Dub','Response','Break','Drop','Drop','Lift','Dub']},
-      {open:['kbs','bs','s','s'],order:['Groove','Dub','Break','Drop','Drop','Response','Break','Drop','Lift','Dub']},
-      {open:['kcbs','cbs','bs','s'],order:['Groove','Response','Break','Drop','Drop','Dub','Response','Break','Drop','Lift']}
-    ],
-    again:['Groove','Dub','Break','Drop','Drop','Response','Dub','Lift'],
-    out:{Dub:['bs','s'],Response:['s']},
-    say:{Hook:['H.H.R...','H...R...'],Drop:['H.R.H.R.','H...R...'],Drop2:['....H.c.','....H...'],Dub:['...R..R.','...R....']}
-  },
-  'Relaxing Party':{
-    grow:['over','strings'],
-    turn:'',
-    forms:[
-      {open:['kchbp','kchp','kc','k'],order:['Groove','Response','Hook','Break','Drop','Response','Hook','Break','Break','Drop','Lift','Dub']},
-      {open:['chsdl','csl','c',''],order:['Groove','Hook','Response','Break','Break','Drop','Hook','Dub','Break','Drop','Lift']},
-      {open:['kchpdl','kcpl','kc',''],order:['Groove','Hook','Dub','Break','Drop','Response','Hook','Break','Break','Drop','Lift']}
-    ],
-    again:['Groove','Response','Hook','Break','Drop','Lift','Dub'],
-    out:{Response:['kcl','l'],Dub:['cbl','cl'],Hook:['l']},
-    say:{Response:['V.V.V.R.','V...V...'],Hook:['H.R.H.R.','H...R...'],Break:['V.V.R...','V...V...'],Drop:['H.R.H.R.','H...H...'],Lift:['H.H.R...','H...R...']}
-  },
-  'Party':{
+  'Pop House':{
     grow:['over','rise'],
     alone:true,
     turn:'KC',
@@ -296,32 +267,64 @@ const plans={
       Lift:['H.H.H.R.','H...H...']
     }
   },
-  'Hard Party':{
-    grow:['rise','bass'],
+  'Disco House':{
+    grow:['strings','over'],
     loop:2,
-    turn:'KC',
+    alone:true,
+    filter:['Dub','Response'],
+    turn:'KB',
     forms:[
-      {open:['bl','l','l',''],order:['Groove','Break','Drop','Drop','Response','Break','Drop','Lift','Dub','Break','Drop','Lift']},
-      {open:['kbl','kl','l',''],order:['Groove','Hook','Break','Drop','Drop','Dub','Break','Drop','Drop','Lift']},
-      {open:['sl','l','l',''],order:['Groove','Response','Break','Drop','Drop','Dub','Break','Drop','Lift','Response']}
+      {open:['kcbpl','kbpl','kl','l'],order:['Groove','Dub','Hook','Break','Drop','Drop','Response','Dub','Break','Drop','Lift','Hook']},
+      {open:['sdl','dl','dl','l'],order:['Groove','Dub','Break','Drop','Drop','Hook','Dub','Break','Break','Drop','Lift']},
+      {open:['kcsdl','sdl','dl','l'],order:['Groove','Response','Hook','Break','Break','Drop','Drop','Dub','Response','Break','Drop','Lift']}
     ],
-    again:['Groove','Response','Break','Drop','Drop','Dub','Lift'],
-    out:{Response:['l'],Dub:['l']},
-    say:{Hook:['H..R.c.H','H...R...'],Drop:['H......R','H......t'],Drop2:['H.R.c...','H...R...'],Lift:['H...R..H','H...R...']}
+    again:['Groove','Dub','Break','Drop','Drop','Lift','Hook'],
+    out:{Dub:['kcl','kl','l','l'],Response:['l']},
+    say:{Hook:['H.HaR.R.','H...R...'],Dub:['..R.H..a','....H..a'],Drop:['HaH.R.R.','H..aH...'],Drop2:['R...H.R.','....H...']}
+  },
+  'Latin House':{
+    grow:['drums','over'],
+    keep:'routine',
+    turn:'KB',
+    forms:[
+      {open:['kcbhpl','kcbhl','kbl','l'],order:['Groove','Hook','Break','Drop','Drop','Response','Dub','Break','Break','Drop','Lift','Hook']},
+      {open:['kcbsl','bsl','sl','l'],order:['Groove','Dub','Hook','Break','Drop','Drop','Response','Dub','Break','Drop','Lift']},
+      {open:['bsl','sl','l',''],order:['Groove','Response','Dub','Break','Break','Drop','Drop','Hook','Dub','Break','Drop','Lift']}
+    ],
+    again:['Groove','Dub','Break','Drop','Drop','Response','Hook'],
+    out:{Dub:['bsl','sl'],Response:['l','']},
+    say:{Hook:['H.R.H.R.','H...R...'],Response:['R.V.R...','V...R...'],Break:['H.R.V.R.','V...H...'],Drop:['H...H.R.','H...R...'],Drop2:['..R.H.R.','....H...']}
+  },
+  'Melodic House':{
+    grow:['rise','strings'],
+    turn:'K',
+    forms:[
+      {open:['cbdl','cbl','cl','l'],order:['Groove','Response','Hook','Break','Break','Drop','Drop','Response','Dub','Break','Break','Drop','Lift']},
+      {open:['kcbhpl','kcbpl','kcl','cl'],order:['Groove','Hook','Break','Break','Drop','Drop','Dub','Hook','Break','Break','Drop','Lift']},
+      {open:['csdl','csl','cl','l'],order:['Groove','Dub','Hook','Break','Break','Drop','Drop','Response','Dub','Break','Drop','Lift']}
+    ],
+    again:['Groove','Hook','Break','Break','Drop','Drop','Dub','Break','Drop','Lift'],
+    out:{Response:['cl','l'],Dub:['bl','cl'],Hook:['p']},
+    say:{Hook:['H...V...','H...R...'],Response:['V...R...','V.......'],Break4:['V...V...','V.......'],Break:['H...V...','V...H...'],Drop:['H.......','H...R...'],Drop2:['....H...','....H...'],Lift:['H...H...','H...H...']}
+  },
+  'Bass House':{
+    grow:['bass','rise'],
+    loop:2,
+    turn:'KH',
+    forms:[
+      {open:['bsp','bs','b','b'],order:['Groove','Break','Drop','Drop','Dub','Response','Break','Drop','Drop','Lift']},
+      {open:['chsp','csp','s','s'],order:['Groove','Hook','Break','Drop','Drop','Response','Break','Drop','Drop','Dub']},
+      {open:['kchp','khp','p',''],order:['Groove','Dub','Break','Drop','Drop','Hook','Response','Break','Drop','Lift']}
+    ],
+    again:['Groove','Response','Break','Drop','Drop','Hook','Break','Drop'],
+    out:{Dub:['bs','b'],Response:['hs','s']},
+    say:{Hook:['..H...R.','...H....'],Drop:['H.....R.','H......t'],Drop2:['..R...HR','....H...'],Dub:['H.R.H.R.','H...R...'],Response:['.R.R..H.','...R....']}
   }
 };
 
 // the "master" stage: each style's loudness target in LUFS, and the gain in dB into the output chain that reaches it. tools/measure/loudness.cjs measures the gains and writes this table; edit only the targets by hand.
 // the "clear" stage: in styles built on chords and a lead those pile up between 200 and 500 Hz, which sounds boxy, and leave the bass thin. [what the chords, lead and pad give up around 310 Hz, what the bass gains around 105 Hz], in dB.
-const clearing={
-  'Deep House':[-3.5,1.5],
-  'Piano House':[-4,2.5],
-  'Afro House':[-3,1.5],
-  'Relaxing Beach':[-4.5,3],
-  'Beach':[-4,3],
-  'Relaxing Party':[-4,2.5],
-  'Party':[-4,3]
-};
+const clearing={'Deep House':[-3.5,1.5],'Piano House':[-4,2.5],'Afro House':[-3,1.5],'Tropical House':[-4,3],'Pop House':[-4,3],'Disco House':[-3,2],'Latin House':[-3,2]};
 
 const loudness={
   'Deep House':[-11,6.5],
@@ -330,12 +333,12 @@ const loudness={
   'Garage':[-11,5.4],
   'Acid House':[-11,5.5],
   'Tech House':[-11,5],
-  'Relaxing Beach':[-12,6.3],
-  'Beach':[-12,4.9],
-  'Hard Beach':[-11,6.7],
-  'Relaxing Party':[-12,6.8],
-  'Party':[-11,6],
-  'Hard Party':[-11,4]
+  'Tropical House':[-12,4.9],
+  'Pop House':[-11,6],
+  'Disco House':[-11,7.9],
+  'Latin House':[-11,7.5],
+  'Melodic House':[-11,9.4],
+  'Bass House':[-11,5.2]
 };
 
 // the parts of the music upgrade in fable_plan.md.
@@ -398,7 +401,11 @@ function drum_pattern(profile) {
     Garage: ['3000200020102000',clap,'1021013000210131','0002000102010002'],
     Acid:   [four,clap,'1020103010201031','0001002001000020'],
     Tech:   [four,clap,'1021103010211031','0001000100200100'],
-    Coast:  [four,clap,'0020002100200021','0002000100100200']
+    Coast:  [four,clap,'0020002100200021','0002000100100200'],
+    Disco:  [four,clap,'2131213121312131','0001000100000100'],
+    Latin:  [four,clap,'0021002000210020','0012001200100033'],
+    Melodic:[four,clap,'0020002000200021','0001000000100100'],
+    Bass:   [four,clap,'0021002100210031','0001000100200000']
   };
 
   return (patterns[profile] || patterns.Deep).map(row=>Array.from(row,Number));

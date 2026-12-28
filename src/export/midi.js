@@ -41,6 +41,7 @@ function make_midi({config,bars,mask=511,loop=false,track_bars}) {
     Rubber:38,
     Acid:39,
     Sub:38,
+    Growl:87,
     Organ:16,
     Tines:4,
     Piano:0,
@@ -52,6 +53,7 @@ function make_midi({config,bars,mask=511,loop=false,track_bars}) {
     Flute:73,
     Saw:81,
     Pluck:45,
+    Guitar:28,
     Pad:89,
     Voice:54
   };

@@ -39,12 +39,29 @@ function icon(name) {
     Garage:'M3 19V7h5v12m3-9h4v9m3-15h3v15',
     Acid:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 14q5 7 10 0M9 8v2m6-2v2',
     Tech:'M2 16h4V6h6v12h5v-8h5',
-    Party:'M14 2 4 14h7l-1 8 10-12h-7z',
-    Beach:'M2 16h20M5 20h14M7 16a5 5 0 0 1 10 0M12 4v3M3 8l2 2m16-2-2 2'
+    party:'M14 2 4 14h7l-1 8 10-12h-7z',
+    Disco:'M12 2v3M4 13a8 8 0 1 0 16 0 8 8 0 1 0-16 0M4 13h16M12 5v16M6 8q6 3 12 0M6 18q6-3 12 0',
+    Latin:'M7 5h10M7 5q-2 7 1 16h8q3-9 1-16M7 5q5 4 10 0M6 12q6 3 12 0',
+    Melodic:'M2 19h3v-5h4V9h4V5h3v6h3v5h3',
+    Bass:'M4 3h16v18H4zM12 6h.1M8 14a4 4 0 1 0 8 0 4 4 0 1 0-8 0M11 14h2',
+    Tropical:'M6 21h12M12 21q-1-7 1-12M13 9q-5-4-9 1M13 9q-2-6-7-5M13 9q5-4 9 1M13 9q1-5 6-6',
+    Pop:'M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2-5.6 3.2 1.3-6.2L3 9.5l6.3-.7z',
+    clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 3',
+    rooftop:'M1 21h22M3 21V10h7v11M14 21V5h7v16M6 14h1M17 9h1M17 13h1',
+    carnival:'M3 7q9 5 18 0 0 10-6 10-2 0-3-3-1 3-3 3-6 0-6-10M7 11h3m4 0h3',
+    bunting:'M2 5q10 6 20 0M4 6l1 7 4-5M10 8l2 7 2-7M15 8l4 5 1-7',
+    tent:'M12 2v4M12 6 3 14v7h18v-7zM3 14h18M9 21l3-7 3 7',
+    glass:'M4 4h16l-8 9zM12 13v7M8 20h8',
+    beach:'M2 16h20M5 20h14M7 16a5 5 0 0 1 10 0M12 4v3M3 8l2 2m16-2-2 2'
   };
 
   const solid=['play','stop','back','next','skip'].includes(name);
   return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[name]+'" fill="'+(solid?'currentColor':'none')+'"/></svg>';
+}
+
+// the picture of a style. most share it with their family.
+function style_icon(name) {
+  return icon({'Tropical House':'Tropical','Pop House':'Pop'}[name]||presets[name].profile);
 }
 
 // the shoreline and the sky are painted once per size or preset. the small highlights in the reflection are the only moving parts of the illustration.
@@ -57,7 +74,11 @@ function lake_at_dawn(c,w,h,mode,rnd) {
     Tech:  ['#cbabdb','#ffad87','#ea4024','#e68470','#c05a70','#883e65','#492d59'],
     Acid:  ['#8fd5d2','#ffe79e','#ffae23','#a4c99d','#5eafa3','#22808b','#124864'],
     Afro:  ['#f3b087','#ffda8d','#fa5816','#ed9459','#cb6146','#97455b','#563153'],
-    Coast: ['#82cbf1','#ffdbad','#ff8631','#e4a99b','#85b2c6','#328eaa','#19597c']
+    Coast: ['#82cbf1','#ffdbad','#ff8631','#e4a99b','#85b2c6','#328eaa','#19597c'],
+    Disco: ['#d6b4f0','#ffd6c0','#ff4f8b','#f3a0b4','#cf6fa6','#8f4a9c','#4c2a6e'],
+    Latin: ['#8fd3e8','#ffdf9a','#ff4a2e','#f2a06a','#d8664e','#8f3f5c','#4b2450'],
+    Melodic:['#9fb8f5','#e9c8f2','#ff8a7a','#b9a2dd','#7f86cf','#4a5fae','#27356f'],
+    Bass:  ['#b9c4c9','#e8f2a8','#8fd014','#a3b59a','#6d8b80','#3d5f66','#1f343f']
   };
 
   const [blue,haze,amber,far,middle,near,bank]=palettes[mode];
@@ -204,7 +225,11 @@ function visualization(canvas) {
     Tech:['#e44133','#ffaf61','#893a59'],
     Acid:['#adf049','#fbff8f','#36ab8b'],
     Afro:['#f57838','#ffce65','#ca4930'],
-    Coast:['#ffb652','#ffefc9','#49beb6']
+    Coast:['#ffb652','#ffefc9','#49beb6'],
+    Disco:['#ff5fa2','#ffd0e4','#b04fe0'],
+    Latin:['#ff4f2e','#ffc04d','#c22f6e'],
+    Melodic:['#7f9bff','#d9d0ff','#5a4fd0'],
+    Bass:['#a4e01f','#e6ff8a','#2f8f6a']
   };
 
   // keep the style's colour family on light meter tracks. the brighter night colours lose contrast against the unfilled part of a column.
@@ -215,7 +240,11 @@ function visualization(canvas) {
     Tech:['accent','channel-0','channel-7'],
     Acid:['channel-3','channel-4','channel-5'],
     Afro:['channel-1','accent','channel-7'],
-    Coast:['channel-2','channel-4','channel-5']
+    Coast:['channel-2','channel-4','channel-5'],
+    Disco:['channel-0','channel-6','purple'],
+    Latin:['channel-0','channel-1','channel-6'],
+    Melodic:['channel-5','purple','channel-6'],
+    Bass:['channel-3','channel-2','channel-4']
   };
 
   let shimmer;

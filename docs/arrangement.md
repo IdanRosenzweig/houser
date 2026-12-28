@@ -89,12 +89,12 @@ These are this project's choices. They follow from what each style is [made of](
 | Garage | The whole band, or no stabs yet | 17 or 25 | Two-bar loop. The stabs leave for whole phrases and the organ bass talks to the singer |
 | Acid House | The 303 almost alone | 33 or 41 | Two-bar loop. The line never stops. Drums come and go around it |
 | Tech House | Kick and hats | 17 or 25 | Two-bar loop, short breakdowns, off-beat vocal lines |
-| Relaxing Beach | Keys and pads, no drums | 33 or 41 | The beat rests for four bars between hooks. Soft drops of eight bars |
-| Beach | The mallet tune | 25 or 33 | The tune takes the drop after one line of the hook. The bass leaves in the dub |
-| Hard Beach | Percussion | 17 or 25 | Two-bar loop. Percussion stops for the last bar of a phrase and returns. Passages of drums only |
-| Relaxing Party | Bass and electric piano | 33 or 41 | The singer's verses, with a beat that thins out under them. Drops of eight bars |
-| Party | The hook with the whole band, or piano and singer | 25 or 33 | The hook opens the track. Lead and singer take turns in the drop |
-| Hard Party | Drums, with the bass riff close behind | 17 or 25 | Two-bar loop, drops close together, a line of voice here and there |
+| Tropical House | The mallet tune | 25 or 33 | The tune takes the drop after one line of the hook. The bass leaves in the dub |
+| Pop House | The hook with the whole band, or piano and singer | 25 or 33 | The hook opens the track. Lead and singer take turns in the drop |
+| Disco House | The whole band, or the guitar without its bass | 25, 33 or 41 | Two-bar loop. Between drops a filter closes over the band and opens again. The hook runs over the silent beat |
+| Latin House | Congas and bass, or piano and percussion | 25, 33 or 41 | The percussion never leaves, and turns to a cowbell on the beat in the drop. The piano plays a two-bar montuno |
+| Melodic House | Plucked chords, with the kick close behind | 33 or 41 | Long breakdowns. The chords roll in a pattern of three notes against four, and the drop is wide and not loud |
+| Bass House | Drums, with the bass close behind | 17 or 25 | Two-bar loop. The bass is the tune: it asks in one bar and answers in the next |
 
 Counted bar by bar over kick, clap, hats, bass, chords and lead, two styles now differ in 35% of their bars on average, against 21% before. Of the 66 pairs of styles, 11 had tracks that were nearly the same shape. Now none do. [tests/music/record.cjs](../tests/music/record.cjs) holds that.
 
@@ -106,17 +106,17 @@ A song that drops twice has to give a reason for the second time. The first drop
 
 | What is added | Styles |
 | --- | --- |
-| A new line above the riff that answers it where it rests | Deep House, Afro House, Garage, Relaxing Beach, Beach, Relaxing Party, Party |
-| High held strings | Deep House, Piano House, Relaxing Party |
-| The riff answers itself an octave up | Piano House, Beach, Hard Beach, Party, Hard Party |
-| Hand drums that echo the percussion | Afro House, Acid House, Tech House, Hard Beach |
-| A busier bass, with short octaves in its rests. The acid line flips its last half bar up | Garage, Acid House, Tech House, Hard Party |
+| A new line above the riff that answers it where it rests | Deep House, Afro House, Garage, Tropical House, Pop House, Disco House, Latin House |
+| High held strings | Deep House, Piano House, Disco House, Melodic House |
+| The riff answers itself an octave up | Piano House, Tropical House, Pop House, Melodic House, Bass House |
+| Hand drums that echo the percussion | Afro House, Acid House, Tech House, Latin House |
+| A busier bass, with short octaves in its rests. The acid line flips its last half bar up | Garage, Acid House, Tech House, Bass House |
 
 `grow` in [presets.js](../src/music/presets.js) lists them, and `write_over` in [writer.js](../src/music/writer.js) writes the new line. A short track may end before its second drop.
 
 ## Follow three drops in Houser
 
-Choose Deep House, set seed **25**, then turn on Auto DJ in **Journey** at **~60 sec**. Use the default mix and automatic singer. Press Play or export a **185.60 second** timed WAV. At this pace each track is 32 bars and ends on its drop. Listen first with Composition open to follow the parts, then switch to Spectrum and watch what happens below 100 Hz as each kick returns.
+Choose Deep House, set seed **25**, then turn on Auto DJ in **All-Nighter** at **~60 sec**. Use the default mix and automatic singer. Press Play or export a **185.60 second** timed WAV. At this pace each track is 32 bars and ends on its drop. Listen first with Composition open to follow the parts, then switch to Spectrum and watch what happens below 100 Hz as each kick returns.
 
 | Time | Listen for |
 | --- | --- |
