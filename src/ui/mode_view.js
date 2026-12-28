@@ -10,7 +10,7 @@ function mode_view(panel) {
   const manual=$('manual_dj'), toggle=$('auto_dj'), pace=$('dj_interval'), queue=$('dj_queue');
   const next=$('dj_next'), shuffle=$('dj_shuffle'), skip=$('dj_skip'), time=$('dj_time');
   const icons=queue.querySelectorAll('.dj_icon');
-  const styles=$('dj_modes'), about=$('dj_about');
+  const styles=$('dj_modes'), about=$('dj_about'), strip=$('mode_strip');
   const symbols={'All-Nighter':'moon',Beach:'beach','After Hours':'clock',Rooftop:'rooftop',Carnival:'carnival','Block Party':'bunting',Festival:'tent',Club:'glass',Party:'party'};
 
   const saved_dj=read_setting(storage+'-dj');
@@ -215,6 +215,8 @@ function mode_view(panel) {
     press(toggle,enabled);
     press($('ai_dj'),ai.on||remote);
     press(manual,!seated);
+    // the strip is laid out for the mode it shows.
+    strip.dataset.mode=seated?seated.toLowerCase():'manual';
     manual.title=seated?'Take over the control panel and stay with this style':'You operate the control panel';
     toggle.disabled=manual.disabled=$('ai_dj').disabled=busy;
 
